@@ -183,7 +183,9 @@ Di seguito analizziamo dettagliatamente **4 operazioni chiave** altamente rappre
 
 #### Schema di Navigazione:
 ```
-[ EVENTO ] (Filtro eventi con stato='in pianificazione')
+[ EVENTO ] (Filtro eventi con stato='in_pianificazione')
+    |
+    +---(N:M)---> [ SI_SVOLGE ] ---> [ LOCATION ] (Somma prezzo_affitto)
     |
     v (1:N)
 [ PREVENTIVO ] (Join preventivi dell'evento)
@@ -199,8 +201,10 @@ Di seguito analizziamo dettagliatamente **4 operazioni chiave** altamente rappre
 | `EVENTO` | L | 40 | 1 | 40 | Scansione 40 eventi attivi in pianificazione |
 | `PREVENTIVO` | L | 240 | 1 | 240 | Media di 6 preventivi richiesti per evento ($40 \times 6$) |
 | `CONTRATTO` | L | 120 | 1 | 120 | Media di 3 contratti confermati per evento ($40 \times 3$) |
-| **Totale Singolo** | | | | **400** | |
-| **Totale Annuo** | | | | **19.200** | $400 \times 48 \text{ esecuzioni/anno}$ |
+| `SI_SVOLGE` | L | 80 | 1 | 80 | Media di 2 location utilizzate per evento ($40 \times 2$) |
+| `LOCATION` | L | 80 | 1 | 80 | Lettura `prezzo_affitto` di ciascuna location |
+| **Totale Singolo** | | | | **560** | |
+| **Totale Annuo** | | | | **26.880** | $560 \times 48 \text{ esecuzioni/anno}$ |
 
 ---
 
@@ -294,37 +298,53 @@ $$\\Delta \\text{Costo} = 273.600 - 14.400 = \\mathbf{+259.200 \\text{ accessi r
 
 ---
 
-### Ridondanza 2: Attributo `costo_totale_impegnato` in `EVENTO` (Candidato SCARTATO)
+### Ridondanza 2: Attributo `n_invitati_confermati` in `EVENTO` (Candidato ACCETTATO)
 
-- **Dato derivabile:** Somma dei contratti stipulati con i fornitori e dei canoni delle location:
-  $$\text{CostoTotaleImpegnato} = \sum_{c \in \text{CONTRATTO}} c.\text{importo\_concordato} + \sum_{l \in \text{LOCATION}} l.\text{costo\_affitto}$$
+- **Dato derivabile:** Numero di invitati con conferma di partecipazione per l'evento:
+  $$\text{n\_invitati\_confermati} = \text{COUNT}(p \in \text{PARTECIPAZIONE} : p.\text{stato} = \text{'CONFERMATO'})$$
 - **Operazioni impattate:**
-  - $OP_C$ (Scrittura): Stipula o modifica contratto fornitore / variazione location ($F_C = 180 \text{ volte/anno}$).
-  - $OP_D$ (Lettura): Esecuzione report budget settimanale STAT-02 ($F_D = 48 \text{ volte/anno}$) e consultazioni direzionali saltuarie ($F_{D2} = 100 \text{ volte/anno}$), totale $F_{\text{read}} = 148 \text{ volte/anno}$.
+  - $OP_C$ (Scrittura): Conferma RSVP da parte di un invitato (`OP-08`, $F_C = 1.200 \text{ volte/anno}$).
+  - $OP_D$ (Lettura): Consultazione scheda evento, reportistica catering e controllo capienza location ($F_D = 2.400 \text{ volte/anno}$).
 
 #### Calcolo Comparativo dei Costi:
 - **Schema Senza Ridondanza ($S_1$):**
-  - Scrittura ($OP_C$): $1 \text{ scrittura in CONTRATTO} = 2$. Costo annuo: $2 \times 180 = 360$.
-  - Lettura ($OP_D$): per ciascun evento si leggono mediamente 3 contratti ($3 \times 1 = 3$) e 2 location ($2 \times 1 = 2$). Costo per evento = $5$. Per i 40 eventi attivi: $5 \times 40 = 200$. Costo annuo: $200 \times 148 = 29.600$.
-  - **Costo Annuo Totale $S_1$:** $360 + 29.600 = \mathbf{29.960}$.
+  - Scrittura ($OP_C$): aggiornamento in `PARTECIPAZIONE` ($1 \text{ scrittura } = 2$). Costo annuo: $2 \times 1.200 = \mathbf{2.400}$.
+  - Lettura ($OP_D$): per un evento medio con 127 invitati, occorre scansionare e filtrare tutte le 127 tuple di `PARTECIPAZIONE`: $127 \text{ letture } = 127$. Costo annuo: $127 \times 2.400 = \mathbf{304.800}$.
+  - **Costo Annuo Totale $S_1$:** $2.400 + 304.800 = \mathbf{307.200}$.
 - **Schema Con Ridondanza ($S_2$):**
-  - Scrittura ($OP_C$): scrittura in `CONTRATTO` ($2$) + lettura `EVENTO` ($1$) + scrittura aggiornamento `EVENTO` ($2$) = $5$. Inoltre, per modifiche alle location (`SVOLGIMENTO_EVENTO`), ulteriore scrittura su `EVENTO` ($2$). Costo annuo medio: $5 \times 180 = 900$.
-  - Lettura ($OP_D$): lettura diretta della riga `EVENTO` per 40 eventi = $40 \times 1 = 40$. Costo annuo: $40 \times 148 = 5.920$.
-  - **Costo Annuo Totale $S_2$:** $900 + 5.920 = \mathbf{6.820}$.
+  - Scrittura ($OP_C$): aggiornamento `PARTECIPAZIONE` ($2$) + lettura `EVENTO` ($1$) + aggiornamento contatore `EVENTO` ($2$) = $5$. Costo annuo: $5 \times 1.200 = \mathbf{6.000}$.
+  - Lettura ($OP_D$): lettura diretta dell'attributo pre-calcolato in `EVENTO` ($1 \text{ lettura } = 1$). Costo annuo: $1 \times 2.400 = \mathbf{2.400}$.
+  - **Costo Annuo Totale $S_2$:** $6.000 + 2.400 = \mathbf{8.400}$.
 
-| Schema | Costo Scrittura | Costo Lettura | Costo Totale Annuo | Note di Valutazione |
-| :--- | :---: | :---: | :---: | :--- |
-| **Senza Ridondanza ($S_1$)** | 360 | 29.600 | **29.960** | Nessun rischio di disallineamento |
-| **Con Ridondanza ($S_2$)** | 900 | 5.920 | **6.820** | Richiede trigger complessi su 2 tabelle distinte |
+| Schema | Costo Scrittura ($OP_C$) | Costo Lettura ($OP_D$) | Costo Totale Annuo |
+| :--- | :---: | :---: | :---: |
+| **Senza Ridondanza ($S_1$)** | 2.400 | 304.800 | **307.200** |
+| **Con Ridondanza ($S_2$)** | 6.000 | 2.400 | **8.400** |
 
-> **Decisione Formale: SCARTATA.**
-> Sebbene $S_2$ mostri un risparmio aritmetico, **la ridondanza viene respinta per ragioni architetturali e di integrità**:
-> 1. L'attributo dipende da **due distinte entità sorgente** (`CONTRATTO` e `LOCATION` tramite `SVOLGIMENTO_EVENTO`), richiedendo 4 distinti trigger (`AFTER INSERT/UPDATE/DELETE` su entrambe le tabelle) ad elevato rischio di lock concorrenti durante la stipula dei contratti.
-> 2. La lettura avviene quasi esclusivamente in una procedura batch settimanale (STAT-02), dove un tempo di calcolo di pochi millisecondi è del tutto trascurabile rispetto alla garanzia di assoluta consistenza finanziaria.
+$$\Delta \text{Costo} = 307.200 - 8.400 = \mathbf{+298.800 \text{ accessi risparmiati all'anno (-97.3\%)}}$$
+
+> **Decisione Formale: ACCETTATA.**
+> L'abbattimento del 97.3\% dei costi di accesso in lettura rende la ridondanza estremamente conveniente; il contatore è mantenuto sincronizzato tramite trigger su `PARTECIPAZIONE`.
 
 ---
 
-### Ridondanza 3: Attributo `posti_occupati` in `TAVOLO` (Candidato SCARTATO)
+### Ridondanza 3: Attributo `totale_versato` in `INCARICO` (Candidato SCARTATO)
+
+- **Dato derivabile:** $\text{TotaleVersato} = \sum_{p \in \text{PAGAMENTO}(i)} p.\text{importo}$.
+- **Operazioni impattate:**
+  - $OP_E$ (Scrittura): Registrazione rata pagamento coppia ($F_E = 500 \text{ volte/anno}$, media 2.5 rate per incarico).
+  - $OP_F$ (Lettura): Verifica saldo residuo incarico ($F_F = 400 \text{ volte/anno}$).
+
+#### Calcolo Comparativo dei Costi:
+- **Senza Ridondanza ($S_1$):** Scrittura $2 \times 500 = 1.000$; Lettura $3 \times 400 = 1.200$. Totale $S_1 = \mathbf{2.200}$.
+- **Con Ridondanza ($S_2$):** Scrittura $(2+1+2) \times 500 = 2.500$; Lettura $1 \times 400 = 400$. Totale $S_2 = \mathbf{2.900}$.
+
+> **Decisione Formale: SCARTATA.**
+> Poiché ciascun incarico prevede in media solo 2--3 pagamenti, mantenere la ridondanza risulta svantaggioso persino dal punto di vista puramente aritmetico ($2.900 > 2.200$).
+
+---
+
+### Ridondanza 4: Attributo `posti_occupati` in `TAVOLO` (Candidato SCARTATO)
 
 - **Dato derivabile:** $\text{PostiOccupati} = \text{COUNT}(p \in \text{PARTECIPAZIONE} : p.\text{tavolo\_nome\_numero} = \text{tavolo})$.
 - **Operazioni impattate:**
@@ -424,6 +444,12 @@ Nel passaggio al modello relazionale, ogni entità debole assorbe la chiave prim
 11. **`PAGAMENTO`:** Debole da `INCARICO` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}, \text{data}}\}$.
 12. **`FOTO`:** Debole da `EVENTO` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}, \text{percorso\_file}}\}$.
 13. **`VOCE_CHECKLIST`:** Debole da `TEMPLATE_CHECKLIST` $\rightarrow$ $\text{PK} = \{\underline{\text{nome\_template}, \text{titolo}}\}$.
+
+### 6.3 Eliminazione di Attributi Composti, Multivalore e Scelta delle Chiavi
+
+1. **Attributo composto `LOCATION.indirizzo`:** Appiattito nei campi atomici (`via`, `civico`, `citta`, `cap`) o in un attributo stringa normalizzato `indirizzo`.
+2. **Attributi multivalore (`allergie`, `servizi_inclusi`, `allegati`, `tag_stile`):** Normalizzati in 1NF tramite tabelle dedicate o campi strutturati dove non oggetto di ricerca atomica.
+3. **Scelta chiave primaria di `COPPIA`:** Nel concettuale `COPPIA` è identificata esternamente da $(\text{coniuge\_1}, \text{coniuge\_2})$ ($2 \times 16 = 32$ caratteri). Per evitare la propagazione di chiavi esterne a 3--4 colonne su tutte le entità deboli (`EVENTO`, `TAVOLO`, `PARTECIPAZIONE`, `QUOTA_REGALO`), si adotta l'identificatore naturale sintetico `username` come **Primary Key** di `COPPIA`, mantenendo $(\text{cf\_coniuge1}, \text{cf\_coniuge2})$ come chiave alternativa `UNIQUE` con `cf_coniuge1 < cf_coniuge2`.
 
 ---
 
@@ -541,7 +567,7 @@ SELECT
     SUM(c.importo_definitivo) AS FatturatoTotale,
     AVG(c.importo_definitivo) AS ImportoMedioContratto
 FROM FORNITORE f
-JOIN CONTRATTO c ON f.partita_iva = c.partita_iva
+JOIN CONTRATTO c ON f.partita_iva = c.fornitore_piva
 WHERE c.data_firma >= DATE_SUB(CURRENT_DATE, INTERVAL 1 YEAR)
 GROUP BY f.nome_categoria, f.ragione_sociale
 ORDER BY f.nome_categoria, FatturatoTotale DESC;
@@ -556,17 +582,19 @@ SELECT
     e.username_coppia AS Coppia,
     e.data AS DataEvento,
     e.budget_approvato AS BudgetApprovato,
-    COALESCE(SUM(c.importo_definitivo), 0) AS TotaleContrattualizzato,
-    ROUND(((COALESCE(SUM(c.importo_definitivo), 0) - e.budget_approvato) / e.budget_approvato) * 100, 2) AS ScostamentoPercentuale,
+    COALESCE(SUM(DISTINCT l.prezzo_affitto), 0) + COALESCE(SUM(c.importo_definitivo), 0) AS TotaleImpegnato,
+    ROUND((((COALESCE(SUM(DISTINCT l.prezzo_affitto), 0) + COALESCE(SUM(c.importo_definitivo), 0)) - e.budget_approvato) / e.budget_approvato) * 100, 2) AS ScostamentoPercentuale,
     CASE 
-        WHEN COALESCE(SUM(c.importo_definitivo), 0) > e.budget_approvato * 1.05 THEN 'CRITICO: SFORAMENTO'
-        WHEN COALESCE(SUM(c.importo_definitivo), 0) > e.budget_approvato THEN 'ATTENZIONE: LIMITE'
+        WHEN (COALESCE(SUM(DISTINCT l.prezzo_affitto), 0) + COALESCE(SUM(c.importo_definitivo), 0)) > e.budget_approvato * 1.05 THEN 'CRITICO: SFORAMENTO'
+        WHEN (COALESCE(SUM(DISTINCT l.prezzo_affitto), 0) + COALESCE(SUM(c.importo_definitivo), 0)) > e.budget_approvato THEN 'ATTENZIONE: LIMITE'
         ELSE 'IN BUDGET'
     END AS StatoBudget
 FROM EVENTO e
+LEFT JOIN SI_SVOLGE ss ON e.username_coppia = ss.username_coppia AND e.data = ss.data_evento
+LEFT JOIN LOCATION l ON ss.nome_location = l.nome
 LEFT JOIN PREVENTIVO p ON e.username_coppia = p.username_coppia AND e.data = p.data_evento
-LEFT JOIN CONTRATTO c ON p.partita_iva = c.partita_iva AND p.numero_preventivo = c.numero_preventivo
-WHERE e.stato = 'in pianificazione'
+LEFT JOIN CONTRATTO c ON p.fornitore_piva = c.fornitore_piva AND p.numero = c.numero_preventivo
+WHERE e.stato = 'in_pianificazione'
 GROUP BY e.username_coppia, e.data, e.budget_approvato
 ORDER BY ScostamentoPercentuale DESC;
 ```
@@ -579,14 +607,14 @@ ORDER BY ScostamentoPercentuale DESC;
 SELECT 
     f.partita_iva AS PartitaIVA,
     f.ragione_sociale AS Fornitore,
-    COUNT(p.numero_preventivo) AS PreventiviEmessi,
+    COUNT(p.numero) AS PreventiviEmessi,
     COUNT(c.numero_preventivo) AS ContrattiStipulati,
-    ROUND((COUNT(c.numero_preventivo) * 100.0) / COUNT(p.numero_preventivo), 2) AS TassoConversionePercentuale
+    ROUND((COUNT(c.numero_preventivo) * 100.0) / COUNT(p.numero), 2) AS TassoConversionePercentuale
 FROM FORNITORE f
-JOIN PREVENTIVO p ON f.partita_iva = p.partita_iva
-LEFT JOIN CONTRATTO c ON p.partita_iva = c.partita_iva AND p.numero_preventivo = c.numero_preventivo
+JOIN PREVENTIVO p ON f.partita_iva = p.fornitore_piva
+LEFT JOIN CONTRATTO c ON p.fornitore_piva = c.fornitore_piva AND p.numero = c.numero_preventivo
 GROUP BY f.partita_iva, f.ragione_sociale
-HAVING COUNT(p.numero_preventivo) >= 5
+HAVING COUNT(p.numero) >= 5
 ORDER BY TassoConversionePercentuale ASC;
 ```
 
@@ -599,12 +627,12 @@ SELECT
     d.codice_fiscale AS CodiceFiscale,
     p.nome AS Nome,
     p.cognome AS Cognome,
-    COUNT(DISTINCT e.data) AS EventiCompletati,
+    COUNT(DISTINCT CONCAT(e.username_coppia, e.data)) AS EventiCompletati,
     ROUND(AVG(r.voto), 2) AS ValutazioneMediaPortfolio
 FROM DIPENDENTE d
 JOIN PERSONA p ON d.codice_fiscale = p.codice_fiscale
-JOIN ASSEGNAZIONE_DIPENDENTE a ON d.codice_fiscale = a.dipendente_cf
-JOIN EVENTO e ON a.username_coppia = e.username_coppia
+JOIN ASSEGNAZIONE a ON d.codice_fiscale = a.dipendente_cf
+JOIN EVENTO e ON a.username_coppia = e.username_coppia AND a.data_evento = e.data
 LEFT JOIN RECENSIONE r ON e.username_coppia = r.username_coppia AND e.data = r.data_evento
 WHERE e.stato = 'completato'
   AND e.data >= DATE_SUB(CURRENT_DATE, INTERVAL 1 YEAR)
@@ -637,15 +665,14 @@ ORDER BY NumeroMatrimoni DESC;
 ```sql
 SELECT 
     l.nome AS Location,
-    l.indirizzo AS Indirizzo,
     e.tipo_cerimonia AS TipoCerimonia,
-    COUNT(DISTINCT se.data_evento) AS MatrimoniOspitati,
+    COUNT(DISTINCT CONCAT(ss.username_coppia, ss.data_evento)) AS MatrimoniOspitati,
     ROUND(AVG(e.n_invitati_confermati), 1) AS MediaInvitatiPresenti,
     l.prezzo_affitto AS CanoneAffitto
 FROM LOCATION l
-JOIN SVOLGIMENTO_EVENTO se ON l.nome = se.nome_location AND l.indirizzo = se.indirizzo_location
-JOIN EVENTO e ON se.username_coppia = e.username_coppia AND se.data_evento = e.data
-GROUP BY l.nome, l.indirizzo, e.tipo_cerimonia, l.prezzo_affitto
+JOIN SI_SVOLGE ss ON l.nome = ss.nome_location
+JOIN EVENTO e ON ss.username_coppia = e.username_coppia AND ss.data_evento = e.data
+GROUP BY l.nome, e.tipo_cerimonia, l.prezzo_affitto
 ORDER BY MatrimoniOspitati DESC;
 ```
 
@@ -657,21 +684,20 @@ ORDER BY MatrimoniOspitati DESC;
 SELECT 
     e.tipo_cerimonia AS TipoCerimonia,
     ac.fase AS FaseOrganizzativa,
-    COUNT(ac.titolo_attivita) AS TotaleAttivita,
+    COUNT(ac.titolo) AS TotaleAttivita,
     SUM(CASE 
         WHEN (ac.data_completamento IS NOT NULL AND ac.data_completamento > ac.scadenza)
-          OR (ac.stato <> 'completata' AND CURRENT_DATE > ac.scadenza) THEN 1 
+          OR (ac.data_completamento IS NULL AND CURRENT_DATE > ac.scadenza) THEN 1 
         ELSE 0 
     END) AS AttivitaInRitardo,
     ROUND((SUM(CASE 
         WHEN (ac.data_completamento IS NOT NULL AND ac.data_completamento > ac.scadenza)
-          OR (ac.stato <> 'completata' AND CURRENT_DATE > ac.scadenza) THEN 1 
+          OR (ac.data_completamento IS NULL AND CURRENT_DATE > ac.scadenza) THEN 1 
         ELSE 0 
-    END) * 100.0) / COUNT(ac.titolo_attivita), 2) AS PercentualeRitardi
+    END) * 100.0) / COUNT(ac.titolo), 2) AS PercentualeRitardi
 FROM EVENTO e
-JOIN CHECKLIST c ON e.username_coppia = c.username_coppia AND e.data = c.data_evento
-JOIN ATTIVITA_CHECKLIST ac ON c.username_coppia = ac.username_coppia AND c.data_evento = ac.data_evento
-WHERE e.stato IN ('in pianificazione', 'confermato')
+JOIN ATTIVITA_CHECKLIST ac ON e.username_coppia = ac.username_coppia AND e.data = ac.data_evento
+WHERE e.stato IN ('in_pianificazione', 'confermato')
 GROUP BY e.tipo_cerimonia, ac.fase
 ORDER BY PercentualeRitardi DESC;
 ```
@@ -685,14 +711,91 @@ SELECT
     p.codice_fiscale AS CodiceFiscale,
     p.nome AS Nome,
     p.cognome AS Cognome,
-    COUNT(DISTINCT part.data_evento) AS NumeroMatrimoniPartecipati,
-    COALESCE(SUM(qr.importo), 0) AS TotaleQuoteVersate
+    COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) AS NumeroMatrimoniPartecipati,
+    COALESCE(SUM(qr.quota), 0) AS TotaleQuoteVersate
 FROM PERSONA p
 JOIN INVITATO i ON p.codice_fiscale = i.codice_fiscale
 JOIN PARTECIPAZIONE part ON i.codice_fiscale = part.codice_fiscale
-LEFT JOIN QUOTA_REGALO qr ON i.codice_fiscale = qr.codice_fiscale AND part.username_coppia = qr.username_coppia AND part.data_evento = qr.data_evento
-WHERE part.stato = 'CONFERMATO'
+LEFT JOIN QUOTA_REGALO qr ON part.codice_fiscale = qr.codice_fiscale AND part.username_coppia = qr.username_coppia AND part.data_evento = qr.data_evento
 GROUP BY p.codice_fiscale, p.nome, p.cognome
-HAVING COUNT(DISTINCT part.data_evento) > 1
+HAVING COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) > 1
 ORDER BY TotaleQuoteVersate DESC, NumeroMatrimoniPartecipati DESC;
+```
+
+
+---
+
+# 9. Traduzione delle Operazioni Interattive Semplici in SQL Parametrico (`OP-01` .. `OP-13`)
+
+Oltre alle 8 interrogazioni analitiche aggregate (`STAT-01`..`STAT-08`), il sistema esegue quotidianamente le seguenti **13 operazioni transazionali semplici e parametriche** (`?` per `PreparedStatement`):
+
+```sql
+-- OP-01: Registrazione nuova coppia con due coniugi e apertura incarico
+INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES (?, ?, ?, ?, ?);
+INSERT INTO COPPIA (username, cf_coniuge1, cf_coniuge2, data_registrazione, data_prevista, budget_indicativo)
+VALUES (?, ?, ?, CURRENT_DATE, ?, ?);
+
+-- OP-02: Creazione evento, assegnazione staff con ruolo e prenotazione location
+INSERT INTO EVENTO (username_coppia, data, tipologia, budget_approvato, n_invitati_previsti, n_invitati_confermati, stato, tipo_cerimonia)
+VALUES (?, ?, ?, ?, ?, 0, 'in_pianificazione', ?);
+INSERT INTO ASSEGNAZIONE (username_coppia, data_evento, dipendente_cf, data_inizio, nome_ruolo)
+VALUES (?, ?, ?, CURRENT_DATE, ?);
+INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, ora_inizio, ora_fine, note)
+VALUES (?, ?, ?, ?, ?, ?);
+
+-- OP-03: Istanziazione automatica attività checklist da template del tipo cerimonia
+INSERT INTO ATTIVITA_CHECKLIST (username_coppia, data_evento, titolo, descrizione, fase, priorita, scadenza, dipendente_cf, voce_template_titolo)
+SELECT ?, ?, v.titolo, v.descrizione, v.fase, v.priorita, DATE_SUB(?, INTERVAL v.giorni_prima DAY), ?, v.titolo
+FROM VOCE_CHECKLIST v
+JOIN TEMPLATE_CHECKLIST t ON v.nome_template = t.nome
+WHERE t.tipo_cerimonia = ?;
+
+-- OP-04: Inserimento nuovo fornitore con categoria e prima collaborazione
+INSERT INTO FORNITORE (partita_iva, ragione_sociale, email, telefono, zona_operativa, nome_categoria)
+VALUES (?, ?, ?, ?, ?, ?);
+INSERT INTO COLLABORAZIONE (fornitore_piva, data_inizio, stato, valutazione, note)
+VALUES (?, CURRENT_DATE, 'attiva', ?, ?);
+
+-- OP-05: Richiesta preventivo a un fornitore per un evento
+INSERT INTO PREVENTIVO (fornitore_piva, numero, data_emissione, importo, descrizione_servizi, stato, username_coppia, data_evento, dipendente_cf)
+VALUES (?, ?, CURRENT_DATE, ?, ?, 'in_attesa', ?, ?, ?);
+
+-- OP-06: Accettazione preventivo, stipula contratto fornitore e aggiornamento stato
+UPDATE PREVENTIVO SET stato = 'accettato' WHERE fornitore_piva = ? AND numero = ?;
+INSERT INTO CONTRATTO (fornitore_piva, numero_preventivo, data_firma, importo_definitivo, acconto, saldo, stato_pagamento, commissione_agenzia)
+VALUES (?, ?, CURRENT_DATE, ?, ?, ?, 'acconto', ?);
+
+-- OP-07: Censimento invitato e inserimento partecipazione (RSVP, allergie, menù)
+INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES (?, ?, ?, ?, ?);
+INSERT INTO INVITATO (codice_fiscale, fascia_eta) VALUES (?, ?);
+INSERT INTO PARTECIPAZIONE (codice_fiscale, username_coppia, data_evento, stato, relazione_sposi, allergie, preferenza_menu, trasporto)
+VALUES (?, ?, ?, 'IN_ATTESA', ?, ?, ?, ?);
+
+-- OP-08: Conferma RSVP e assegnazione posto al tavolo (con verifica capienza)
+UPDATE PARTECIPAZIONE
+SET stato = 'CONFERMATO', tavolo_nome = ?
+WHERE codice_fiscale = ? AND username_coppia = ? AND data_evento = ?;
+
+-- OP-09: Inserimento voce regalo nella lista nozze
+INSERT INTO REGALO (username_coppia, data_evento, nome, descrizione, prezzo, tipologia, link, negozio, stato)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'disponibile');
+
+-- OP-10: Registrazione quota regalo da parte di un invitato (su regalo o quota libera)
+INSERT INTO QUOTA_REGALO (codice_fiscale, username_coppia, data_evento, data_prenotazione, quota, messaggio_auguri, stato, nome_regalo)
+VALUES (?, ?, ?, NOW(), ?, ?, 'confermato', ?);
+
+-- OP-11: Chiusura attività checklist con registrazione data completamento effettiva
+UPDATE ATTIVITA_CHECKLIST
+SET data_completamento = CURRENT_DATE
+WHERE username_coppia = ? AND data_evento = ? AND titolo = ?;
+
+-- OP-12: Inserimento attività nella timeline di regia oraria con responsabile esclusivo
+INSERT INTO ATTIVITA_TIMELINE (username_coppia, data_evento, orario_previsto, titolo, durata_minuti, luogo, stato, dipendente_cf, fornitore_piva)
+VALUES (?, ?, ?, ?, ?, ?, 'pianificata', ?, ?);
+
+-- OP-13: Registrazione recensione e caricamento foto a portfolio post-evento
+INSERT INTO RECENSIONE (username_coppia, data_evento, voto, testo, data, tag_stile, stagione)
+VALUES (?, ?, ?, ?, CURRENT_DATE, ?, ?);
+INSERT INTO FOTO (username_coppia, data_evento, percorso_file, didascalia, autore, data_scatto)
+VALUES (?, ?, ?, ?, ?, ?);
 ```
