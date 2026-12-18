@@ -2,7 +2,9 @@ package db_lab.ui;
 
 import db_lab.dao.EventoDAO;
 import db_lab.dao.FornitoreDAO;
+import db_lab.dao.GestioneDatiDAO;
 import db_lab.dao.ListaNozzeDAO;
+import db_lab.dao.OperazioniDAO;
 import db_lab.dao.StatisticheDAO;
 import db_lab.dao.TavoliDAO;
 import db_lab.data.DAOUtils;
@@ -18,7 +20,10 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -54,6 +59,8 @@ public class MainWindow extends JFrame {
     private JTextArea statDescArea;
     private JTextArea statSqlArea;
     private JPanel statSqlPanel;
+    private JPanel opParamsPanel;
+    private final Map<String, JTextField> opParamFields = new LinkedHashMap<>();
     private JTable statTable;
     private DefaultTableModel statTableModel;
     private JLabel statStatusLabel;
@@ -94,6 +101,13 @@ public class MainWindow extends JFrame {
     private DefaultTableModel sqlConsoleTableModel;
     private JLabel sqlConsoleStatusLabel;
 
+    // Gestione Dati (CRUD / Demo / Personalizzati) tab components
+    private JComboBox<String> crudTableSelector;
+    private JTable crudTable;
+    private DefaultTableModel crudTableModel;
+    private JLabel crudStatusLabel;
+    private List<GestioneDatiDAO.ColumnMeta> crudCurrentCols = List.of();
+
     public MainWindow(Connection connection) {
         super("Wedding Planner Management System — Università di Bologna");
         this.connection = connection;
@@ -113,12 +127,14 @@ public class MainWindow extends JFrame {
         JTabbedPane tabbedPane = new JTabbedPane();
         tabbedPane.setFont(new Font("SansSerif", Font.BOLD, 13));
 
-        tabbedPane.addTab("📊 Statistiche Direzionali (STAT-01..08)", createStatisticheTab());
+        tabbedPane.addTab("📊 Query & Operazioni (STAT-01..08 / OP-01..13)", createStatisticheTab());
         tabbedPane.addTab("💍 Panoramica Eventi", createEventiTab());
         tabbedPane.addTab("🪑 Table Planner & RSVP", createTavoliTab());
         tabbedPane.addTab("🤝 Fornitori & Contratti", createFornitoriTab());
         tabbedPane.addTab("🎁 Lista Nozze & Donazioni", createListaNozzeTab());
         tabbedPane.addTab("💻 Console SQL Interattiva", createSqlConsoleTab());
+        tabbedPane.addTab("🗄️ Gestione Dati (CRUD / Demo / Personalizzati)", createGestioneDatiTab());
+        tabbedPane.addTab("📐 Schema E/R & Progettazione", new DesignPreviewPanel());
 
         add(tabbedPane, BorderLayout.CENTER);
 
@@ -131,6 +147,7 @@ public class MainWindow extends JFrame {
             reloadTavoliTab();
             reloadFornitoriTab();
             reloadNozzeTab();
+            reloadCrudTab();
             executeSelectedStat();
         });
     }
@@ -181,17 +198,20 @@ public class MainWindow extends JFrame {
         JPanel topPanel = new JPanel(new BorderLayout(6, 6));
 
         JPanel selectorPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
-        selectorPanel.add(new JLabel("Seleziona Statistica:"));
+        selectorPanel.add(new JLabel("Seleziona Query / Operazione:"));
 
         statSelector = new JComboBox<>();
         statSelector.setFont(new Font("SansSerif", Font.BOLD, 12));
         for (var entry : StatisticheDAO.QUERIES.entrySet()) {
             statSelector.addItem(entry.getKey() + ": " + entry.getValue().title());
         }
+        for (var entry : OperazioniDAO.OPERATIONS.entrySet()) {
+            statSelector.addItem(entry.getKey() + ": " + entry.getValue().title());
+        }
         statSelector.setPreferredSize(new Dimension(580, 28));
         selectorPanel.add(statSelector);
 
-        JButton execBtn = new JButton("⚡ Esegui Statistica");
+        JButton execBtn = new JButton("⚡ Esegui");
         execBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
         execBtn.addActionListener(e -> executeSelectedStat());
         selectorPanel.add(execBtn);
@@ -228,9 +248,14 @@ public class MainWindow extends JFrame {
         statSqlArea.setBackground(new Color(245, 247, 250));
         statSqlPanel.add(new JScrollPane(statSqlArea), BorderLayout.CENTER);
 
+        opParamsPanel = new JPanel(new GridLayout(0, 6, 8, 4));
+        opParamsPanel.setBorder(BorderFactory.createTitledBorder("Parametri Operazione Transazionale"));
+        opParamsPanel.setVisible(false);
+
         JPanel combinedHeader = new JPanel(new BorderLayout(4, 4));
         combinedHeader.add(descPanel, BorderLayout.NORTH);
         combinedHeader.add(statSqlPanel, BorderLayout.CENTER);
+        combinedHeader.add(opParamsPanel, BorderLayout.SOUTH);
         topPanel.add(combinedHeader, BorderLayout.CENTER);
 
         panel.add(topPanel, BorderLayout.NORTH);
@@ -248,34 +273,84 @@ public class MainWindow extends JFrame {
 
         statSelector.addActionListener(e -> {
             updateStatDescription();
-            executeSelectedStat();
+            String selected = (String) statSelector.getSelectedItem();
+            if (selected != null && selected.startsWith("STAT-")) {
+                executeSelectedStat();
+            }
         });
 
         updateStatDescription();
         return panel;
     }
 
-    private void updateStatDescription() {
+    private String extractSelectedQueryId() {
         String selected = (String) statSelector.getSelectedItem();
-        if (selected == null) return;
-        String id = selected.substring(0, 7);
-        var info = StatisticheDAO.QUERIES.get(id);
-        if (info != null) {
-            statTitleLabel.setText(info.id() + " — " + info.title());
-            statDescArea.setText(info.description());
-            statSqlArea.setText(info.sql().trim());
+        if (selected == null) return null;
+        int colonIdx = selected.indexOf(':');
+        return colonIdx > 0 ? selected.substring(0, colonIdx) : selected;
+    }
+
+    private void updateStatDescription() {
+        String id = extractSelectedQueryId();
+        if (id == null) return;
+        opParamFields.clear();
+        opParamsPanel.removeAll();
+
+        if (id.startsWith("STAT-")) {
+            opParamsPanel.setVisible(false);
+            var info = StatisticheDAO.QUERIES.get(id);
+            if (info != null) {
+                statTitleLabel.setText(info.id() + " — " + info.title());
+                statDescArea.setText(info.description());
+                statSqlArea.setText(info.sql().trim());
+            }
+        } else {
+            var op = OperazioniDAO.OPERATIONS.get(id);
+            if (op != null) {
+                statTitleLabel.setText(op.id() + " — " + op.title());
+                statDescArea.setText(op.description());
+                statSqlArea.setText(op.sql().trim());
+                for (var p : op.params()) {
+                    JLabel lbl = new JLabel(p.label() + (p.nullable() ? ":" : "*:"));
+                    lbl.setFont(new Font("SansSerif", Font.PLAIN, 11));
+                    lbl.setHorizontalAlignment(SwingConstants.RIGHT);
+                    JTextField tf = new JTextField(p.defaultValue(), 12);
+                    tf.setFont(new Font("SansSerif", Font.PLAIN, 11));
+                    opParamFields.put(p.name(), tf);
+                    opParamsPanel.add(lbl);
+                    opParamsPanel.add(tf);
+                }
+                opParamsPanel.setVisible(true);
+                statStatusLabel.setText("Compila i parametri e clicca '⚡ Esegui' per eseguire " + op.id() + ".");
+            }
         }
+        opParamsPanel.revalidate();
+        opParamsPanel.repaint();
     }
 
     private void executeSelectedStat() {
-        String selected = (String) statSelector.getSelectedItem();
-        if (selected == null) return;
-        String id = selected.substring(0, 7);
+        String id = extractSelectedQueryId();
+        if (id == null) return;
         try {
-            QueryResult qr = StatisticheDAO.executeStat(connection, id);
-            applyQueryResultToTable(qr, statTableModel, statTable);
-            statStatusLabel.setText(String.format("✓ %s completata con successo | Righe restituite: %d | Tempo di esecuzione: %d ms",
-                id, qr.rowCount(), qr.executionTimeMs()));
+            if (id.startsWith("STAT-")) {
+                QueryResult qr = StatisticheDAO.executeStat(connection, id);
+                applyQueryResultToTable(qr, statTableModel, statTable);
+                statStatusLabel.setText(String.format("✓ %s completata con successo | Righe restituite: %d | Tempo di esecuzione: %d ms",
+                    id, qr.rowCount(), qr.executionTimeMs()));
+            } else {
+                Map<String, String> values = new LinkedHashMap<>();
+                for (var entry : opParamFields.entrySet()) {
+                    values.put(entry.getKey(), entry.getValue().getText());
+                }
+                var res = OperazioniDAO.executeOperation(connection, id, values);
+                applyQueryResultToTable(res.verificationResult(), statTableModel, statTable);
+                statStatusLabel.setText(String.format("✓ %s eseguita con successo | Righe modificate: %d | Righe verifica: %d | Tempo: %d ms",
+                    id, res.affectedRows(), res.verificationResult().rowCount(), res.executionTimeMs()));
+                loadEventiData();
+                reloadTavoliTab();
+                reloadFornitoriTab();
+                reloadNozzeTab();
+            }
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Errore durante l'esecuzione di " + id + ":\n" + ex.getMessage(),
                 "Errore Query", JOptionPane.ERROR_MESSAGE);
@@ -835,6 +910,325 @@ public class MainWindow extends JFrame {
         panel.add(sqlConsoleStatusLabel, BorderLayout.SOUTH);
 
         return panel;
+    }
+
+    // =========================================================================
+    // TAB 7: GESTIONE DATI (CRUD / DATI DEMO / DATI PERSONALIZZATI)
+    // =========================================================================
+    private JPanel createGestioneDatiTab() {
+        JPanel panel = new JPanel(new BorderLayout(8, 8));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        JPanel topContainer = new JPanel();
+        topContainer.setLayout(new BoxLayout(topContainer, BoxLayout.Y_AXIS));
+
+        // 1. Dati Demo & Dati Personalizzati bar
+        JPanel modePanel = new JPanel(new GridLayout(1, 2, 10, 0));
+
+        JPanel demoBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        demoBox.setBorder(BorderFactory.createTitledBorder("Dati Demo (sql/dml.sql) & Reset"));
+        JButton reloadDemoBtn = new JButton("📥 Ricarica Dati Demo");
+        reloadDemoBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        reloadDemoBtn.addActionListener(e -> handleReloadDemoData());
+        JButton clearAllBtn = new JButton("🗑️ Svuota Tutto (DB Vuoto)");
+        clearAllBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        clearAllBtn.addActionListener(e -> handleClearAllData());
+        demoBox.add(reloadDemoBtn);
+        demoBox.add(clearAllBtn);
+
+        JPanel customBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        customBox.setBorder(BorderFactory.createTitledBorder("Dati Personalizzati (MySQL Locale: wedding_planner)"));
+        JButton saveCustomBtn = new JButton("💾 Salva Snapshot");
+        saveCustomBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        saveCustomBtn.addActionListener(e -> handleSaveCustomSnapshot());
+        JButton loadCustomBtn = new JButton("📂 Ripristina Snapshot");
+        loadCustomBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        loadCustomBtn.addActionListener(e -> handleLoadCustomSnapshot());
+        customBox.add(saveCustomBtn);
+        customBox.add(loadCustomBtn);
+
+        modePanel.add(demoBox);
+        modePanel.add(customBox);
+
+        // 2. CRUD toolbar
+        JPanel crudBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        crudBar.setBorder(BorderFactory.createTitledBorder("Editor Record per Tabella (Vincoli FK / CHECK / Trigger Attivi)"));
+        crudBar.add(new JLabel("Tabella:"));
+        crudTableSelector = new JComboBox<>();
+        crudTableSelector.setPreferredSize(new Dimension(240, 26));
+        crudTableSelector.addActionListener(e -> loadSelectedCrudTable());
+        crudBar.add(crudTableSelector);
+
+        JButton refreshTableBtn = new JButton("🔄 Aggiorna");
+        refreshTableBtn.addActionListener(e -> loadSelectedCrudTable());
+        crudBar.add(refreshTableBtn);
+
+        JButton insertBtn = new JButton("➕ Inserisci Record");
+        insertBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        insertBtn.addActionListener(e -> openCrudDialog(false));
+        crudBar.add(insertBtn);
+
+        JButton editBtn = new JButton("✏️ Modifica Selezionato");
+        editBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        editBtn.addActionListener(e -> openCrudDialog(true));
+        crudBar.add(editBtn);
+
+        JButton deleteBtn = new JButton("❌ Elimina Selezionato");
+        deleteBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        deleteBtn.addActionListener(e -> handleDeleteSelectedCrudRow());
+        crudBar.add(deleteBtn);
+
+        topContainer.add(modePanel);
+        topContainer.add(Box.createVerticalStrut(4));
+        topContainer.add(crudBar);
+        panel.add(topContainer, BorderLayout.NORTH);
+
+        crudTableModel = new DefaultTableModel();
+        crudTable = new JTable(crudTableModel);
+        crudTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        styleTable(crudTable);
+        panel.add(new JScrollPane(crudTable), BorderLayout.CENTER);
+
+        crudStatusLabel = new JLabel("Ogni modifica viene salvata nel DB locale 'wedding_planner' rispettando tutti i vincoli.");
+        crudStatusLabel.setFont(new Font("SansSerif", Font.ITALIC, 11));
+        panel.add(crudStatusLabel, BorderLayout.SOUTH);
+
+        return panel;
+    }
+
+    private void reloadCrudTab() {
+        String prev = (String) crudTableSelector.getSelectedItem();
+        crudTableSelector.removeAllItems();
+        for (String table : GestioneDatiDAO.listTables(connection)) {
+            crudTableSelector.addItem(table);
+        }
+        if (prev != null) {
+            crudTableSelector.setSelectedItem(prev);
+        } else if (crudTableSelector.getItemCount() > 0) {
+            crudTableSelector.setSelectedItem("EVENTO");
+        }
+        loadSelectedCrudTable();
+    }
+
+    private void loadSelectedCrudTable() {
+        String table = (String) crudTableSelector.getSelectedItem();
+        if (table == null) return;
+        try {
+            crudCurrentCols = GestioneDatiDAO.getTableMetadata(connection, table);
+            QueryResult qr = GestioneDatiDAO.selectAllFromTable(connection, table);
+            applyQueryResultToTable(qr, crudTableModel, crudTable);
+            crudStatusLabel.setText(String.format("Tabella %s: %d record | Modifiche salvate in MySQL locale (wedding_planner).", table, qr.rowCount()));
+        } catch (Exception ex) {
+            crudStatusLabel.setText("✗ Errore caricamento tabella " + table + ": " + ex.getMessage());
+        }
+    }
+
+    private void openCrudDialog(boolean isEdit) {
+        String table = (String) crudTableSelector.getSelectedItem();
+        if (table == null || crudCurrentCols.isEmpty()) return;
+
+        int viewRow = crudTable.getSelectedRow();
+        if (isEdit && viewRow < 0) {
+            JOptionPane.showMessageDialog(this, "Seleziona prima una riga dalla tabella da modificare.", "Nessuna Selezione", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        int modelRow = isEdit ? crudTable.convertRowIndexToModel(viewRow) : -1;
+
+        JDialog dialog = new JDialog(this, (isEdit ? "Modifica Record — " : "Inserisci Record — ") + table, true);
+        dialog.setLayout(new BorderLayout(10, 10));
+
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(4, 6, 4, 6);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        Map<String, JTextField> fields = new LinkedHashMap<>();
+        Map<String, Object> originalPkValues = new LinkedHashMap<>();
+
+        for (int i = 0; i < crudCurrentCols.size(); i++) {
+            GestioneDatiDAO.ColumnMeta col = crudCurrentCols.get(i);
+            gbc.gridx = 0;
+            gbc.gridy = i;
+            gbc.weightx = 0;
+            String labelText = col.name() + (col.isPrimaryKey() ? " [PK]" : "") + (col.nullable() ? "" : "*") + " (" + col.columnType() + "):";
+            JLabel lbl = new JLabel(labelText);
+            lbl.setFont(new Font("SansSerif", Font.PLAIN, 12));
+            form.add(lbl, gbc);
+
+            gbc.gridx = 1;
+            gbc.weightx = 1.0;
+            String initVal = "";
+            if (isEdit) {
+                Object cellVal = crudTableModel.getValueAt(modelRow, i);
+                initVal = cellVal == null ? "" : cellVal.toString();
+                if (col.isPrimaryKey()) {
+                    originalPkValues.put(col.name(), cellVal);
+                }
+            } else if (col.defaultValue() != null) {
+                initVal = col.defaultValue();
+            }
+            JTextField tf = new JTextField(initVal, 26);
+            fields.put(col.name(), tf);
+            form.add(tf, gbc);
+        }
+
+        JScrollPane scrollForm = new JScrollPane(form);
+        scrollForm.setPreferredSize(new Dimension(560, Math.min(480, Math.max(200, crudCurrentCols.size() * 34 + 30))));
+        dialog.add(scrollForm, BorderLayout.CENTER);
+
+        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        JButton cancelBtn = new JButton("Annulla");
+        cancelBtn.addActionListener(e -> dialog.dispose());
+        JButton saveBtn = new JButton(isEdit ? "💾 Salva Modifiche" : "➕ Inserisci");
+        saveBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        saveBtn.addActionListener(e -> {
+            Map<String, String> values = new LinkedHashMap<>();
+            for (var entry : fields.entrySet()) {
+                values.put(entry.getKey(), entry.getValue().getText());
+            }
+            try {
+                if (isEdit) {
+                    GestioneDatiDAO.updateRow(connection, table, crudCurrentCols, values, originalPkValues);
+                } else {
+                    GestioneDatiDAO.insertRow(connection, table, crudCurrentCols, values);
+                }
+                dialog.dispose();
+                refreshAllDataTabs();
+                crudStatusLabel.setText("✓ Operazione su " + table + " completata nel rispetto dei vincoli.");
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(dialog, "Operazione rifiutata dai vincoli del database:\n" + ex.getMessage(),
+                    "Vincolo Violato / Errore", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+        btnPanel.add(cancelBtn);
+        btnPanel.add(saveBtn);
+        dialog.add(btnPanel, BorderLayout.SOUTH);
+
+        dialog.pack();
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+    }
+
+    private void handleDeleteSelectedCrudRow() {
+        String table = (String) crudTableSelector.getSelectedItem();
+        if (table == null || crudCurrentCols.isEmpty()) return;
+
+        int viewRow = crudTable.getSelectedRow();
+        if (viewRow < 0) {
+            JOptionPane.showMessageDialog(this, "Seleziona prima una riga da eliminare.", "Nessuna Selezione", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        int modelRow = crudTable.convertRowIndexToModel(viewRow);
+        Map<String, Object> pkValues = new LinkedHashMap<>();
+        List<String> pkPreview = new ArrayList<>();
+        for (int i = 0; i < crudCurrentCols.size(); i++) {
+            GestioneDatiDAO.ColumnMeta col = crudCurrentCols.get(i);
+            if (col.isPrimaryKey()) {
+                Object val = crudTableModel.getValueAt(modelRow, i);
+                pkValues.put(col.name(), val);
+                pkPreview.add(col.name() + "=" + val);
+            }
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(
+            this,
+            "Eliminare definitivamente il record (" + String.join(", ", pkPreview) + ") dalla tabella " + table + "?",
+            "Conferma Eliminazione",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.WARNING_MESSAGE
+        );
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        try {
+            int deleted = GestioneDatiDAO.deleteRow(connection, table, crudCurrentCols, pkValues);
+            refreshAllDataTabs();
+            crudStatusLabel.setText("✓ Record eliminato da " + table + " (" + deleted + " riga).");
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Impossibile eliminare il record (vincolo ON DELETE / trigger):\n" + ex.getMessage(),
+                "Vincolo Violato", JOptionPane.ERROR_MESSAGE);
+            crudStatusLabel.setText("✗ Eliminazione bloccata dai vincoli: " + ex.getMessage());
+        }
+    }
+
+    private void handleReloadDemoData() {
+        int confirm = JOptionPane.showConfirmDialog(
+            this,
+            "Vuoi svuotare il database attuale e ricaricare tutti i dati demo da sql/dml.sql?",
+            "Ricarica Dati Demo",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.QUESTION_MESSAGE
+        );
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        try {
+            int stmts = GestioneDatiDAO.reloadDemoData(connection);
+            refreshAllDataTabs();
+            crudStatusLabel.setText("✓ Dati demo ricaricati con successo (" + stmts + " istruzioni eseguite).");
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Errore ricaricamento dati demo:\n" + ex.getMessage(), "Errore", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void handleClearAllData() {
+        int confirm = JOptionPane.showConfirmDialog(
+            this,
+            "ATTENZIONE: questa operazione svuoterà TUTTE le tabelle di wedding_planner (mantenendo schema, vincoli e trigger).\nContinuare?",
+            "Svuota Tutto il Database",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.WARNING_MESSAGE
+        );
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        try {
+            GestioneDatiDAO.clearAllData(connection);
+            refreshAllDataTabs();
+            crudStatusLabel.setText("✓ Database svuotato: tutte le tabelle sono vuote e pronte per nuovi inserimenti.");
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Errore durante lo svuotamento:\n" + ex.getMessage(), "Errore", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void handleSaveCustomSnapshot() {
+        try {
+            int rows = GestioneDatiDAO.saveCustomSnapshot(connection);
+            String path = GestioneDatiDAO.getCustomSnapshotPath().toString();
+            crudStatusLabel.setText("✓ Snapshot personalizzato salvato (" + rows + " righe) in: " + path);
+            JOptionPane.showMessageDialog(this, "Snapshot salvato (" + rows + " righe) in:\n" + path, "Snapshot Salvato", JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Errore salvataggio snapshot:\n" + ex.getMessage(), "Errore", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void handleLoadCustomSnapshot() {
+        int confirm = JOptionPane.showConfirmDialog(
+            this,
+            "Ripristinare i dati personalizzati salvati in:\n" + GestioneDatiDAO.getCustomSnapshotPath() + "?",
+            "Ripristina Snapshot Personalizzato",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.QUESTION_MESSAGE
+        );
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        try {
+            int stmts = GestioneDatiDAO.loadCustomSnapshot(connection);
+            refreshAllDataTabs();
+            crudStatusLabel.setText("✓ Snapshot personalizzato ripristinato (" + stmts + " istruzioni eseguite).");
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Errore ripristino snapshot:\n" + ex.getMessage(), "Errore", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void refreshAllDataTabs() {
+        loadEventiData();
+        reloadTavoliTab();
+        reloadFornitoriTab();
+        reloadNozzeTab();
+        loadSelectedCrudTable();
+        String selected = extractSelectedQueryId();
+        if (selected != null && selected.startsWith("STAT-")) {
+            executeSelectedStat();
+        }
     }
 
     private void executeConsoleSql() {
