@@ -140,15 +140,24 @@ SELECT
     p.email AS Email,
     COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) AS MatrimoniCuiRisultaInvitato,
     SUM(CASE WHEN part.stato = 'CONFERMATO' THEN 1 ELSE 0 END) AS MatrimoniConPresenzaConfermata,
-    COUNT(qr.data_prenotazione) AS NumeroDonazioniEffettuate,
-    COALESCE(SUM(qr.quota), 0.00) AS TotaleQuoteRegaloVersate
+    COALESCE(SUM(qr.NumeroDonazioni), 0) AS NumeroDonazioniEffettuate,
+    COALESCE(SUM(qr.TotaleQuote), 0.00) AS TotaleQuoteRegaloVersate
 FROM PERSONA p
 JOIN INVITATO i ON p.codice_fiscale = i.codice_fiscale
 JOIN PARTECIPAZIONE part ON i.codice_fiscale = part.codice_fiscale
-LEFT JOIN QUOTA_REGALO qr ON part.codice_fiscale = qr.codice_fiscale
+LEFT JOIN (
+    SELECT 
+        codice_fiscale,
+        username_coppia,
+        data_evento,
+        COUNT(*) AS NumeroDonazioni,
+        SUM(quota) AS TotaleQuote
+    FROM QUOTA_REGALO
+    WHERE stato = 'confermato'
+    GROUP BY codice_fiscale, username_coppia, data_evento
+) qr ON part.codice_fiscale = qr.codice_fiscale
     AND part.username_coppia = qr.username_coppia
     AND part.data_evento = qr.data_evento
-    AND qr.stato = 'confermato'
 GROUP BY p.codice_fiscale, p.nome, p.cognome, p.email
 HAVING COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) > 1
 ORDER BY TotaleQuoteRegaloVersate DESC, MatrimoniCuiRisultaInvitato DESC;

@@ -1,6 +1,6 @@
 # Vincoli di Integrità e Regole di Progettazione
 ## Guida Completa per la Progettazione Concettuale, Logica e Fisica/Applicativa
-**Progetto di Basi di Dati — Università di Bologna (Prof. D. Maio, Prof.ssa A. Franco)**
+**Progetto di Basi di Dati — Università di Bologna (Prof.ssa Annalisa Franco)**
 
 ---
 
@@ -60,8 +60,10 @@ Nello sviluppo di una base di dati, i vincoli di dominio e le regole aziendali a
   - Tabella `QUOTA_REGALO`:
     $$\text{QUOTA\_REGALO}(\underline{\text{codice\_fiscale}, \text{username\_coppia}, \text{data\_evento}, \text{data\_ora}}, \text{importo}, \text{messaggio}, \text{metodo}, \text{stato}, \text{descrizione\_regalo})$$
   - Chiavi Esterne:
-    - `(codice_fiscale, username_coppia, data_evento) REFERENCES PARTECIPAZIONE(codice_fiscale, username_coppia, data_evento)` $ightarrow$ **Garantisce a livello strutturale che chi dona è invitato a quell'evento!**
-    - `(username_coppia, data_evento, descrizione_regalo) REFERENCES REGALO(username_coppia, data_evento, descrizione)` con `descrizione_regalo NULLABLE` $ightarrow$ Consente quote libere slegate da regali fisici.
+    - `(codice_fiscale, username_coppia, data_evento) REFERENCES PARTECIPAZIONE(codice_fiscale, username_coppia, data_evento)` $
+ightarrow$ **Garantisce a livello strutturale che chi dona è invitato a quell'evento!**
+    - `(username_coppia, data_evento, descrizione_regalo) REFERENCES REGALO(username_coppia, data_evento, descrizione)` con `descrizione_regalo NULLABLE` $
+ightarrow$ Consente quote libere slegate da regali fisici.
 * **Progetto Fisico / Applicativo:**
   - Garantito dall'integrità referenziale composita delle Foreign Key in SQL.
   - Query statistica STAT-08 (Ospiti ricorrenti): Immediata tramite `GROUP BY codice_fiscale HAVING COUNT(DISTINCT evento) > 1` con `SUM(importo)`.

@@ -3,7 +3,7 @@
 -- DBMS Target: MySQL 8.0 Community Server (Storage Engine: InnoDB)
 -- File: sql/ddl.sql
 -- Autori: Arianna Palmucci, Daniele Zappala, Favour Osaretin Emuwahen
--- Corso di Basi di Dati - Universita di Bologna (Prof. D. Maio, Prof.ssa A. Franco)
+-- Corso di Basi di Dati - Universita di Bologna (Prof.ssa Annalisa Franco)
 -- Nota MySQL 8: sulle FK le cui colonne partecipano a vincoli CHECK si adotta
 -- ON UPDATE RESTRICT per evitare l'errore 3823 (check constraint + cascade).
 -- =============================================================================
@@ -904,6 +904,56 @@ BEGIN
     END IF;
 END //
 
+CREATE TRIGGER trg_quota_regalo_after_update
+AFTER UPDATE ON QUOTA_REGALO
+FOR EACH ROW
+BEGIN
+    UPDATE LISTA_NOZZE
+    SET totale_raccolto = GREATEST(
+        0.00,
+        totale_raccolto
+        - IF(OLD.stato = 'confermato', OLD.quota, 0.00)
+        + IF(NEW.stato = 'confermato', NEW.quota, 0.00)
+    )
+    WHERE username_coppia = NEW.username_coppia AND data_evento = NEW.data_evento;
+
+    IF OLD.nome_regalo IS NOT NULL THEN
+        UPDATE REGALO r
+        SET r.stato = CASE
+            WHEN (SELECT COALESCE(SUM(q.quota), 0.00) FROM QUOTA_REGALO q
+                  WHERE q.username_coppia = OLD.username_coppia AND q.data_evento = OLD.data_evento
+                    AND q.nome_regalo = OLD.nome_regalo AND q.stato = 'confermato') >= r.prezzo
+            THEN 'completato'
+            WHEN (SELECT COALESCE(SUM(q.quota), 0.00) FROM QUOTA_REGALO q
+                  WHERE q.username_coppia = OLD.username_coppia AND q.data_evento = OLD.data_evento
+                    AND q.nome_regalo = OLD.nome_regalo AND q.stato = 'confermato') > 0
+            THEN 'in_corso'
+            ELSE 'disponibile'
+        END
+        WHERE r.username_coppia = OLD.username_coppia
+          AND r.data_evento = OLD.data_evento
+          AND r.nome = OLD.nome_regalo;
+    END IF;
+
+    IF NEW.nome_regalo IS NOT NULL AND (OLD.nome_regalo IS NULL OR NEW.nome_regalo <> OLD.nome_regalo) THEN
+        UPDATE REGALO r
+        SET r.stato = CASE
+            WHEN (SELECT COALESCE(SUM(q.quota), 0.00) FROM QUOTA_REGALO q
+                  WHERE q.username_coppia = NEW.username_coppia AND q.data_evento = NEW.data_evento
+                    AND q.nome_regalo = NEW.nome_regalo AND q.stato = 'confermato') >= r.prezzo
+            THEN 'completato'
+            WHEN (SELECT COALESCE(SUM(q.quota), 0.00) FROM QUOTA_REGALO q
+                  WHERE q.username_coppia = NEW.username_coppia AND q.data_evento = NEW.data_evento
+                    AND q.nome_regalo = NEW.nome_regalo AND q.stato = 'confermato') > 0
+            THEN 'in_corso'
+            ELSE 'disponibile'
+        END
+        WHERE r.username_coppia = NEW.username_coppia
+          AND r.data_evento = NEW.data_evento
+          AND r.nome = NEW.nome_regalo;
+    END IF;
+END //
+
 CREATE TRIGGER trg_quota_regalo_after_delete
 AFTER DELETE ON QUOTA_REGALO
 FOR EACH ROW
@@ -912,6 +962,24 @@ BEGIN
         UPDATE LISTA_NOZZE
         SET totale_raccolto = GREATEST(0.00, totale_raccolto - OLD.quota)
         WHERE username_coppia = OLD.username_coppia AND data_evento = OLD.data_evento;
+    END IF;
+
+    IF OLD.nome_regalo IS NOT NULL THEN
+        UPDATE REGALO r
+        SET r.stato = CASE
+            WHEN (SELECT COALESCE(SUM(q.quota), 0.00) FROM QUOTA_REGALO q
+                  WHERE q.username_coppia = OLD.username_coppia AND q.data_evento = OLD.data_evento
+                    AND q.nome_regalo = OLD.nome_regalo AND q.stato = 'confermato') >= r.prezzo
+            THEN 'completato'
+            WHEN (SELECT COALESCE(SUM(q.quota), 0.00) FROM QUOTA_REGALO q
+                  WHERE q.username_coppia = OLD.username_coppia AND q.data_evento = OLD.data_evento
+                    AND q.nome_regalo = OLD.nome_regalo AND q.stato = 'confermato') > 0
+            THEN 'in_corso'
+            ELSE 'disponibile'
+        END
+        WHERE r.username_coppia = OLD.username_coppia
+          AND r.data_evento = OLD.data_evento
+          AND r.nome = OLD.nome_regalo;
     END IF;
 END //
 

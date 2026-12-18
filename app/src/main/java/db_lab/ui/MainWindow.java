@@ -639,8 +639,8 @@ public class MainWindow extends JFrame {
             var header = ListaNozzeDAO.getListaHeader(connection, key.coppia(), key.dataEvento());
             double pct = header.totaleDesiderato() > 0 ? (header.totaleRaccolto() / header.totaleDesiderato()) * 100 : 0.0;
             nozzeHeaderLabel.setText(String.format(
-                "🏦 Banca: %s  |  IBAN: %s  |  Intestatario: %s  |  💰 Raccolto: € %.2f su € %.2f desiderati (%.1f%%)",
-                header.banca(), header.iban(), header.intestatario(), header.totaleRaccolto(), header.totaleDesiderato(), pct
+                "💰 Raccolto: € %.2f su € %.2f desiderati (%.1f%%)  |  📝 Note: %s",
+                header.totaleRaccolto(), header.totaleDesiderato(), pct, header.note().isEmpty() ? "Nessuna" : header.note()
             ));
 
             QueryResult qrRegali = ListaNozzeDAO.listRegali(connection, key.coppia(), key.dataEvento());
@@ -738,7 +738,6 @@ public class MainWindow extends JFrame {
                     key.dataEvento(),
                     donor.cf(),
                     imp,
-                    (String) metodoCombo.getSelectedItem(),
                     (String) regaliCombo.getSelectedItem(),
                     msgField.getText().trim()
                 );
@@ -770,12 +769,12 @@ public class MainWindow extends JFrame {
         quickBtnBar.add(new JLabel("Query Rapide:"));
 
         JButton btn1 = new JButton("Tutti gli Eventi");
-        btn1.addActionListener(e -> sqlConsoleArea.setText("SELECT username_coppia, data, budget_effettivo, stato FROM EVENTO ORDER BY data ASC;"));
+        btn1.addActionListener(e -> sqlConsoleArea.setText("SELECT username_coppia, data, budget_approvato, n_invitati_confermati, stato FROM EVENTO ORDER BY data ASC;"));
         quickBtnBar.add(btn1);
 
         JButton btn2 = new JButton("Tutti gli Invitati");
         btn2.addActionListener(e -> sqlConsoleArea.setText("""
-            SELECT p.codice_fiscale, p.cognome, p.nome, part.username_coppia, part.stato, part.tavolo_nome_numero
+            SELECT p.codice_fiscale, p.cognome, p.nome, part.username_coppia, part.stato, part.tavolo_nome
             FROM PERSONA p
             JOIN INVITATO i ON p.codice_fiscale = i.codice_fiscale
             JOIN PARTECIPAZIONE part ON i.codice_fiscale = part.codice_fiscale
@@ -785,7 +784,7 @@ public class MainWindow extends JFrame {
 
         JButton btn3 = new JButton("Checklist Operativa");
         btn3.addActionListener(e -> sqlConsoleArea.setText("""
-            SELECT username_coppia, data_evento, titolo_attivita, scadenza, data_completamento, priorita
+            SELECT username_coppia, data_evento, titolo, scadenza, data_completamento, priorita
             FROM ATTIVITA_CHECKLIST
             ORDER BY scadenza ASC;
             """.trim()));
@@ -793,7 +792,7 @@ public class MainWindow extends JFrame {
 
         JButton btn4 = new JButton("Fornitori & Categorie");
         btn4.addActionListener(e -> sqlConsoleArea.setText("""
-            SELECT partita_iva, ragione_sociale, nome_categoria, telefono, attivo
+            SELECT partita_iva, ragione_sociale, nome_categoria, telefono, zona_operativa
             FROM FORNITORE
             ORDER BY nome_categoria, ragione_sociale;
             """.trim()));

@@ -1,6 +1,6 @@
 # Progetto di Basi di Dati: Wedding Planner
 ## Documentazione di Analisi dei Requisiti e Progettazione Concettuale
-**Corso di Basi di Dati — Università di Bologna (Prof. D. Maio, Prof.ssa A. Franco)**
+**Corso di Basi di Dati — Università di Bologna (Prof.ssa Annalisa Franco)**
 
 ---
 

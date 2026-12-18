@@ -1,6 +1,6 @@
 # Progettazione Fisica della Base di Dati: Wedding Planner
 ## Documentazione Tecnica e Metodologica (Capitolo 4 della Relazione)
-**Corso di Basi di Dati — Università di Bologna (Prof. D. Maio, Prof.ssa A. Franco)**
+**Corso di Basi di Dati — Università di Bologna (Prof.ssa Annalisa Franco)**
 
 ---
 

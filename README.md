@@ -1,6 +1,6 @@
 # Wedding Planner Studio — Progetto Basi di Dati (UniBo)
 
-Progetto d'esame per il corso di **Basi di Dati** (Alma Mater Studiorum — Università di Bologna, Prof. Dario Maio & Prof.ssa Antonella Franco).  
+Progetto d'esame per il corso di **Basi di Dati** (Alma Mater Studiorum — Università di Bologna, Prof.ssa Annalisa Franco).  
 Sistema informativo relazionale (MySQL 8.0) e applicazione desktop Java per la gestione completa di un'agenzia di Wedding Planning: coppie, staff, fornitori, preventivi/contratti, checklist, timeline, invitati, tavoli e lista nozze.
 
 ### Candidati

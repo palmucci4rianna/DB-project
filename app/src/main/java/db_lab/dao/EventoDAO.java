@@ -14,26 +14,29 @@ public final class EventoDAO {
                 e.username_coppia AS Coppia,
                 e.data AS DataEvento,
                 e.stato AS Stato,
-                e.budget_effettivo AS BudgetAllocato,
+                e.budget_approvato AS BudgetApprovato,
                 e.n_invitati_previsti AS InvitatiPrevisti,
+                e.n_invitati_confermati AS InvitatiConfermati,
                 e.tipo_cerimonia AS TipoCerimonia,
-                e.tema_stile AS TemaStile,
-                CONCAT(p.nome, ' ', p.cognome) AS WeddingPlannerAssegnato,
+                e.tipologia AS Tipologia,
+                CONCAT(p.nome, ' ', p.cognome) AS LeadPlanner,
                 COALESCE(contratti.TotaleContratti, 0.00) AS TotaleImpegniFornitori
             FROM EVENTO e
-            LEFT JOIN ASSEGNAZIONE_DIPENDENTE ad 
-                ON e.username_coppia = ad.username_coppia 
-               AND ad.attiva = 'S'
+            LEFT JOIN ASSEGNAZIONE a 
+                ON e.username_coppia = a.username_coppia 
+               AND e.data = a.data_evento
+               AND a.data_fine IS NULL
+               AND a.nome_ruolo = 'Lead Planner'
             LEFT JOIN PERSONA p 
-                ON ad.dipendente_cf = p.codice_fiscale
+                ON a.dipendente_cf = p.codice_fiscale
             LEFT JOIN (
                 SELECT 
                     prev.username_coppia,
                     prev.data_evento,
-                    SUM(c.importo_concordato) AS TotaleContratti
+                    SUM(c.importo_definitivo) AS TotaleContratti
                 FROM PREVENTIVO prev
                 JOIN CONTRATTO c 
-                    ON prev.numero_preventivo = c.numero_preventivo 
+                    ON prev.numero = c.numero_preventivo 
                    AND prev.fornitore_piva = c.fornitore_piva
                 GROUP BY prev.username_coppia, prev.data_evento
             ) contratti 

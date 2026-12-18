@@ -5,7 +5,6 @@ import db_lab.data.DAOUtils;
 import db_lab.data.QueryResult;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,51 +12,40 @@ public final class ListaNozzeDAO {
 
     private ListaNozzeDAO() {}
 
-    public record ListaHeader(String iban, String banca, String intestatario, double totaleRaccolto, double totaleDesiderato) {}
+    public record ListaHeader(double totaleDesiderato, double totaleRaccolto, String note) {}
 
     public static ListaHeader getListaHeader(Connection conn, String coppia, String dataEvento) {
         String sql = """
-            SELECT 
-                ln.iban,
-                ln.banca,
-                ln.intestatario,
-                ln.totale_raccolto,
-                COALESCE(SUM(r.prezzo), 0.00) AS totale_desiderato
-            FROM LISTA_NOZZE ln
-            LEFT JOIN REGALO r 
-                ON ln.username_coppia = r.username_coppia 
-               AND ln.data_evento = r.data_evento
-            WHERE ln.username_coppia = ? AND ln.data_evento = ?
-            GROUP BY ln.iban, ln.banca, ln.intestatario, ln.totale_raccolto;
+            SELECT totale_desiderato, totale_raccolto, COALESCE(note, '') AS note
+            FROM LISTA_NOZZE
+            WHERE username_coppia = ? AND data_evento = ?;
             """;
         try (var stmt = DAOUtils.prepare(conn, sql, coppia, dataEvento);
              var rs = stmt.executeQuery()) {
             if (rs.next()) {
                 return new ListaHeader(
-                    rs.getString("iban"),
-                    rs.getString("banca"),
-                    rs.getString("intestatario"),
+                    rs.getDouble("totale_desiderato"),
                     rs.getDouble("totale_raccolto"),
-                    rs.getDouble("totale_desiderato")
+                    rs.getString("note")
                 );
             }
         } catch (SQLException e) {
             throw new DAOException(e);
         }
-        return new ListaHeader("N/D", "N/D", "N/D", 0.0, 0.0);
+        return new ListaHeader(0.0, 0.0, "");
     }
 
     public static QueryResult listRegali(Connection conn, String coppia, String dataEvento) {
         String sql = """
             SELECT 
-                r.descrizione AS Regalo,
+                r.nome AS Regalo,
                 r.prezzo AS PrezzoRichiesto,
-                r.tipo_frazionamento AS Frazionamento,
-                r.completato AS Completato,
-                COALESCE(SUM(qr.importo), 0.00) AS TotaleRaccoltoPerArticolo,
+                r.tipologia AS Frazionamento,
+                r.stato AS Stato,
+                COALESCE(SUM(qr.quota), 0.00) AS TotaleRaccoltoPerArticolo,
                 ROUND(
                     CASE 
-                        WHEN r.prezzo > 0 THEN (COALESCE(SUM(qr.importo), 0.00) / r.prezzo) * 100 
+                        WHEN r.prezzo > 0 THEN (COALESCE(SUM(qr.quota), 0.00) / r.prezzo) * 100 
                         ELSE 0.00 
                     END, 
                     1
@@ -66,10 +54,10 @@ public final class ListaNozzeDAO {
             LEFT JOIN QUOTA_REGALO qr 
                 ON r.username_coppia = qr.username_coppia 
                AND r.data_evento = qr.data_evento 
-               AND r.descrizione = qr.descrizione_regalo
+               AND r.nome = qr.nome_regalo
                AND qr.stato = 'confermato'
             WHERE r.username_coppia = ? AND r.data_evento = ?
-            GROUP BY r.descrizione, r.prezzo, r.tipo_frazionamento, r.completato
+            GROUP BY r.nome, r.prezzo, r.tipologia, r.stato
             ORDER BY r.prezzo DESC;
             """;
         return DAOUtils.executeGenericQuery(conn, sql, coppia, dataEvento);
@@ -78,18 +66,17 @@ public final class ListaNozzeDAO {
     public static QueryResult listQuote(Connection conn, String coppia, String dataEvento) {
         String sql = """
             SELECT 
-                qr.data_ora AS DataEOra,
+                qr.data_prenotazione AS DataEOra,
                 CONCAT(p.cognome, ' ', p.nome) AS Donatore,
-                qr.importo AS Importo,
-                qr.metodo_pagamento AS Metodo,
-                COALESCE(qr.descrizione_regalo, 'Quota Libera') AS Destinazione,
+                qr.quota AS Importo,
+                COALESCE(qr.nome_regalo, 'Quota Libera') AS Destinazione,
                 COALESCE(qr.messaggio_auguri, '') AS MessaggioAuguri,
                 qr.stato AS StatoTransazione
             FROM QUOTA_REGALO qr
             JOIN PERSONA p 
                 ON qr.codice_fiscale = p.codice_fiscale
             WHERE qr.username_coppia = ? AND qr.data_evento = ?
-            ORDER BY qr.data_ora DESC;
+            ORDER BY qr.data_prenotazione DESC;
             """;
         return DAOUtils.executeGenericQuery(conn, sql, coppia, dataEvento);
     }
@@ -122,13 +109,13 @@ public final class ListaNozzeDAO {
     }
 
     public static List<String> listRegaliNomi(Connection conn, String coppia, String dataEvento) {
-        String sql = "SELECT descrizione FROM REGALO WHERE username_coppia = ? AND data_evento = ? ORDER BY descrizione ASC;";
+        String sql = "SELECT nome FROM REGALO WHERE username_coppia = ? AND data_evento = ? ORDER BY nome ASC;";
         List<String> list = new ArrayList<>();
         list.add("-- Quota Libera (Nessun regalo specifico) --");
         try (var stmt = DAOUtils.prepare(conn, sql, coppia, dataEvento);
              var rs = stmt.executeQuery()) {
             while (rs.next()) {
-                list.add(rs.getString("descrizione"));
+                list.add(rs.getString("nome"));
             }
         } catch (SQLException e) {
             throw new DAOException(e);
@@ -136,14 +123,14 @@ public final class ListaNozzeDAO {
         return list;
     }
 
-    public static void inserisciQuota(Connection conn, String coppia, String dataEvento, String cf, double importo, String metodo, String regaloDesc, String messaggio) {
-        String reg = (regaloDesc == null || regaloDesc.startsWith("--")) ? null : regaloDesc;
+    public static void inserisciQuota(Connection conn, String coppia, String dataEvento, String cf, double importo, String regaloNome, String messaggio) {
+        String reg = (regaloNome == null || regaloNome.startsWith("--")) ? null : regaloNome;
         String sql = """
             INSERT INTO QUOTA_REGALO 
-                (codice_fiscale, username_coppia, data_evento, data_ora, importo, messaggio_auguri, metodo_pagamento, stato, descrizione_regalo)
-            VALUES (?, ?, ?, NOW(), ?, ?, ?, 'confermato', ?);
+                (codice_fiscale, username_coppia, data_evento, data_prenotazione, quota, messaggio_auguri, stato, nome_regalo)
+            VALUES (?, ?, ?, NOW(), ?, ?, 'confermato', ?);
             """;
-        try (var stmt = DAOUtils.prepare(conn, sql, cf, coppia, dataEvento, importo, messaggio, metodo, reg)) {
+        try (var stmt = DAOUtils.prepare(conn, sql, cf, coppia, dataEvento, importo, messaggio, reg)) {
             stmt.executeUpdate();
         } catch (SQLException e) {
             throw new DAOException("Errore durante l'inserimento della quota regalo: " + e.getMessage(), e);

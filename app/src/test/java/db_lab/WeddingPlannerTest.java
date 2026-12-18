@@ -109,7 +109,7 @@ public class WeddingPlannerTest {
         var first = keys.get(0);
         var header = ListaNozzeDAO.getListaHeader(conn, first.coppia(), first.dataEvento());
         assertThat(header).isNotNull();
-        assertThat(header.iban()).isNotEmpty();
+        assertThat(header.totaleDesiderato()).isGreaterThan(0);
 
         QueryResult qrRegali = ListaNozzeDAO.listRegali(conn, first.coppia(), first.dataEvento());
         assertThat(qrRegali).isNotNull();

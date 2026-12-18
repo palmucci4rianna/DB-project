@@ -1,6 +1,6 @@
 # Progettazione Logica della Base di Dati: Wedding Planner
 ## Documentazione Tecnica e Metodologica (Capitolo 3 della Relazione)
-**Corso di Basi di Dati — Università di Bologna (Prof. D. Maio, Prof.ssa A. Franco)**
+**Corso di Basi di Dati — Università di Bologna (Prof.ssa Annalisa Franco)**
 
 ---
 
@@ -707,16 +707,24 @@ ORDER BY PercentualeRitardi DESC;
 ### STAT-08: Tracciamento Ospiti Ricorrenti e Generosità Quote
 *Traccia gli invitati che hanno partecipato a più di un matrimonio gestito dall'agenzia, con aggregazione del numero di partecipazioni e del totale complessivo delle quote donate nelle liste nozze.*
 ```sql
+-- STAT-08: Tracciamento ospiti ricorrenti (> 1 evento) e totale quote donate
 SELECT 
     p.codice_fiscale AS CodiceFiscale,
     p.nome AS Nome,
     p.cognome AS Cognome,
     COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) AS NumeroMatrimoniPartecipati,
-    COALESCE(SUM(qr.quota), 0) AS TotaleQuoteVersate
+    COALESCE(SUM(qr.TotaleQuote), 0) AS TotaleQuoteVersate
 FROM PERSONA p
 JOIN INVITATO i ON p.codice_fiscale = i.codice_fiscale
 JOIN PARTECIPAZIONE part ON i.codice_fiscale = part.codice_fiscale
-LEFT JOIN QUOTA_REGALO qr ON part.codice_fiscale = qr.codice_fiscale AND part.username_coppia = qr.username_coppia AND part.data_evento = qr.data_evento
+LEFT JOIN (
+    SELECT codice_fiscale, username_coppia, data_evento, SUM(quota) AS TotaleQuote
+    FROM QUOTA_REGALO
+    WHERE stato = 'confermato'
+    GROUP BY codice_fiscale, username_coppia, data_evento
+) qr ON part.codice_fiscale = qr.codice_fiscale
+    AND part.username_coppia = qr.username_coppia
+    AND part.data_evento = qr.data_evento
 GROUP BY p.codice_fiscale, p.nome, p.cognome
 HAVING COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) > 1
 ORDER BY TotaleQuoteVersate DESC, NumeroMatrimoniPartecipati DESC;
@@ -744,8 +752,8 @@ INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, ora_inizio, 
 VALUES (?, ?, ?, ?, ?, ?);
 
 -- OP-03: Istanziazione automatica attività checklist da template del tipo cerimonia
-INSERT INTO ATTIVITA_CHECKLIST (username_coppia, data_evento, titolo, descrizione, fase, priorita, scadenza, dipendente_cf, voce_template_titolo)
-SELECT ?, ?, v.titolo, v.descrizione, v.fase, v.priorita, DATE_SUB(?, INTERVAL v.giorni_prima DAY), ?, v.titolo
+INSERT INTO ATTIVITA_CHECKLIST (username_coppia, data_evento, titolo, descrizione, fase, priorita, scadenza, dipendente_cf, voce_template_nome, voce_template_titolo)
+SELECT ?, ?, v.titolo, v.descrizione, v.fase, v.priorita, DATE_SUB(?, INTERVAL v.giorni_prima DAY), ?, v.nome_template, v.titolo
 FROM VOCE_CHECKLIST v
 JOIN TEMPLATE_CHECKLIST t ON v.nome_template = t.nome
 WHERE t.tipo_cerimonia = ?;
