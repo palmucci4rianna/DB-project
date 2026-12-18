@@ -19,6 +19,20 @@ Tutti i tipi di dato concettuali sono stati mappati sui tipi fisici ottimali:
     \item \textbf{Stati Enumerati e Flag:} Implementati con stringhe vincolate da clausole \texttt{CHECK (stato IN (...))} e flag booleani \texttt{CHAR(1) CHECK (flag IN ('S', 'N'))}.
 \end{itemize}
 
+\subsection{Vincoli CHECK e Azioni Referenziali (Limite di MySQL 8)}
+{\sloppy
+MySQL 8 non consente che una colonna citata in un vincolo \texttt{CHECK} faccia parte di una chiave esterna con azione referenziale \texttt{ON UPDATE CASCADE}, \texttt{SET NULL} o \texttt{SET DEFAULT} (errore 3823); sono invece ammesse \texttt{ON DELETE CASCADE} e \texttt{RESTRICT}. Nello schema la situazione si presenta su cinque chiavi esterne:
+\begin{itemize}[noitemsep]
+    \item \texttt{COPPIA.cf\_coniuge1} e \texttt{COPPIA.cf\_coniuge2} $\rightarrow$ \texttt{PERSONA} (vincolo \texttt{chk\_coppia\_due\_coniugi\_distinti});
+    \item \texttt{ATTIVITA\_CHECKLIST} $\rightarrow$ \texttt{CHECKLIST} (vincolo \texttt{chk\_ac\_scadenza}, che usa \texttt{data\_evento});
+    \item \texttt{PARTECIPAZIONE} $\rightarrow$ \texttt{TAVOLO} (vincolo \texttt{chk\_part\_tavolo\_stato});
+    \item \texttt{APPUNTAMENTO.categoria\_assenza} $\rightarrow$ \texttt{MOTIVO\_ASSENZA} (vincolo \texttt{chk\_app\_assenza}).
+\end{itemize}
+Su queste chiavi esterne si è adottata la politica \texttt{ON UPDATE RESTRICT}, mantenendo dichiarativi tutti i vincoli \texttt{CHECK}. La conseguenza è che le chiavi riferite (codice fiscale, data evento, nome del tavolo, categoria di assenza) non possono essere modificate finché sono referenziate: trattandosi di chiavi naturali stabili, il vincolo è accettabile.
+
+L'alternativa di mantenere \texttt{ON UPDATE CASCADE} e spostare i controlli in trigger \texttt{BEFORE INSERT/UPDATE} è stata scartata: in InnoDB le modifiche propagate in cascata dalle chiavi esterne \textbf{non attivano i trigger} della tabella figlia, quindi un aggiornamento in cascata potrebbe violare il vincolo senza essere intercettato (comportamento verificato sperimentalmente).
+}
+
 \section{Strategia di Indicizzazione (Indici Secondari B-Tree)}
 Oltre agli indici automatici associati alle Primary Key (\textit{clustered}), sono stati creati indici secondari non-clusterizzati B-Tree mirati ad ottimizzare i piani d'accesso delle operazioni più critiche:
 \begin{lstlisting}
