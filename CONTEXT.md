@@ -16,8 +16,7 @@ relazioni di esempio e i problemi aperti del nostro modello.
 | Linee guida del corso | `proposta/linea.guida.pdf` | Vedi §2 |
 | Relazioni di esempio | `proposta/Gruppo{1453,1456,1701}_Relazione.pdf` | Vedi §3 |
 | Esempio proposta | `proposta/utilities/virtuale/esempio proposta da virtuale.docx` | Sito piante grasse (gruppo da 2) |
-| **Schema ER (DB-Main)** | `er/wedding-planner.lun` | Bozza dello schema concettuale: 35 entità, 47 associazioni (vedi §8) |
-| Generatore ER | `er/generatore/` | `GeneraER.java` + `genera.sh` (API JIDBM di DB-Main). **Rigenerare sovrascrive il .lun** |
+| **Schema ER (DB-Main)** | `er/wedding-planner.lun` | Schema concettuale **finale** (34 entità, 45 associazioni), rifinito a mano in DB-Main da Ari (ramo `wip/domain`). Si modifica solo in DB-Main |
 | Progetto Java/Gradle | `settings.gradle.kts`, `app/build.gradle.kts` | Solo scheletro, nessun sorgente ancora |
 | Zip duplicato | `gradle/progetto-db.zip` | Copia di pdf + proposta.docx; non ha senso dentro `gradle/`, non committare |
 
@@ -263,12 +262,13 @@ Questa sezione archivia tutti i problemi, bug e conflitti di modellazione preced
 
 ---
 
-## 9. Bozza ER in DB-Main (`er/wedding-planner.lun`, 06/11/2026)
+## 9. Prima bozza ER in DB-Main (06/11/2026) — SUPERATA
 
-Generata con `er/generatore/genera.sh` tramite JIDBM, l'API Java ufficiale di DB-Main (in `/opt/dbmain/bin/jidbm.jar`).
-Da qui in poi **si modifica in DB-Main**: rilanciare il generatore sovrascrive le modifiche fatte a mano.
-Note tecniche: JIDBM non sa creare un progetto da zero e il suo loader XML va in crash, quindi il generatore parte
-dall'esempio `VOLS.LUN`, ne cancella lo schema e poi corregge il nome del progetto direttamente nel file `.lun`.
+> **Storico.** Questa sezione descrive la prima bozza generata automaticamente (35 entità, 47 associazioni).
+> Lo schema finale è quello in `er/wedding-planner.lun` rifinito da Ari (34 entità, 45 associazioni: niente
+> template di timeline, `prenotazione` diventata `QUOTA_REGALO`), documentato in `md/progettazione-concettuale.md`
+> e `relazione/capitolo2_concettuale.tex`. Il generatore usato per la bozza è stato rimosso perché
+> rilanciarlo avrebbe sovrascritto lo schema finale.
 
 ### Aree (impaginazione)
 - **In alto a sinistra:** personale (DIPENDENTE, RUOLO, ASSENZA, MOTIVO_ASSENZA, ASSEGNAZIONE).
@@ -311,9 +311,34 @@ dall'esempio `VOLS.LUN`, ne cancella lo schema e poi corregge il nome del proget
 
 ---
 
-## [TMP] Avvio dell'app e database in Docker (da spostare nel posto giusto)
+## [TMP] Avvio dell'app e del database (da spostare nel posto giusto)
 
-### Avvio rapido
+Il DBMS di riferimento del corso è **MySQL 8** (dispense: transazioni, livello fisico, driver JDBC
+`com.mysql.cj.jdbc.Driver`). Le dispense non parlano di Docker: **Docker è facoltativo**, è solo un modo
+comodo per avere MySQL senza installarlo. Codice Java e file SQL non dipendono da come MySQL è installato.
+Basta che risponda su `localhost:3306` con un utente noto a `DAOUtils` e che lo schema sia caricato.
+
+### Opzione A: MySQL installato sul PC (senza Docker)
+1. Installare MySQL 8 (Windows/macOS: installer ufficiale da dev.mysql.com; Arch/CachyOS: `mariadb`, compatibile).
+2. Usare un utente già previsto in `DAOUtils` (es. `root`/`root`), oppure aggiungere la propria coppia
+   utente/password agli array in `getWeddingPlannerConnection()`, **senza** committarla se è una password personale.
+3. Caricare schema e dati dalla root del repo:
+   ```bash
+   mysql -uroot -p < sql/ddl.sql                    # crea il database wedding_planner
+   mysql -uroot -p wedding_planner < sql/dml.sql    # dati di esempio
+   ```
+   (con MariaDB il comando è `mariadb` al posto di `mysql`; su Arch, dopo l'installazione:
+   `sudo mariadb-install-db --user=mysql --basedir=/usr --datadir=/var/lib/mysql`,
+   `sudo systemctl enable --now mariadb`, poi impostare la password di root:
+   `sudo mariadb -e "ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('root') OR unix_socket;"`)
+4. Avviare l'app con `./gradlew run`.
+
+In alternativa a riga di comando si può usare MySQL Workbench: *File → Open SQL Script* su `sql/ddl.sql`,
+esegui, poi lo stesso con `sql/dml.sql`.
+
+`sql/ddl.sql`, `sql/dml.sql` e `sql/queries.sql` sono stati verificati senza errori su MySQL 8 e su MariaDB 11.
+
+### Opzione B: MySQL in Docker (script `avvia.sh`)
 ```bash
 ./avvia.sh            # avvia il DB (la prima volta lo crea e lo popola) + l'app
 ./avvia.sh --reset    # cancella e ricarica schema e dati (sql/ddl.sql + sql/dml.sql), poi avvia l'app
@@ -321,9 +346,9 @@ dall'esempio `VOLS.LUN`, ne cancella lo schema e poi corregge il nome del proget
 ./avvia.sh --stop     # spegne il database
 ```
 Serve solo Docker attivo (non bisogna installare MySQL). L'app si avvia anche da sola con `./gradlew run`,
-ma il DB deve essere già acceso.
+ma il DB deve essere già acceso. Non usare insieme le opzioni A e B: entrambe occupano la porta 3306.
 
-### Come funziona
+### Come funziona (Docker)
 - MySQL 8 gira in un container Docker chiamato `wedding-mysql` (immagine `mysql:8`), esposto su `localhost:3306`.
 - Credenziali: utente `root`, password `root`, database `wedding_planner`. Sono una delle coppie che
   `DAOUtils.getWeddingPlannerConnection()` prova in ordine (`root`/"", `ariannapalmucci`/`12345678`, `root`/`root`),
@@ -347,6 +372,8 @@ ma il DB deve essere già acceso.
 ### Regola MySQL 8 da ricordare (errore 3823)
 MySQL 8 non permette che una colonna usata in un vincolo `CHECK` faccia parte di una foreign key con
 `ON UPDATE CASCADE` (o `ON DELETE SET NULL` / `SET DEFAULT`). `ON DELETE CASCADE` e `RESTRICT` vanno bene.
+Il problema non dipende da Docker: lo stesso schema fallisce anche su MySQL installato e su MariaDB
+(lì con l'errore 1901, stesso motivo).
 In `sql/ddl.sql` le 5 FK in conflitto (cercare `FIX MySQL 8`) usano `ON UPDATE RESTRICT`:
 `fk_coppia_coniuge1`, `fk_coppia_coniuge2`, `fk_ac_checklist`, `fk_part_tavolo`, `fk_app_assenza`.
 Conseguenza: non si può cambiare un codice fiscale o la data di un evento finché è usato in quelle tabelle
