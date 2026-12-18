@@ -17,6 +17,7 @@ Il §4 è scritto per chi conosce poco le basi di dati: spiega i concetti usati 
   Gli altri: `check/prog-concettuale` (fermo a `1110b82`, contenuto già incluso), `check/java-app` e `wip/db` (vecchi, aprile-maggio),
   `dbmain-setup-mac` (launcher di DB-Main per macOS, **non** unito: ora va in conflitto su `README.md`), `main` (fermo al 07/11).
   Il ramo locale `wip/domain` è rimasto a novembre (`e943f75`): non usarlo.
+  `fix/ddl-mysql8` (Daniele, 18/12): correzione dell'errore MySQL 8 sul DDL, partita da `check/domain`, **da far unire ad Ari** (vedi §9).
 - Ci sono tutte le parti richieste dal corso: requisiti, ER, logico, fisico, app, relazione LaTeX.
 - **Problema principale: nel repo convivono due versioni dello schema** (vedi §4.2 e §5):
   - **schema di dicembre** (34 entità ER → 36 tabelle): lo schema ER in DB-Main e i capitoli 2 e 3 della relazione;
@@ -362,6 +363,7 @@ In ordine di importanza. Il primo è una decisione da prendere insieme agli altr
 19. ~~"Corso 72609" nel vecchio titolo di questo file~~ — **chiarito**: veniva dalla vecchia matricola (sbagliata) di Ari nel frontespizio, non è il codice del corso.
 20. **`main.pdf` nel repo**: è comodo da consultare ma invecchia a ogni modifica dei `.tex` e crea conflitti tra rami (è un file binario).
     Regola da concordare: o lo ricompila sempre chi modifica la relazione, o lo si toglie dal repo e lo si genera solo per la consegna.
+21. **`ddl.sql` su `check/domain` non si carica su MySQL 8** (errore 3823): la correzione è nel ramo `fix/ddl-mysql8`, da unire (vedi §9).
 
 ---
 
@@ -535,7 +537,19 @@ Il problema non dipende da Docker: lo stesso schema fallisce anche su MySQL inst
 In `sql/ddl.sql` le 5 FK in conflitto (cercare `FIX MySQL 8`) usano `ON UPDATE RESTRICT`:
 `fk_coppia_coniuge1`, `fk_coppia_coniuge2`, `fk_ac_checklist`, `fk_part_tavolo`, `fk_app_assenza`.
 Conseguenza: non si può cambiare un codice fiscale o la data di un evento finché è usato in quelle tabelle
-(sono chiavi naturali, quindi non dovrebbero cambiare). Da citare nella progettazione fisica / relazione.
+(sono chiavi naturali, quindi non dovrebbero cambiare). Spiegato nel capitolo 4, §4.2.1 (aggiunto il 18/12).
+
+**Non usare trigger al posto dei `CHECK`** (la "opzione B" proposta da Gemini ad Ari): in MySQL/InnoDB le modifiche
+fatte in cascata da una foreign key **non attivano i trigger** della tabella figlia. Provato su MySQL 8.4: con
+`ON UPDATE CASCADE` + trigger `BEFORE UPDATE` che controlla `a < b`, cambiando la chiave nel padre il figlio finisce
+con `a > b` senza nessun errore. Quindi il controllo avrebbe un buco.
+
+Quando si riscriverà il DDL sullo schema di dicembre la regola resta la stessa, ma le FK coinvolte possono cambiare:
+caricare il file in MySQL e correggere una per una quelle che danno 3823.
+
+**Ramo `fix/ddl-mysql8`** (commit `35662c0`, partito da `check/domain`): contiene solo questa correzione
+(`sql/ddl.sql`), la nuova sottosezione del capitolo 4 e `main.pdf` ricompilato. Va unito da Ari in `check/domain`:
+il `ddl.sql` di `check/domain` senza la correzione **non si carica** su MySQL 8 (si ferma su `COPPIA`).
 
 ### Gradle
 - In `gradle.properties` non va messo `org.gradle.java.home`: è un percorso specifico di una macchina
