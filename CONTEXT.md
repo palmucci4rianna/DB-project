@@ -12,17 +12,19 @@ Il §4 è scritto per chi conosce poco le basi di dati: spiega i concetti usati 
 
 - **Quasi tutto il progetto l'ha scritto Ari** (la grande maggioranza dei commit su `md/`, `relazione/`, `sql/`, `app/`, `er/`).
   Daniele ha aggiunto questo file, la prima bozza ER generata e l'avvio con Docker.
-- Il ramo più aggiornato di Ari è `wip/domain` (ultimo commit `326b84d`, 18/12 17:41), già unito in
-  `wip/avvio-docker`. Esiste anche `origin/dbmain-setup-mac` (= `wip/domain` + un launcher di DB-Main per macOS
-  e un `README.md`), **non** unito.
+- **Rami (riorganizzati da Ari la sera del 18/12):** `wip/domain` è stato cancellato su GitHub. Il ramo più aggiornato
+  ora è **`check/domain`** (= `check/prog-logica`, ultimo commit `990696c`, 18/12 18:48), già unito in `wip/avvio-docker`.
+  Gli altri: `check/prog-concettuale` (fermo a `1110b82`, contenuto già incluso), `check/java-app` e `wip/db` (vecchi, aprile-maggio),
+  `dbmain-setup-mac` (launcher di DB-Main per macOS, **non** unito: ora va in conflitto su `README.md`), `main` (fermo al 07/11).
+  Il ramo locale `wip/domain` è rimasto a novembre (`e943f75`): non usarlo.
 - Ci sono tutte le parti richieste dal corso: requisiti, ER, logico, fisico, app, relazione LaTeX.
 - **Problema principale: nel repo convivono due versioni dello schema** (vedi §4.2 e §5):
   - **schema di dicembre** (34 entità ER → 36 tabelle): lo schema ER in DB-Main e i capitoli 2 e 3 della relazione;
   - **schema di novembre** (33 tabelle): il DDL MySQL, i dati di esempio, le query, l'app Java e i capitoli 4, 5, 6.
   Il database che gira davvero e l'app usano lo schema **vecchio**. La relazione descrive in parte l'uno e in parte l'altro.
 - Verifiche fatte il 18/12 (MySQL 8 in Docker): DDL e dati si caricano, le 8 query statistiche girano,
-  i 13 test del Wedding Planner passano. **La relazione LaTeX però non compila** (manca un'immagine) e
-  **la STAT-02 dà numeri sbagliati** (vedi §5).
+  i 13 test del Wedding Planner passano, la relazione LaTeX compila (36 pagine). Però **nel capitolo 2 al posto
+  dello schema ER completo c'è un riquadro segnaposto** (manca l'immagine) e **la STAT-02 dà numeri sbagliati** (vedi §5).
 
 ---
 
@@ -39,7 +41,7 @@ Legenda colonna *Schema*: **dic** = allineato allo schema finale di dicembre; **
 | Relazioni di esempio | `proposta/Gruppo{1453,1456,1701}_Relazione.pdf` | — | Vedi §3 |
 | Esempio proposta | `proposta/utilities/virtuale/esempio proposta da virtuale.docx` | — | Sito piante grasse (gruppo da 2) |
 | **Schema ER (DB-Main)** | `er/wedding-planner.lun` | **dic** | 34 entità, 45 associazioni, rifinito a mano da Ari. Si modifica solo in DB-Main |
-| Immagini ER per aree | `relazione/img/er_area{1..6}_*.png` | dic | 6 ritagli dello schema DB-Main. **Manca** `er-completo.png` (vista intera), cancellata in `1110b82` |
+| Immagini ER per aree | `relazione/img/er_area{1..6}_*.png` | dic | 6 ritagli dello schema DB-Main. **Manca** `er-completo.png` (vista intera): al suo posto il PDF mostra un riquadro "Inserire qui…" |
 | Requisiti + concettuale (md) | `md/progettazione-concettuale.md` | **misto** | Introduzione e vincoli = dic; dizionario entità §2.3, §2.5 e tabella associazioni §2.6 = nov |
 | Logico (md) | `md/progettazione-logica.md` | dic | Volumi, operazioni, accessi, ridondanze, 36 tabelle, 8 STAT + 13 OP in SQL |
 | Vincoli (md) | `md/vincoli-progettazione.md` | nov | 18 vincoli V-01..V-18 con numerazione **diversa** da quella del capitolo 2 |
@@ -51,6 +53,8 @@ Legenda colonna *Schema*: **dic** = allineato allo schema finale di dicembre; **
 | Query statistiche | `sql/queries.sql` | nov | STAT-01..08 |
 | App Java (Swing) | `app/` | nov | 6 schede, DAO, test JUnit. Vedi §4.9 |
 | Relazione LaTeX | `relazione/` | **misto** | Cap. 2-3 = dic; cap. 1, 4, 5, 6 = nov. Vedi §4.10 |
+| PDF della relazione | `relazione/main.pdf` | — | Compilato da Ari il 18/12 18:47 e committato (3 MB). Non si aggiorna da solo: va ricompilato e ricommittato a ogni modifica dei `.tex` |
+| README | `README.md` (root) | — | Scritto da Ari: componenti del gruppo, launcher, link a capitoli e `.md` (link tutti validi). Non parla di Docker |
 | Avvio con doppio click | `Avvia-WeddingPlanner.command` (macOS), `.bat` (Windows) | — | Lanciano solo `./gradlew run`: MySQL deve essere già acceso |
 | Avvio con Docker | `avvia.sh` | — | Vedi §9 |
 | Link Drive | `utils.md` | — | Cartella Google Drive del gruppo |
@@ -146,6 +150,7 @@ statistiche + 6 di amministrazione**.
 | 07–08/11 | Ari | Concettuale e logico completi; **fisico**: `sql/ddl.sql` con trigger, `sql/dml.sql`, `sql/queries.sql`; **app Swing** con DAO e test; **relazione LaTeX** completa (6 capitoli) |
 | 09/11 | Daniele | Avvio con Docker, DDL reso compatibile con MySQL 8 |
 | 18/12 | Ari | **ER finale in DB-Main** (34 entità, 45 associazioni); capitoli 2 e 3 e i due `.md` riallineati; immagini per aree; poi tabelle degli accessi, schemi di navigazione e SQL delle 13 operazioni nel capitolo 3; launcher `.command`/`.bat` |
+| 18/12 sera | Ari | `README.md`; frontespizio con i 3 candidati; capitolo 2: figure per aree ingrandite (3 pagine intere), formule spezzate su più righe, segnaposto al posto di `er-completo.png`; `\sloppy` contro le righe che uscivano dal margine nel cap. 3; tolte le emoji dal cap. 5; `main.pdf` compilato e committato. Rami riorganizzati in `check/*` |
 
 L'aggiornamento del 18/12 ha toccato **solo** ER, `md/` concettuale/logico e capitoli 1-4 (cap. 1 e 4 solo per
 la formattazione). DDL, dati, query, app e capitoli 5-6 sono rimasti a novembre: da qui nasce il disallineamento.
@@ -301,17 +306,18 @@ tabella degli indici, elenco dei trigger, stima dello spazio su disco, livello d
 | Capitolo | Contenuto | Stato |
 |---|---|---|
 | 1 Requisiti | Intervista con righe numerate, tabella ambiguità, glossario, elenco STAT | Nomi delle tabelle di novembre nella tabella ambiguità; elenco STAT-04..07 diverso da quello delle query |
-| 2 Concettuale | 7 aree, raffinamenti, figure ER, dizionario 34 entità e 45 associazioni, 18 vincoli in logica formale | Dicembre. Usa `img/er-completo.png`, che **non esiste più** → la relazione non compila |
+| 2 Concettuale | 7 aree, raffinamenti, figure ER, dizionario 34 entità e 45 associazioni, 18 vincoli in logica formale | Dicembre. La figura dello schema completo è un **segnaposto** (manca `img/er-completo.png`); le 6 aree sono in 3 figure a pagina intera |
 | 3 Logico | Volumi, 13 OP + 8 STAT, accessi con navigazione, 4 ridondanze, ristrutturazione, 36 tabelle, SQL di STAT e OP | Dicembre. La tabella delle operazioni dice STAT-04 = tavoli, ma l'SQL dello stesso capitolo dice STAT-04 = planner |
 | 4 Fisico | InnoDB, tipi, indici, 2 trigger d'esempio | Novembre; il codice dei trigger mostrato **non coincide** con `ddl.sql` |
 | 5 Applicazione | Architettura, package, le 6 schede, test | **Nessuno screenshot** (obbligatori per il corso). Dice 17 test superati: sono 14, di cui 1 fallisce |
 | 6 Conclusioni | Riepilogo, prestazioni, sviluppi futuri | Dice 33 entità e 42 associazioni (sono 34 e 45); tempi "4-18 ms" non verificati |
 
-Frontespizio: come candidata c'è **solo Arianna Palmucci**, con la sua matricola.
+Frontespizio (aggiornato il 18/12 sera): **Arianna Palmucci, Daniele Zappalà, Favour Osaretin Emuwahen**, con matricole ed email istituzionali.
+La matricola di Ari prima era sbagliata (`0001072609`), ora è `0001160730`.
 
 ---
 
-## 5. Problemi aperti (verificati il 18/12/2026)
+## 5. Problemi aperti (verificati il 18/12/2026, aggiornati dopo `990696c`)
 
 In ordine di importanza. Il primo è una decisione da prendere insieme agli altri del gruppo.
 
@@ -321,11 +327,15 @@ In ordine di importanza. Il primo è una decisione da prendere insieme agli altr
      è quello "ufficiale" in DB-Main ed è più completo (ricavi, ruoli per evento). È il lavoro più grosso: vanno riscritti DDL, dati, query e DAO;
    - riportare ER e capitoli 2-3 allo schema di novembre: meno lavoro sul codice, ma si butta il lavoro di dicembre di Ari.
    La tabella del §4.6 è la lista delle differenze da sistemare.
-2. **La relazione non compila**: `capitolo2_concettuale.tex` riga 32 usa `img/er-completo.png`, cancellata nel commit `1110b82`
-   (anche `md/progettazione-concettuale.md` riga 206 la usa). Si recupera con
-   `git show 1079fa0:relazione/img/er-completo.png > relazione/img/er-completo.png`, oppure si toglie la figura.
+2. **Manca l'immagine dello schema ER completo** (`relazione/img/er-completo.png`). Ari ha reso la figura opzionale
+   (`\IfFileExists`): la relazione compila, ma nel capitolo 2 c'è un riquadro "Inserire qui l'immagine…". Anche
+   `md/progettazione-concettuale.md` riga 206 punta a quel file.
+   **Non** recuperare la vecchia versione dalla storia git (`1079fa0`): è un collage di screenshot venuto male
+   (pezzi di schema duplicati e sovrapposti, una finestra "File Manager" e il cursore del mouse dentro). Ari l'ha tolta apposta.
+   Va **esportata di nuovo da DB-Main** aprendo `er/wedding-planner.lun` (vista intera, poi stampa su PDF o screenshot ad alta risoluzione)
+   e salvata come `relazione/img/er-completo.png` (o `.pdf`, cambiando l'estensione in `capitolo2_concettuale.tex`). Poi si ricompila e si ricommitta `main.pdf`.
 3. **Mancano gli screenshot dell'app** nel capitolo 5 (obbligatori per le linee guida).
-4. **Frontespizio**: c'è solo Arianna. Se il gruppo è di più persone, vanno aggiunti nomi e matricole.
+4. ~~Frontespizio con solo Arianna~~ — **risolto** il 18/12 sera (3 candidati).
 5. **Bug nella STAT-02** (scostamento del budget), presente in `queries.sql`, `StatisticheDAO` e capitolo 3:
    unire nella stessa query le location e i contratti moltiplica le righe. Con i dati di esempio `luca_chiara` ha 2 location
    e contratti per 19.000 €, ma la query ne conta **38.000 €** e segnala l'evento al 114% del budget (falso).
@@ -349,7 +359,9 @@ In ordine di importanza. Il primo è una decisione da prendere insieme agli altr
     (registrare coppia ed evento, preventivo → contratto, generare la checklist) andrebbero implementate.
 17. **Console SQL dell'app**: 2 dei 5 pulsanti di query pronte danno errore (`titolo_attivita` e `voto`/`data`/`tag_stile` non esistono nel DDL).
 18. **Pulizia**: classi e `AppTest` del laboratorio di partenza; file vuoto tracciato `app/\\.\pipe\MySQL`; password personale di Ari in `DAOUtils`.
-19. Il vecchio titolo di questo file diceva "corso 72609": è la parte finale della matricola di Ari nel frontespizio, non il codice del corso. Da verificare.
+19. ~~"Corso 72609" nel vecchio titolo di questo file~~ — **chiarito**: veniva dalla vecchia matricola (sbagliata) di Ari nel frontespizio, non è il codice del corso.
+20. **`main.pdf` nel repo**: è comodo da consultare ma invecchia a ogni modifica dei `.tex` e crea conflitti tra rami (è un file binario).
+    Regola da concordare: o lo ricompila sempre chi modifica la relazione, o lo si toglie dal repo e lo si genera solo per la consegna.
 
 ---
 
@@ -359,7 +371,7 @@ Decisioni prese a novembre (vecchio §6-§7 di questo file), con lo stato aggior
 
 | # | Tema | Decisione | Stato al 18/12 |
 |---|---|---|---|
-| 1 | Gruppo | 3 persone → scope ampio | Da confermare: il frontespizio ha solo Arianna |
+| 1 | Gruppo | 3 persone → scope ampio | **Confermata**: Arianna, Daniele, Favour (frontespizio e README) |
 | 2 | DBMS | MySQL 8.0, InnoDB | Valida |
 | 3 | Consegna | Metà dicembre 2026, esame a gennaio 2027 | Da ricontrollare |
 | 4 | App | Java 21 + JavaFX/FXML | **Superata**: l'app è in **Swing** |
