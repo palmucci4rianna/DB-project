@@ -11,7 +11,9 @@
 \usepackage{amssymb}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{longtable}
 \usepackage{array}
+\usepackage{microtype}
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage{graphicx}
@@ -20,6 +22,10 @@
 \usepackage{caption}
 \usepackage{subcaption}
 \usepackage[hidelinks]{hyperref}
+
+\emergencystretch=2em
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
 % Palette Colori per Codice e Tabelle
 \definecolor{dkgreen}{rgb}{0,0.5,0}
@@ -31,8 +37,11 @@
 
 \lstset{
   backgroundcolor=\color{codebg},
-  basicstyle=\footnotesize\ttfamily,
+  basicstyle=\scriptsize\ttfamily,
+  columns=flexible,
   breaklines=true,
+  breakatwhitespace=true,
+  postbreak=\mbox{\textcolor{gray}{$\hookrightarrow$}\space},
   captionpos=b,
   commentstyle=\color{dkgreen},
   frame=lines,
@@ -46,7 +55,8 @@
   showtabs=false,
   stringstyle=\color{mauve},
   tabsize=2,
-  language=SQL
+  language=SQL,
+  literate={à}{{\`a}}1 {è}{{\`e}}1 {é}{{\'e}}1 {ì}{{\`i}}1 {ò}{{\`o}}1 {ù}{{\`u}}1
 }
 
 % Stile Intestazione e Piè di Pagina

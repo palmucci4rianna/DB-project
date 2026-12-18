@@ -26,10 +26,12 @@ Oltre agli indici automatici associati alle Primary Key (\textit{clustered}), so
 CREATE INDEX idx_prev_evento ON PREVENTIVO (username_coppia, data_evento);
 
 -- Ottimizzazione Seating Planning e controllo capienza tavoli (OP-08, STAT-04)
-CREATE INDEX idx_part_tavolo ON PARTECIPAZIONE (username_coppia, data_evento, tavolo_nome_numero);
+CREATE INDEX idx_part_tavolo
+    ON PARTECIPAZIONE (username_coppia, data_evento, tavolo_nome_numero);
 
 -- Ottimizzazione calcolo aggregato donazioni lista nozze (OP-10, STAT-06)
-CREATE INDEX idx_quota_regalo_evento ON QUOTA_REGALO (username_coppia, data_evento, descrizione_regalo);
+CREATE INDEX idx_quota_regalo_evento
+    ON QUOTA_REGALO (username_coppia, data_evento, descrizione_regalo);
 
 -- Ottimizzazione interrogazioni per categoria merceologica fornitori (STAT-01)
 CREATE INDEX idx_forn_cat ON FORNITORE (nome_categoria, attivo);
@@ -54,7 +56,7 @@ BEGIN
 
     IF v_esiste = 0 THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Violazione [V-02]: Solo un invitato regolarmente censito per questo evento puo versare una quota regalo.';
+        SET MESSAGE_TEXT = 'Violazione [V-02]: Solo un invitato censito per questo evento puo versare una quota.';
     END IF;
 END$$
 DELIMITER ;
