@@ -1,438 +1,299 @@
 -- =============================================================================
--- POPOLAMENTO DATI (DML) - WEDDING PLANNER AGENCY
--- DBMS Target: MySQL 8.0 Community Server
--- File: sql/dml.sql
--- Dataset: Realistico, consistente e calibrato per l'esecuzione delle query analitiche STAT-01..08
+-- POPOLAMENTO DATASET DI PROVA REALISTICO: WEDDING PLANNER AGENCY
+-- File: sql/dml.sql (allineato alle 36 tabelle di sql/ddl.sql)
 -- =============================================================================
 
 USE wedding_planner;
 
--- Disabilitazione temporanea foreign key check durante il caricamento di massa
-SET FOREIGN_KEY_CHECKS = 0;
-
--- Svuotamento preventivo tabelle per garantire re-eseguibilita idempotente
-TRUNCATE TABLE FOTO;
-TRUNCATE TABLE RECENSIONE;
-TRUNCATE TABLE APPUNTAMENTO;
-TRUNCATE TABLE COMUNICAZIONE;
-TRUNCATE TABLE QUOTA_REGALO;
-TRUNCATE TABLE PARTECIPAZIONE;
-TRUNCATE TABLE INVITATO;
-TRUNCATE TABLE REGALO;
-TRUNCATE TABLE LISTA_NOZZE;
-TRUNCATE TABLE ATTIVITA_CHECKLIST;
-TRUNCATE TABLE CHECKLIST;
-TRUNCATE TABLE VOCE_TEMPLATE;
-TRUNCATE TABLE TEMPLATE_CHECKLIST;
-TRUNCATE TABLE ATTIVITA_TIMELINE;
-TRUNCATE TABLE TIMELINE;
-TRUNCATE TABLE CONTRATTO;
-TRUNCATE TABLE PREVENTIVO;
-TRUNCATE TABLE COLLABORAZIONE;
-TRUNCATE TABLE FORNITORE;
-TRUNCATE TABLE CATEGORIA_FORNITORE;
-TRUNCATE TABLE BOMBONIERA;
-TRUNCATE TABLE TAVOLO;
-TRUNCATE TABLE SVOLGIMENTO_EVENTO;
-TRUNCATE TABLE LOCATION;
-TRUNCATE TABLE EVENTO;
-TRUNCATE TABLE ASSEGNAZIONE_DIPENDENTE;
-TRUNCATE TABLE DISPONIBILITA;
-TRUNCATE TABLE MOTIVO_ASSENZA;
-TRUNCATE TABLE RUOLO_DIPENDENTE;
-TRUNCATE TABLE RUOLO;
-TRUNCATE TABLE DIPENDENTE;
-TRUNCATE TABLE COPPIA;
-TRUNCATE TABLE PERSONA;
-
-SET FOREIGN_KEY_CHECKS = 1;
-
--- -----------------------------------------------------------------------------
--- 1. SOGGETTI FISICI (PERSONA)
--- -----------------------------------------------------------------------------
+-- 1. PERSONE (Coniugi, Dipendenti, Invitati)
 INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES
--- Staff Agenzia
-('RSSMRA85M01A944W', 'Mario', 'Rossi', 'mario.rossi@weddingagency.it', '+39 340 1122334'),
-('BNCGLL90A41H501Z', 'Giulia', 'Bianchi', 'giulia.bianchi@weddingagency.it', '+39 347 2233445'),
-('VRDLGI92M15F205K', 'Luigi', 'Verdi', 'luigi.verdi@weddingagency.it', '+39 333 3344556'),
-('FRNFRC95C55A944J', 'Francesca', 'Ferrari', 'francesca.ferrari@weddingagency.it', '+39 338 4455667'),
+-- Staff (4 dipendenti)
+('PLMMRC85A01H501Z', 'Marco', 'Plumari', 'marco.plumari@wpstudio.it', '+39 333 1000001'),
+('BNCELN88B42H501K', 'Elena', 'Bianchi', 'elena.bianchi@wpstudio.it', '+39 333 1000002'),
+('VRDLSN90C15H501W', 'Lorenzo', 'Verdi', 'lorenzo.verdi@wpstudio.it', '+39 333 1000003'),
+('FRRCHR92D50H501J', 'Chiara', 'Ferrari', 'chiara.ferrari@wpstudio.it', '+39 333 1000004'),
+-- Coppia 1: Marco & Elena
+('CNGMRC89E10F205A', 'Marco', 'Conti', 'marco.conti@gmail.com', '+39 347 2000001'),
+('RSSSLN91F55F205B', 'Elena', 'Rossi', 'elena.rossi@gmail.com', '+39 347 2000002'),
+-- Coppia 2: Luca & Chiara
+('GLLLCU87G12A944C', 'Luca', 'Galli', 'luca.galli@gmail.com', '+39 347 2000003'),
+('MRTCHR90H48A944D', 'Chiara', 'Moretti', 'chiara.moretti@gmail.com', '+39 347 2000004'),
+-- Coppia 3: Davide & Giulia
+('CSTDVD88L20L219E', 'Davide', 'Costa', 'davide.costa@gmail.com', '+39 347 2000005'),
+('FNTGLI92M62L219F', 'Giulia', 'Fontana', 'giulia.fontana@gmail.com', '+39 347 2000006'),
+-- Coppia 4: Alessandro & Federica
+('BNTLSN86P18D612G', 'Alessandro', 'Bentivoglio', 'ale.bentivoglio@gmail.com', '+39 347 2000007'),
+('GRCFDR89R54D612H', 'Federica', 'Greco', 'federica.greco@gmail.com', '+39 347 2000008'),
+-- Invitati (alcuni ricorrenti su piu eventi)
+('INVMRT80A01F205X', 'Matteo', 'Rinaldi', 'matteo.rinaldi@email.it', '+39 348 3000001'),
+('INVSRN84B45F205Y', 'Serena', 'De Luca', 'serena.deluca@email.it', '+39 348 3000002'),
+('INVFBR79C12A944Z', 'Fabrizio', 'Lombardi', 'fabrizio.lombardi@email.it', '+39 348 3000003'),
+('INVCLD95D50A944W', 'Claudia', 'Neri', 'claudia.neri@email.it', '+39 348 3000004'),
+('INVGNN65E11L219K', 'Gianni', 'Conti', 'gianni.conti@email.it', '+39 348 3000005'),
+('INVMRC98F60L219M', 'Marta', 'Rossi', 'marta.rossi@email.it', '+39 348 3000006'),
+('INVLCA18G10F205N', 'Tommaso', 'Rinaldi', 'genitori.rinaldi@email.it', '+39 348 3000001'),
+('INVSLV75H44D612P', 'Silvia', 'Marchetti', 'silvia.marchetti@email.it', '+39 348 3000008');
 
--- Coppia 1: marco_elena (Evento completato 2025-06-21)
-('MRNBNC88H12A944R', 'Marco', 'Bernardi', 'marco.bernardi88@gmail.com', '+39 320 9876543'),
-('LNAVRD90R45A944T', 'Elena', 'Vitali', 'elena.vitali90@gmail.com', '+39 328 8765432'),
+-- 2. DIPENDENTI
+INSERT INTO DIPENDENTE (codice_fiscale, data_assunzione, data_fine_rapporto) VALUES
+('PLMMRC85A01H501Z', '2020-01-15', NULL),
+('BNCELN88B42H501K', '2021-03-01', NULL),
+('VRDLSN90C15H501W', '2022-06-10', NULL),
+('FRRCHR92D50H501J', '2023-02-01', NULL);
 
--- Coppia 2: luca_chiara (Evento confermato 2026-09-12)
-('LCARSI91T10F205Y', 'Luca', 'Ricci', 'luca.ricci91@libero.it', '+39 345 7654321'),
-('CHRGLL93L52F205B', 'Chiara', 'Galli', 'chiara.galli93@gmail.com', '+39 349 6543210'),
+-- 3. INVITATI
+INSERT INTO INVITATO (codice_fiscale, fascia_eta) VALUES
+('INVMRT80A01F205X', 'ADULTO'),
+('INVSRN84B45F205Y', 'ADULTO'),
+('INVFBR79C12A944Z', 'ADULTO'),
+('INVCLD95D50A944W', 'ADULTO'),
+('INVGNN65E11L219K', 'SENIOR'),
+('INVMRC98F60L219M', 'ADULTO'),
+('INVLCA18G10F205N', 'BAMBINO'),
+('INVSLV75H44D612P', 'ADULTO');
 
--- Coppia 3: davide_giulia (Evento completato 2025-09-20)
-('DVDSNT87A04H501M', 'Davide', 'Santoro', 'davide.santoro87@hotmail.it', '+39 331 5432109'),
-('GLAMNT89E62H501N', 'Giulia', 'Monti', 'giulia.monti89@gmail.com', '+39 339 4321098'),
+-- 4. RUOLI
+INSERT INTO RUOLO (nome, descrizione, max_eventi_contemporanei) VALUES
+('Lead Planner', 'Responsabile progettazione, budget e regia complessiva matrimonio', 5),
+('Assistant Planner', 'Supporto operativo, gestione fornitori e ospiti', 8),
+('On-Site Coordinator', 'Coordinamento logistico nella giornata delle nozze', 6),
+('Amministrativo', 'Gestione contratti, pagamenti e rendicontazione', 15);
 
--- Coppia 4: alessandro_federica (Evento in pianificazione 2027-05-15)
-('LSSMRT94P18A944Q', 'Alessandro', 'Martini', 'alessandro.martini94@gmail.com', '+39 366 3210987'),
-('FDRRSL96S59A944X', 'Federica', 'Russo', 'federica.russo96@gmail.com', '+39 342 2109876'),
+-- 5. RICOPRE
+INSERT INTO RICOPRE (dipendente_cf, nome_ruolo) VALUES
+('PLMMRC85A01H501Z', 'Lead Planner'),
+('PLMMRC85A01H501Z', 'On-Site Coordinator'),
+('BNCELN88B42H501K', 'Lead Planner'),
+('VRDLSN90C15H501W', 'Assistant Planner'),
+('VRDLSN90C15H501W', 'On-Site Coordinator'),
+('FRRCHR92D50H501J', 'Assistant Planner'),
+('FRRCHR92D50H501J', 'Amministrativo');
 
--- Invitati & Ospiti (inclusi ospiti ricorrenti per test STAT-08)
-('PLMFRN85A01A944P', 'Fabio', 'Palmucci', 'fabio.palmucci@outlook.it', '+39 335 1112233'),
-('MNTSTE91C22A944Z', 'Stefano', 'Montanari', 'stefano.montanari@yahoo.it', '+39 334 2223344'),
-('GLLMRT92D41F205C', 'Marta', 'Galli', 'marta.galli@gmail.com', '+39 348 3334455'),
-('VTLGPP60L15A944M', 'Giuseppe', 'Vitali', 'giuseppe.vitali@virgilio.it', '+39 338 4445566'),
-('BRNANM62B50A944O', 'Anna Maria', 'Bernardi', 'annamaria.bernardi@gmail.com', '+39 339 5556677'),
-('RCCMRT89P05F205E', 'Matteo', 'Ricci', 'matteo.ricci@gmail.com', '+39 347 6667788'),
-('FRRALE93A12H501W', 'Alessio', 'Ferrari', 'alessio.ferrari@gmail.com', '+39 340 7778899'),
-('SNTSRA88E55H501K', 'Sara', 'Santoro', 'sara.santoro@gmail.com', '+39 346 8889900');
-
--- -----------------------------------------------------------------------------
--- 2. SOGGETTI COMMITTENTI (COPPIA)
--- -----------------------------------------------------------------------------
-INSERT INTO COPPIA (username, cf_coniuge1, cf_coniuge2, data_prevista, budget_indicativo) VALUES
-('marco_elena', 'MRNBNC88H12A944R', 'LNAVRD90R45A944T', '2025-06-21', 45000.00),
-('luca_chiara', 'LCARSI91T10F205Y', 'CHRGLL93L52F205B', '2026-09-12', 38000.00),
-('davide_giulia', 'DVDSNT87A04H501M', 'GLAMNT89E62H501N', '2025-09-20', 50000.00),
-('alessandro_federica', 'LSSMRT94P18A944Q', 'FDRRSL96S59A944X', '2027-05-15', 35000.00);
-
--- -----------------------------------------------------------------------------
--- 3. STAFF AZIENDALE (DIPENDENTE)
--- -----------------------------------------------------------------------------
-INSERT INTO DIPENDENTE (codice_fiscale, email_aziendale, data_assunzione, data_fine_rapporto, stato) VALUES
-('RSSMRA85M01A944W', 'mario.rossi@weddingagency.it', '2020-01-15', NULL, 'attivo'),
-('BNCGLL90A41H501Z', 'giulia.bianchi@weddingagency.it', '2021-03-01', NULL, 'attivo'),
-('VRDLGI92M15F205K', 'luigi.verdi@weddingagency.it', '2022-05-10', NULL, 'attivo'),
-('FRNFRC95C55A944J', 'francesca.ferrari@weddingagency.it', '2023-02-01', NULL, 'attivo');
-
--- -----------------------------------------------------------------------------
--- 4. MANSIONI AZIENDALI (RUOLO)
--- -----------------------------------------------------------------------------
-INSERT INTO RUOLO (nome_ruolo, descrizione, max_eventi_contemporanei) VALUES
-('Senior Wedding Planner', 'Responsabile primario della pianificazione e regia strategica dell evento', 6),
-('Coordinatore On-Site', 'Regia operativa sul campo e sincronizzazione fornitori durante il wedding day', 10),
-('Assistente Logistica', 'Gestione operativa to-do list, fornitori, RSVP e disposition sala', 8),
-('Floral & Concept Designer', 'Progettazione scenografica, studio palette e light design', 5);
-
--- -----------------------------------------------------------------------------
--- 5. ASSEGNAZIONE MANSIONI (RUOLO_DIPENDENTE)
--- -----------------------------------------------------------------------------
-INSERT INTO RUOLO_DIPENDENTE (dipendente_cf, nome_ruolo) VALUES
-('RSSMRA85M01A944W', 'Senior Wedding Planner'),
-('RSSMRA85M01A944W', 'Coordinatore On-Site'),
-('BNCGLL90A41H501Z', 'Senior Wedding Planner'),
-('BNCGLL90A41H501Z', 'Floral & Concept Designer'),
-('VRDLGI92M15F205K', 'Coordinatore On-Site'),
-('FRNFRC95C55A944J', 'Assistente Logistica');
-
--- -----------------------------------------------------------------------------
--- 6. MOTIVAZIONI ASSENZA (MOTIVO_ASSENZA)
--- -----------------------------------------------------------------------------
+-- 6. MOTIVO_ASSENZA
 INSERT INTO MOTIVO_ASSENZA (categoria, descrizione, remunerata) VALUES
-('Ferie', 'Ferie ordinarie annuali concordate', 'S'),
-('Malattia', 'Assenza per malattia con certificato medico', 'S'),
-('Maternita', 'Congedo di maternita obbligatorio o facoltativo', 'S'),
-('Permesso Studio', 'Permesso retribuito per esami o formazione', 'S'),
-('Dimissioni', 'Cessazione volontaria del rapporto lavorativo', 'N'),
-('Riassegnazione Interna', 'Avvicendamento organizzativo per ottimizzazione carichi aziendali', 'S'),
-('Impegno Istituzionale', 'Partecipazione a fiere di settore o convegni istituzionali', 'S'),
-('Mancata Presentazione Committente', 'Mancata presenza della coppia committente all appuntamento programmato', 'N');
+('Ferie', 'Ferie annuali programmate', 'S'),
+('Malattia', 'Assenza per malattia certificata', 'S'),
+('Permesso', 'Permesso personale retribuito', 'S'),
+('Aspettativa', 'Congedo non retribuito', 'N');
 
--- -----------------------------------------------------------------------------
--- 7. CALENDARIO ASSENZE (DISPONIBILITA)
--- -----------------------------------------------------------------------------
-INSERT INTO DISPONIBILITA (dipendente_cf, data_inizio, data_fine, categoria_assenza, note) VALUES
-('RSSMRA85M01A944W', '2025-08-01', '2025-08-20', 'Ferie', 'Chiusura estiva d agenzia'),
-('BNCGLL90A41H501Z', '2025-12-24', '2026-01-06', 'Ferie', 'Festivita natalizie'),
-('FRNFRC95C55A944J', '2026-01-15', '2026-06-15', 'Maternita', 'Congedo di maternita anticipato');
+-- 7. ASSENZA
+INSERT INTO ASSENZA (dipendente_cf, data_inizio, data_fine, note, categoria_assenza) VALUES
+('VRDLSN90C15H501W', '2025-08-01', '2025-08-15', 'Ferie estive concordate', 'Ferie'),
+('FRRCHR92D50H501J', '2025-05-10', '2025-05-12', 'Influenza stagionale', 'Malattia');
 
--- -----------------------------------------------------------------------------
--- 8. STORICO COORDINATORE (ASSEGNAZIONE_DIPENDENTE)
--- -----------------------------------------------------------------------------
-INSERT INTO ASSEGNAZIONE_DIPENDENTE (username_coppia, dipendente_cf, data_inizio, data_fine, motivo_cambio, attiva) VALUES
--- marco_elena seguita interamente da Mario Rossi
-('marco_elena', 'RSSMRA85M01A944W', '2024-09-01', '2025-06-25', NULL, 'S'),
+-- 8. COPPIE (cf_coniuge1 < cf_coniuge2 rispettato)
+INSERT INTO COPPIA (username, cf_coniuge1, cf_coniuge2, data_registrazione, data_prevista, budget_indicativo) VALUES
+('marco_elena', 'CNGMRC89E10F205A', 'RSSSLN91F55F205B', '2024-06-01', '2025-06-14', 45000.00),
+('luca_chiara', 'GLLLCU87G12A944C', 'MRTCHR90H48A944D', '2024-09-10', '2025-09-20', 55000.00),
+('davide_giulia', 'CSTDVD88L20L219E', 'FNTGLI92M62L219F', '2025-01-15', '2026-05-16', 38000.00),
+('alessandro_federica', 'BNTLSN86P18D612G', 'GRCFDR89R54D612H', '2025-02-20', '2026-07-11', 65000.00);
 
--- luca_chiara con avvicendamento (V-06): prima Francesca Ferrari, poi Giulia Bianchi per maternità
-('luca_chiara', 'FRNFRC95C55A944J', '2025-10-01', '2026-01-14', 'Maternita', 'N'),
-('luca_chiara', 'BNCGLL90A41H501Z', '2026-01-15', NULL, NULL, 'S'),
+-- 9. COMUNICAZIONE
+INSERT INTO COMUNICAZIONE (username_coppia, data_ora, direzione, oggetto, contenuto, argomento, allegati, dipendente_cf) VALUES
+('marco_elena', '2025-01-10 10:30:00', 'coppia_a_agenzia', 'Conferma menu vegetariani', 'Inviamo elenco aggiornato ospiti con intolleranze.', 'Catering', NULL, 'PLMMRC85A01H501Z'),
+('luca_chiara', '2025-03-05 15:00:00', 'agenzia_a_coppia', 'Proposta allestimento floreale', 'In allegato moodboard fiori bianchi e ulivo.', 'Allestimenti', 'moodboard_fiori.pdf', 'BNCELN88B42H501K');
 
--- davide_giulia seguita da Giulia Bianchi
-('davide_giulia', 'BNCGLL90A41H501Z', '2024-11-01', '2025-09-25', NULL, 'S'),
+-- 10. APPUNTAMENTO
+INSERT INTO APPUNTAMENTO (username_coppia, data_ora, modalita, luogo, durata_minuti, resoconto, dipendente_cf) VALUES
+('marco_elena', '2025-02-15 16:00:00', 'sopralluogo', 'Villa Aurelia, Bologna', 90, 'Definita disposizione tavoli imperiali e area taglio torta.', 'PLMMRC85A01H501Z'),
+('luca_chiara', '2025-04-12 11:00:00', 'videocall', NULL, 45, 'Revisione preventivi fotografi e musicisti.', 'BNCELN88B42H501K');
 
--- alessandro_federica seguita da Mario Rossi
-('alessandro_federica', 'RSSMRA85M01A944W', '2026-02-01', NULL, NULL, 'S');
+-- 11. TIPO_CERIMONIA
+INSERT INTO TIPO_CERIMONIA (nome, descrizione) VALUES
+('Religiosa', 'Cerimonia nuziale con rito cattolico o religioso in chiesa'),
+('Civile', 'Cerimonia civile ufficiale in municipio o casa comunale'),
+('Simbolica', 'Rito simbolico personalizzato in villa o giardino'),
+('All_aperto', 'Cerimonia en plein air in tenuta o spiaggia');
 
--- -----------------------------------------------------------------------------
--- 9. EVENTO / MATRIMONIO
--- -----------------------------------------------------------------------------
-INSERT INTO EVENTO (username_coppia, data, budget_effettivo, n_invitati_previsti, tipo_cerimonia, tema_stile, stato) VALUES
-('marco_elena', '2025-06-21', 47500.00, 120, 'Civile', 'Botanical Chic & Ulivo', 'completato'),
-('luca_chiara', '2026-09-12', 39000.00, 100, 'Religioso', 'Classico Romantico', 'confermato'),
-('davide_giulia', '2025-09-20', 52000.00, 140, 'Simbolico', 'Boho Chic & Tramonto', 'completato'),
-('alessandro_federica', '2027-05-15', 36000.00, 90, 'Civile', 'Minimal Modern', 'in_pianificazione');
+-- 12. EVENTO
+INSERT INTO EVENTO (username_coppia, data, tipologia, budget_approvato, n_invitati_previsti, n_invitati_confermati, stato, tipo_cerimonia) VALUES
+('marco_elena', '2025-06-14', 'matrimonio', 48000.00, 120, 0, 'completato', 'Religiosa'),
+('luca_chiara', '2025-09-20', 'matrimonio', 55000.00, 140, 0, 'confermato', 'Simbolica'),
+('davide_giulia', '2026-05-16', 'matrimonio', 40000.00, 95, 0, 'in_pianificazione', 'Civile'),
+('alessandro_federica', '2026-07-11', 'matrimonio', 68000.00, 160, 0, 'in_pianificazione', 'All_aperto');
 
--- -----------------------------------------------------------------------------
--- 10. SEDI E STRUTTURE (LOCATION)
--- -----------------------------------------------------------------------------
-INSERT INTO LOCATION (nome_location, tipologia, indirizzo, citta, capienza_massima, costo_affitto, referente_nome, referente_telefono) VALUES
-('Villa Guastavillani', 'Villa Storica', 'Via degli Scalini 12', 'Bologna', 250, 4500.00, 'Alberto Malvezzi', '+39 051 445566'),
-('Castello di San Martino', 'Castello Medievale', 'Via Castello 1', 'San Martino in Argine', 300, 6000.00, 'Beatrice Bentivoglio', '+39 051 889900'),
-('Tenuta Belvedere', 'Agriturismo di Charme', 'Via Panoramica 45', 'Zola Predosa', 150, 3200.00, 'Stefano Monti', '+39 051 776655'),
-('Chiesa di Santa Maria della Vita', 'Luogo di Culto', 'Via Clavature 8', 'Bologna', 180, 500.00, 'Don Andrea Morandi', '+39 051 223344');
+-- 13. ASSEGNAZIONE (staff su evento con ruolo)
+INSERT INTO ASSEGNAZIONE (username_coppia, data_evento, dipendente_cf, data_inizio, data_fine, motivo_cambio, nome_ruolo) VALUES
+('marco_elena', '2025-06-14', 'PLMMRC85A01H501Z', '2024-06-05', NULL, NULL, 'Lead Planner'),
+('marco_elena', '2025-06-14', 'VRDLSN90C15H501W', '2025-05-01', NULL, NULL, 'On-Site Coordinator'),
+('luca_chiara', '2025-09-20', 'BNCELN88B42H501K', '2024-09-12', NULL, NULL, 'Lead Planner'),
+('davide_giulia', '2026-05-16', 'PLMMRC85A01H501Z', '2025-01-20', NULL, NULL, 'Lead Planner'),
+('alessandro_federica', '2026-07-11', 'BNCELN88B42H501K', '2025-02-22', NULL, NULL, 'Lead Planner');
 
--- -----------------------------------------------------------------------------
--- 11. OCCUPAZIONE SEDI (SVOLGIMENTO_EVENTO)
--- -----------------------------------------------------------------------------
-INSERT INTO SVOLGIMENTO_EVENTO (username_coppia, data_evento, nome_location, fascia_oraria, tipo_utilizzo) VALUES
-('marco_elena', '2025-06-21', 'Villa Guastavillani', 'Pomeridiana-Serale (15:00-01:00)', 'Cerimonia Civile all aperto e Ricevimento'),
-('luca_chiara', '2026-09-12', 'Chiesa di Santa Maria della Vita', 'Mattutina (10:00-13:00)', 'Celebrazione Matrimonio Religioso'),
-('luca_chiara', '2026-09-12', 'Castello di San Martino', 'Pomeridiana (13:30-22:00)', 'Banchetto e Ricevimento Serale'),
-('davide_giulia', '2025-09-20', 'Tenuta Belvedere', 'Intera Giornata (11:00-24:00)', 'Rito Simbolico nei vigneti e Ricevimento');
+-- 14. LOCATION
+INSERT INTO LOCATION (nome, indirizzo, capienza_max, prezzo_affitto, servizi_inclusi) VALUES
+('Villa Aurelia', 'Via dei Colli 14, Bologna (BO)', 200, 8500.00, 'Parco secolare, Limonaia, Parcheggio custodito'),
+('Basilica di San Domenico', 'Piazza San Domenico 13, Bologna (BO)', 250, 800.00, 'Organo a canne, Sagrato riservato'),
+('Castello di Bentivoglio', 'Via Saliceto 3, Bentivoglio (BO)', 180, 9200.00, 'Sala affrescata, Corte interna, Suite sposi'),
+('Tenuta dei Pini', 'Via delle Vigne 22, Imola (BO)', 220, 7500.00, 'Giardino piscina, Tensostruttura'),
+('Palazzo Comunale Sala Rossa', 'Piazza Maggiore 6, Bologna (BO)', 80, 600.00, 'Impianto audio, Addobbo istituzionale');
 
--- -----------------------------------------------------------------------------
--- 12. DISPOSIZIONE SALA (TAVOLO)
--- -----------------------------------------------------------------------------
-INSERT INTO TAVOLO (username_coppia, data_evento, nome_numero, capienza, forma, zona_sala) VALUES
--- marco_elena
-('marco_elena', '2025-06-21', 'Tavolo Sposi', 2, 'Rettangolare', 'Giardino pensile centrale'),
-('marco_elena', '2025-06-21', 'Tavolo Ulivo (Famiglia)', 10, 'Rotondo', 'Porticato est'),
-('marco_elena', '2025-06-21', 'Tavolo Lavanda (Amici)', 10, 'Rotondo', 'Giardino fiorito'),
-('marco_elena', '2025-06-21', 'Tavolo Ginestra (Colleghi)', 8, 'Rotondo', 'Porticato ovest'),
+-- 15. SI_SVOLGE
+INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, ora_inizio, ora_fine, uso) VALUES
+('marco_elena', '2025-06-14', 'Basilica di San Domenico', '11:00:00', '12:30:00', 'Cerimonia religiosa'),
+('marco_elena', '2025-06-14', 'Villa Aurelia', '13:30:00', '23:30:00', 'Ricevimento e festa serale'),
+('luca_chiara', '2025-09-20', 'Castello di Bentivoglio', '16:00:00', '23:59:00', 'Rito simbolico e banchetto'),
+('davide_giulia', '2026-05-16', 'Palazzo Comunale Sala Rossa', '10:30:00', '12:00:00', 'Cerimonia civile'),
+('davide_giulia', '2026-05-16', 'Tenuta dei Pini', '13:00:00', '22:30:00', 'Pranzo nuziale'),
+('alessandro_federica', '2026-07-11', 'Villa Aurelia', '17:00:00', '23:59:00', 'Cerimonia in giardino e cena');
 
--- davide_giulia
-('davide_giulia', '2025-09-20', 'Tavolo Imperiale Sposi', 12, 'Imperiale', 'Bordo Piscina'),
-('davide_giulia', '2025-09-20', 'Tavolo Vigneto A', 10, 'Rotondo', 'Prato panoramico'),
-('davide_giulia', '2025-09-20', 'Tavolo Vigneto B', 10, 'Rotondo', 'Prato panoramico');
+-- 16. TAVOLO
+INSERT INTO TAVOLO (username_coppia, data_evento, nome, capienza, posizione) VALUES
+('marco_elena', '2025-06-14', 'Tavolo Sposi', 4, 'Centro Sala Limonaia'),
+('marco_elena', '2025-06-14', 'Tavolo Rose', 8, 'Ala Est'),
+('marco_elena', '2025-06-14', 'Tavolo Ulivo', 8, 'Ala Ovest'),
+('luca_chiara', '2025-09-20', 'Tavolo Imperiale', 12, 'Corte Centrale'),
+('luca_chiara', '2025-09-20', 'Tavolo Torre', 8, 'Loggiato Nord'),
+('davide_giulia', '2026-05-16', 'Tavolo Principale', 10, 'Veranda Giardino'),
+('alessandro_federica', '2026-07-11', 'Tavolo Pergola', 10, 'Terrazza Panoramica');
 
--- -----------------------------------------------------------------------------
--- 13. OMAGGI OSPITI (BOMBONIERA)
--- -----------------------------------------------------------------------------
+-- 17. PACCHETTO & 18. CATEGORIA_FORNITORE & 19. INCLUDE
+INSERT INTO PACCHETTO (nome, descrizione, prezzo_base) VALUES
+('Full Planning', 'Organizzazione completa chiavi in mano dall ideazione alla regia', 6500.00),
+('Partial Planning', 'Supporto selezione fornitori e coordinamento ultimi 4 mesi', 3800.00),
+('Day-Of Coordination', 'Regia e coordinamento esclusivo del giorno delle nozze', 1800.00);
+
+INSERT INTO CATEGORIA_FORNITORE (nome, descrizione) VALUES
+('Catering & Banqueting', 'Alta cucina, open bar e banqueting nuziale'),
+('Foto & Video', 'Reportage fotografico, riprese drone e cinema'),
+('Fiori & Allestimenti', 'Floral design, strutture e scenografie'),
+('Musica & Spettacolo', 'Band live, DJ set e service luci'),
+('Abiti & Sartoria', 'Atelier sposa, abiti su misura e accessori');
+
+INSERT INTO INCLUDE (nome_pacchetto, nome_categoria) VALUES
+('Full Planning', 'Catering & Banqueting'),
+('Full Planning', 'Foto & Video'),
+('Full Planning', 'Fiori & Allestimenti'),
+('Full Planning', 'Musica & Spettacolo'),
+('Full Planning', 'Abiti & Sartoria'),
+('Partial Planning', 'Catering & Banqueting'),
+('Partial Planning', 'Fiori & Allestimenti'),
+('Day-Of Coordination', 'Musica & Spettacolo');
+
+-- 20. INCARICO & 21. PAGAMENTO
+INSERT INTO INCARICO (username_coppia, data_evento, data_firma, compenso_pattuito, stato, nome_pacchetto) VALUES
+('marco_elena', '2025-06-14', '2024-06-05', 6500.00, 'saldato', 'Full Planning'),
+('luca_chiara', '2025-09-20', '2024-09-12', 6200.00, 'attivo', 'Full Planning'),
+('davide_giulia', '2026-05-16', '2025-01-20', 3800.00, 'attivo', 'Partial Planning'),
+('alessandro_federica', '2026-07-11', '2025-02-22', 6800.00, 'attivo', 'Full Planning');
+
+INSERT INTO PAGAMENTO (username_coppia, data_evento, data, importo, tipo, metodo) VALUES
+('marco_elena', '2025-06-14', '2024-06-10', 2500.00, 'acconto', 'bonifico'),
+('marco_elena', '2025-06-14', '2025-05-30', 4000.00, 'saldo', 'bonifico'),
+('luca_chiara', '2025-09-20', '2024-09-15', 2000.00, 'acconto', 'bonifico'),
+('davide_giulia', '2026-05-16', '2025-01-25', 1200.00, 'acconto', 'carta'),
+('alessandro_federica', '2026-07-11', '2025-02-25', 2200.00, 'acconto', 'bonifico');
+
+-- 22. FORNITORE & 23. COLLABORAZIONE
+INSERT INTO FORNITORE (partita_iva, ragione_sociale, email, telefono, zona_operativa, valutazione_interna, nome_categoria) VALUES
+('IT01234560371', 'Gusto Reale Banqueting Srl', 'info@gustoreale.it', '051 445566', 'Emilia-Romagna', 4.90, 'Catering & Banqueting'),
+('IT02345670372', 'Convivio Gourmet Catering', 'eventi@conviviogourmet.it', '051 778899', 'Nord Italia', 4.70, 'Catering & Banqueting'),
+('IT03456780373', 'Luce & Ombra Studio Foto', 'studio@luceombra.it', '051 334455', 'Emilia-Romagna e Toscana', 4.85, 'Foto & Video'),
+('IT04567890374', 'Botanica Scenografica', 'fiori@botanicasceno.it', '051 990011', 'Bologna e Modena', 4.80, 'Fiori & Allestimenti'),
+('IT05678900375', 'Armonia Live Ensemble', 'booking@armonialive.it', '051 667788', 'Italia', 4.60, 'Musica & Spettacolo'),
+('IT06789010376', 'Atelier Seta Bianca', 'atelier@setabianca.it', '051 223344', 'Bologna', 4.95, 'Abiti & Sartoria');
+
+INSERT INTO COLLABORAZIONE (fornitore_piva, data_inizio, data_fine, stato, valutazione, note) VALUES
+('IT01234560371', '2023-01-01', NULL, 'attiva', 4.90, 'Partner prioritario catering'),
+('IT02345670372', '2024-01-01', NULL, 'attiva', 4.70, 'Ottima cucina vegetariana/vegana'),
+('IT03456780373', '2022-05-01', NULL, 'attiva', 4.85, 'Esclusiva riprese aeree'),
+('IT04567890374', '2023-03-01', NULL, 'attiva', 4.80, 'Fornitore floreale ufficiale'),
+('IT05678900375', '2023-06-01', NULL, 'attiva', 4.60, 'Band jazz e dj set'),
+('IT06789010376', '2024-02-01', '2025-01-01', 'sospesa', 4.50, 'In rinnovo listino');
+
+-- 24. PREVENTIVO & 25. CONTRATTO
+INSERT INTO PREVENTIVO (fornitore_piva, numero, data_emissione, importo, descrizione_servizi, stato, username_coppia, data_evento, dipendente_cf) VALUES
+('IT01234560371', 'PRV-2025-001', '2024-11-10', 18000.00, 'Banchetto 120 ospiti + open bar serale', 'accettato', 'marco_elena', '2025-06-14', 'PLMMRC85A01H501Z'),
+('IT03456780373', 'PRV-2025-002', '2024-11-15', 3800.00, 'Servizio foto+video full day con drone', 'accettato', 'marco_elena', '2025-06-14', 'PLMMRC85A01H501Z'),
+('IT04567890374', 'PRV-2025-003', '2024-12-01', 4200.00, 'Allestimento chiesa e Villa Aurelia', 'accettato', 'marco_elena', '2025-06-14', 'PLMMRC85A01H501Z'),
+('IT01234560371', 'PRV-2025-004', '2025-01-20', 21500.00, 'Banchetto Castello 140 invitati', 'accettato', 'luca_chiara', '2025-09-20', 'BNCELN88B42H501K'),
+('IT05678900375', 'PRV-2025-005', '2025-02-01', 2800.00, 'Quartetto archi + DJ set', 'accettato', 'luca_chiara', '2025-09-20', 'BNCELN88B42H501K'),
+('IT02345670372', 'PRV-2025-006', '2025-02-15', 14500.00, 'Menu degustazione 95 persone', 'accettato', 'davide_giulia', '2026-05-16', 'PLMMRC85A01H501Z'),
+('IT03456780373', 'PRV-2025-007', '2025-03-01', 3500.00, 'Reportage fotografico', 'in_attesa', 'davide_giulia', '2026-05-16', 'PLMMRC85A01H501Z'),
+('IT01234560371', 'PRV-2025-008', '2025-03-10', 26000.00, 'Gala dinner 160 invitati Villa Aurelia', 'accettato', 'alessandro_federica', '2026-07-11', 'BNCELN88B42H501K'),
+('IT04567890374', 'PRV-2025-009', '2025-03-15', 5500.00, 'Scenografia pergola luminosa e fiori', 'rifiutato', 'alessandro_federica', '2026-07-11', 'BNCELN88B42H501K');
+
+INSERT INTO CONTRATTO (fornitore_piva, numero_preventivo, data_firma, importo_definitivo, acconto, saldo, stato_pagamento, penali, commissione_agenzia) VALUES
+('IT01234560371', 'PRV-2025-001', '2024-11-25', 17500.00, 17500.00, 0.00, 'saldato', 'Penale 20% entro 60gg', 875.00),
+('IT03456780373', 'PRV-2025-002', '2024-11-28', 3800.00, 3800.00, 0.00, 'saldato', 'Penale 15% entro 30gg', 190.00),
+('IT04567890374', 'PRV-2025-003', '2024-12-10', 4200.00, 4200.00, 0.00, 'saldato', 'Nessuna', 210.00),
+('IT01234560371', 'PRV-2025-004', '2025-02-01', 21000.00, 7000.00, 14000.00, 'acconto', 'Penale 25% entro 45gg', 1050.00),
+('IT05678900375', 'PRV-2025-005', '2025-02-12', 2700.00, 900.00, 1800.00, 'acconto', 'Penale 10%', 135.00),
+('IT02345670372', 'PRV-2025-006', '2025-03-01', 14200.00, 4000.00, 10200.00, 'acconto', 'Penale 15%', 710.00),
+('IT01234560371', 'PRV-2025-008', '2025-03-20', 25500.00, 8500.00, 17000.00, 'acconto', 'Penale 20%', 1275.00);
+
+-- 26. TEMPLATE_CHECKLIST & 27. VOCE_CHECKLIST
+INSERT INTO TEMPLATE_CHECKLIST (nome, descrizione, tipo_cerimonia) VALUES
+('Tpl_Religioso_Standard', 'Checklist completa per matrimonio religioso', 'Religiosa'),
+('Tpl_Civile_Standard', 'Checklist per cerimonia civile in comune', 'Civile'),
+('Tpl_Simbolico_Standard', 'Checklist per rito simbolico in location', 'Simbolica');
+
+INSERT INTO VOCE_CHECKLIST (nome_template, titolo, descrizione, fase, priorita, giorni_prima) VALUES
+('Tpl_Religioso_Standard', 'Prenotazione Chiesa e Corso Prematrimoniale', 'Verifica disponibilita parrocchia e documenti', 'Documenti & Rito', 'ALTA', 240),
+('Tpl_Religioso_Standard', 'Conferma Menu Catering e Allergie', 'Invio lista definitiva intolleranze al banqueting', 'Logistica & Ospiti', 'ALTA', 15),
+('Tpl_Civile_Standard', 'Pubblicazioni in Comune', 'Richiesta pubblicazioni matrimonio civile', 'Documenti & Rito', 'ALTA', 90),
+('Tpl_Simbolico_Standard', 'Scelta Testo Cerimonia e Promesse', 'Definizione scaletta rito con celebrante', 'Documenti & Rito', 'MEDIA', 45);
+
+-- 28. ATTIVITA_CHECKLIST (diretta su EVENTO)
+INSERT INTO ATTIVITA_CHECKLIST (username_coppia, data_evento, titolo, descrizione, fase, priorita, scadenza, data_completamento, dipendente_cf, fornitore_piva, voce_template_nome, voce_template_titolo) VALUES
+('marco_elena', '2025-06-14', 'Prenotazione Chiesa e Corso Prematrimoniale', 'Completato corso in parrocchia', 'Documenti & Rito', 'ALTA', '2024-10-17', '2024-10-10', 'PLMMRC85A01H501Z', NULL, 'Tpl_Religioso_Standard', 'Prenotazione Chiesa e Corso Prematrimoniale'),
+('marco_elena', '2025-06-14', 'Conferma Menu Catering e Allergie', 'Inviato file allergie', 'Logistica & Ospiti', 'ALTA', '2025-05-30', '2025-06-02', 'PLMMRC85A01H501Z', 'IT01234560371', 'Tpl_Religioso_Standard', 'Conferma Menu Catering e Allergie'),
+('luca_chiara', '2025-09-20', 'Scelta Testo Cerimonia e Promesse', 'Bozza approvata', 'Documenti & Rito', 'MEDIA', '2025-08-06', NULL, 'BNCELN88B42H501K', NULL, 'Tpl_Simbolico_Standard', 'Scelta Testo Cerimonia e Promesse'),
+('davide_giulia', '2026-05-16', 'Pubblicazioni in Comune', 'Appuntamento fissato', 'Documenti & Rito', 'ALTA', '2026-02-15', NULL, 'PLMMRC85A01H501Z', NULL, 'Tpl_Civile_Standard', 'Pubblicazioni in Comune');
+
+-- 29. ATTIVITA_TIMELINE (exact-1 dipendente OR fornitore)
+INSERT INTO ATTIVITA_TIMELINE (username_coppia, data_evento, orario_previsto, titolo, durata_minuti, luogo, stato, nota_staff, nota_coppia, dipendente_cf, fornitore_piva) VALUES
+('marco_elena', '2025-06-14', '11:00:00', 'Ingresso Sposi in Basilica', 15, 'Basilica di San Domenico', 'completata', 'Coordinare paggetti', 'Musica organo', 'VRDLSN90C15H501W', NULL),
+('marco_elena', '2025-06-14', '13:30:00', 'Aperitivo di Benvenuto', 90, 'Giardino Villa Aurelia', 'completata', 'Allestire isole finger food', NULL, NULL, 'IT01234560371'),
+('luca_chiara', '2025-09-20', '16:30:00', 'Inizio Rito Simbolico', 45, 'Corte Castello', 'pianificata', 'Microfoni attivi', NULL, 'BNCELN88B42H501K', NULL),
+('luca_chiara', '2025-09-20', '22:30:00', 'Taglio Torta e DJ Set', 120, 'Loggiato Castello', 'pianificata', 'Luci calde pronte', NULL, NULL, 'IT05678900375');
+
+-- 30. BOMBONIERA
 INSERT INTO BOMBONIERA (tipologia, descrizione, target) VALUES
-('Testimoni Deluxe', 'Scatola personalizzata in legno nobile con degustazione vini riserva e cavatappi d autore', 'Testimoni di Nozze'),
-('Genitori Special', 'Vaso in vetro soffiato di Murano serigrafato con iniziali degli sposi', 'Genitori degli Sposi'),
-('Ospiti Standard', 'Vasetto esagonale di miele millefiori biologico km 0 con spargimiele in legno d olivo', 'Invitati Generici');
+('Standard', 'Confettata artigianale in scatola lino e olio DOP', 'OSPITE'),
+('Testimoni', 'Cornice argento incisa e bottiglia pregiata', 'TESTIMONE'),
+('Bambini', 'Sacchetto dolcezze e piccolo gioco in legno', 'BAMBINO');
 
--- -----------------------------------------------------------------------------
--- 14. SETTORI MERCEOLOGICI (CATEGORIA_FORNITORE)
--- -----------------------------------------------------------------------------
-INSERT INTO CATEGORIA_FORNITORE (nome_categoria, descrizione) VALUES
-('Catering & Banqueting', 'Servizio di ristorazione, alta cucina, open bar e banqueting nuziale'),
-('Foto & Video', 'Servizi fotografici di reportage, riprese aeree drone e video cinematografico'),
-('Fiori & Allestimenti', 'Floral design, noleggio gazebo, tensostrutture, arredi lounge e scenografie'),
-('Musica & Spettacolo', 'Band live per rito e aperitivo, animazione, dj set per il dopocena e luci'),
-('Abiti & Sartoria', 'Atelier d alta moda sposa, abiti su misura sposo e accessori cerimoniali');
+-- 31. PARTECIPAZIONE (aggiorna automaticamente EVENTO.n_invitati_confermati via trigger)
+INSERT INTO PARTECIPAZIONE (codice_fiscale, username_coppia, data_evento, stato, relazione_sposi, allergie, preferenza_menu, trasporto, presente, note, tavolo_nome, bomboniera_tipologia) VALUES
+('INVMRT80A01F205X', 'marco_elena', '2025-06-14', 'CONFERMATO', 'Amico Sposo', 'Lattosio', 'SENZA_LATTOSIO', 'AUTONOMO', 'S', NULL, 'Tavolo Rose', 'Testimoni'),
+('INVSRN84B45F205Y', 'marco_elena', '2025-06-14', 'CONFERMATO', 'Amica Sposa', 'Glutine', 'CELIACO', 'AUTONOMO', 'S', NULL, 'Tavolo Rose', 'Standard'),
+('INVFBR79C12A944Z', 'marco_elena', '2025-06-14', 'RIFIUTATO', 'Collega', NULL, 'STANDARD', 'AUTONOMO', 'N', 'All estero per lavoro', NULL, NULL),
+('INVLCA18G10F205N', 'marco_elena', '2025-06-14', 'CONFERMATO', 'Nipote', NULL, 'BAMBINI', 'AUTONOMO', 'S', 'Seggiolone', 'Tavolo Rose', 'Bambini'),
+('INVMRT80A01F205X', 'luca_chiara', '2025-09-20', 'CONFERMATO', 'Amico Sposo', 'Lattosio', 'SENZA_LATTOSIO', 'NAVETTA', NULL, NULL, 'Tavolo Imperiale', 'Standard'),
+('INVCLD95D50A944W', 'luca_chiara', '2025-09-20', 'CONFERMATO', 'Sorella Sposa', NULL, 'VEGANO', 'AUTONOMO', NULL, NULL, 'Tavolo Imperiale', 'Testimoni'),
+('INVGNN65E11L219K', 'luca_chiara', '2025-09-20', 'IN_ATTESA', 'Zio', NULL, 'STANDARD', 'AUTONOMO', NULL, NULL, NULL, 'Standard'),
+('INVMRC98F60L219M', 'davide_giulia', '2026-05-16', 'CONFERMATO', 'Cugina', 'Frutta a guscio', 'STANDARD', 'AUTONOMO', NULL, NULL, 'Tavolo Principale', 'Standard'),
+('INVSRN84B45F205Y', 'alessandro_federica', '2026-07-11', 'CONFERMATO', 'Amica Sposa', 'Glutine', 'CELIACO', 'AUTONOMO', NULL, NULL, 'Tavolo Pergola', 'Standard'),
+('INVSLV75H44D612P', 'alessandro_federica', '2026-07-11', 'IN_ATTESA', 'Zia', NULL, 'VEGETARIANO', 'AUTONOMO', NULL, NULL, NULL, 'Standard');
 
--- -----------------------------------------------------------------------------
--- 15. ANAGRAFICA FORNITORI (FORNITORE)
--- -----------------------------------------------------------------------------
-INSERT INTO FORNITORE (partita_iva, ragione_sociale, indirizzo, telefono, email, sito_web, attivo, nome_categoria) VALUES
-('03456781201', 'Galateo Ricevimenti S.r.l.', 'Via Emilia Ponente 100, Bologna', '+39 051 614011', 'eventi@galateoricevimenti.it', 'www.galateoricevimenti.it', 'S', 'Catering & Banqueting'),
-('02987651203', 'Raffaele Del Monte Photography', 'Via Saragozza 45, Bologna', '+39 051 334455', 'info@delmontephoto.it', 'www.delmontephoto.it', 'S', 'Foto & Video'),
-('01827361208', 'Fiori & Colori di Sofia Conti', 'Via D Azeglio 18, Bologna', '+39 051 267788', 'sofia@fioriecolori.it', 'www.fioriecolori.it', 'S', 'Fiori & Allestimenti'),
-('04123891209', 'Groove Wedding Band & Sound', 'Via Marconi 32, Bologna', '+39 051 556677', 'booking@groovewedding.it', 'www.groovewedding.it', 'S', 'Musica & Spettacolo'),
-('05234901202', 'Atelier Sogno Bianco', 'Galleria Cavour 7, Bologna', '+39 051 228899', 'atelier@sognobianco.it', 'www.sognobianco.it', 'S', 'Abiti & Sartoria');
+-- 32. LISTA_NOZZE & 33. REGALO
+INSERT INTO LISTA_NOZZE (username_coppia, data_evento, totale_desiderato, totale_raccolto, note) VALUES
+('marco_elena', '2025-06-14', 8000.00, 0.00, 'Viaggio di nozze in Giappone e arredo casa'),
+('luca_chiara', '2025-09-20', 6000.00, 0.00, 'Safari in Tanzania e arredamento'),
+('davide_giulia', '2026-05-16', 4500.00, 0.00, 'Viaggio in Islanda'),
+('alessandro_federica', '2026-07-11', 10000.00, 0.00, 'Polinesia Francese');
 
--- -----------------------------------------------------------------------------
--- 16. ACCORDI QUADRO (COLLABORAZIONE)
--- -----------------------------------------------------------------------------
-INSERT INTO COLLABORAZIONE (fornitore_piva, data_inizio, data_fine, stato, termini_accordo) VALUES
-('03456781201', '2023-01-01', '2026-12-31', 'attiva', 'Convenzione Top Partner con sconto agenzia 10% sul food cost'),
-('02987651203', '2023-03-01', '2026-12-31', 'attiva', 'Accordo esclusivo servizio drone omaggio per clienti agenzia'),
-('01827361208', '2022-09-01', '2026-12-31', 'attiva', 'Accordo fornitura allestimenti floreali e complementi arredo'),
-('04123891209', '2024-01-15', '2027-01-14', 'attiva', 'Pacchetto all-inclusive cerimonia, aperitivo e dj set finale'),
-('05234901202', '2023-05-01', '2026-05-01', 'attiva', 'Convenzione con fitting prioritario e prova velo gratuita');
+INSERT INTO REGALO (username_coppia, data_evento, nome, descrizione, prezzo, tipologia, link, negozio, stato) VALUES
+('marco_elena', '2025-06-14', 'Voli A/R Tokyo', 'Biglietti aerei per il viaggio di nozze', 2400.00, 'QUOTE_LIBERE', NULL, 'Agenzia Viaggi Orizzonti', 'disponibile'),
+('marco_elena', '2025-06-14', 'Macchina Caffe Espresso', 'Macchina caffe automatica acciaio', 650.00, 'INTERO', NULL, 'Rinascente Bologna', 'disponibile'),
+('luca_chiara', '2025-09-20', 'Tenda Lodge Serengeti', '3 notti in lodge nel parco Serengeti', 1800.00, 'QUOTE_LIBERE', NULL, 'Safari Tours', 'disponibile'),
+('davide_giulia', '2026-05-16', 'Tour Anello d Islanda', 'Noleggio 4x4 e alloggi', 2500.00, 'QUOTE_LIBERE', NULL, 'Nordic Travel', 'disponibile'),
+('alessandro_federica', '2026-07-11', 'Bungalow Bora Bora', 'Soggiorno sull acqua 4 notti', 4000.00, 'QUOTE_LIBERE', NULL, 'Tahiti Dreams', 'disponibile');
 
--- -----------------------------------------------------------------------------
--- 17. PREVENTIVI FORNITORI (PREVENTIVO)
--- -----------------------------------------------------------------------------
-INSERT INTO PREVENTIVO (numero_preventivo, fornitore_piva, username_coppia, data_evento, data_emissione, data_scadenza, importo_proposto, stato, dettagli_servizio) VALUES
--- Evento marco_elena
-('PREV-2024-01', '03456781201', 'marco_elena', '2025-06-21', '2024-10-15', '2024-12-15', 18500.00, 'accettato', 'Menu 4 portate gourmet, aperitivo a isole tematiche, open bar 3 ore'),
-('PREV-2024-02', '02987651203', 'marco_elena', '2025-06-21', '2024-10-20', '2024-12-20', 3200.00, 'accettato', 'Servizio completo 2 operatori, riprese drone 4K, fotolibro sposi e mini album genitori'),
-('PREV-2024-03', '01827361208', 'marco_elena', '2025-06-21', '2024-11-05', '2025-01-05', 4200.00, 'accettato', 'Allestimento cerimonia civile, bouquet sposa, bottoniere, centrotavola con ulivo e candele'),
-('PREV-2024-04', '04123891209', 'marco_elena', '2025-06-21', '2024-11-10', '2025-01-10', 2100.00, 'accettato', 'Quintetto jazz aperitivo + DJ set dopocena con service audio/luci compreso'),
+-- 34. QUOTA_REGALO (include regalo specifico, regalo intero, donazione da invitato assente RIFIUTATO, e quota libera NULL)
+INSERT INTO QUOTA_REGALO (codice_fiscale, username_coppia, data_evento, data_prenotazione, quota, messaggio_auguri, stato, nome_regalo) VALUES
+('INVMRT80A01F205X', 'marco_elena', '2025-06-14', '2025-05-10 11:00:00', 500.00, 'Buon viaggio meraviglioso!', 'confermato', 'Voli A/R Tokyo'),
+('INVSRN84B45F205Y', 'marco_elena', '2025-06-14', '2025-05-12 18:30:00', 650.00, 'Per i vostri caffe mattutini!', 'confermato', 'Macchina Caffe Espresso'),
+('INVFBR79C12A944Z', 'marco_elena', '2025-06-14', '2025-05-20 09:15:00', 300.00, 'Purtroppo non posso esserci ma vi abbraccio!', 'confermato', NULL),
+('INVMRT80A01F205X', 'luca_chiara', '2025-09-20', '2025-07-01 14:20:00', 400.00, 'Viva gli sposi!', 'confermato', 'Tenda Lodge Serengeti'),
+('INVCLD95D50A944W', 'luca_chiara', '2025-09-20', '2025-07-05 19:00:00', 600.00, 'Tanti auguri sorellina!', 'confermato', NULL),
+('INVSRN84B45F205Y', 'alessandro_federica', '2026-07-11', '2025-08-01 10:00:00', 350.00, 'Siete splendidi!', 'confermato', 'Bungalow Bora Bora');
 
--- Evento luca_chiara
-('PREV-2025-10', '03456781201', 'luca_chiara', '2026-09-12', '2025-11-01', '2026-01-31', 16000.00, 'accettato', 'Menu tradizionale emiliano rivisitato, buffet antipasti, torta monumentale'),
-('PREV-2025-11', '02987651203', 'luca_chiara', '2026-09-12', '2025-11-05', '2026-01-31', 3000.00, 'accettato', 'Copertura fotografica dall arrivo sposi al taglio torta, consegna gallery digitale HD'),
+-- 35. RECENSIONE & 36. FOTO (solo su evento completato marco_elena)
+INSERT INTO RECENSIONE (username_coppia, data_evento, voto, testo, data, tag_stile, stagione) VALUES
+('marco_elena', '2025-06-14', 5, 'Organizzazione impeccabile, ogni dettaglio curato con amore e zero stress!', '2025-06-25', 'Classico, Romantico, Floreale', 'Estate');
 
--- Evento davide_giulia
-('PREV-2024-20', '03456781201', 'davide_giulia', '2025-09-20', '2024-12-01', '2025-02-01', 21000.00, 'accettato', 'Menu fusion biologico km 0, show cooking antipasti, buffet dolci'),
-('PREV-2024-21', '01827361208', 'davide_giulia', '2025-09-20', '2024-12-10', '2025-02-10', 5000.00, 'accettato', 'Arco nuziale floreale pampas grass per rito simbolico e tableau vivant personalizzato');
-
--- -----------------------------------------------------------------------------
--- 18. CONTRATTI FORNITORI (CONTRATTO)
--- -----------------------------------------------------------------------------
-INSERT INTO CONTRATTO (numero_preventivo, fornitore_piva, data_firma, importo_concordato, acconto_versato, stato_pagamento, clausole_recesso) VALUES
-('PREV-2024-01', '03456781201', '2024-11-15', 18500.00, 18500.00, 'saldato', 'Recesso con rimborso 50% fino a 60 gg dall evento. Forza maggiore tutelata.'),
-('PREV-2024-02', '02987651203', '2024-11-20', 3200.00, 3200.00, 'saldato', 'Acconto 30% a conferma, saldo alla consegna album. Proprieta scatti agli sposi.'),
-('PREV-2024-03', '01827361208', '2024-11-28', 4200.00, 4200.00, 'saldato', 'Modifica palette ammessa entro 30 gg. Risoluzione senza penale causa maltempo.'),
-('PREV-2024-04', '04123891209', '2024-12-05', 2100.00, 2100.00, 'saldato', 'Pratiche SIAE a carico della committenza. Agibilita ENPALS garantita dal gruppo.'),
-
-('PREV-2025-10', '03456781201', '2025-12-10', 16000.00, 4800.00, 'acconto', 'Acconto 30% versato, secondo acconto 40% a 30 gg, saldo a consuntivo invitati effettivi.'),
-('PREV-2025-11', '02987651203', '2025-12-12', 3000.00, 900.00, 'acconto', 'Caparra confirmatoria 30% all ordine, saldo a ricezione gallery online.'),
-
-('PREV-2024-20', '03456781201', '2025-01-10', 21000.00, 21000.00, 'saldato', 'Contratto a corpo con degustazione menu inclusa per 4 persone. Saldato interamente.'),
-('PREV-2024-21', '01827361208', '2025-01-15', 5000.00, 5000.00, 'saldato', 'Allestimento eco-sostenibile con fiori riutilizzabili e donazione a fine serata.');
-
--- -----------------------------------------------------------------------------
--- 19. REGIA ORARIA (TIMELINE)
--- -----------------------------------------------------------------------------
-INSERT INTO TIMELINE (username_coppia, data_evento, ora_inizio, ora_fine, stato_regia) VALUES
-('marco_elena', '2025-06-21', '15:30:00', '23:59:00', 'completata'),
-('luca_chiara', '2026-09-12', '10:30:00', '23:30:00', 'confermata'),
-('davide_giulia', '2025-09-20', '16:00:00', '23:59:00', 'completata');
-
--- -----------------------------------------------------------------------------
--- 20. SCALETTA ATTIVITA (ATTIVITA_TIMELINE)
--- -----------------------------------------------------------------------------
-INSERT INTO ATTIVITA_TIMELINE (username_coppia, data_evento, orario_previsto, titolo, descrizione, durata_minuti, luogo, dipendente_cf) VALUES
-('marco_elena', '2025-06-21', '15:30:00', 'Accoglienza Ospiti', 'Aperitivo rinfrescante analcolico di benvenuto', 30, 'Giardino d inverno', 'RSSMRA85M01A944W'),
-('marco_elena', '2025-06-21', '16:00:00', 'Celebrazione Rito Civile', 'Cerimonia all aperto con accompagnamento d archi', 45, 'Prato degli Ulivi', 'RSSMRA85M01A944W'),
-('marco_elena', '2025-06-21', '17:00:00', 'Aperitivo a Isole Gastronomiche', 'Show cooking finger food e musica jazz live', 90, 'Corte d Onore', 'VRDLGI92M15F205K'),
-('marco_elena', '2025-06-21', '18:45:00', 'Ingresso Sala e Banchetto Placé', 'Servizio ai tavoli delle portate principali', 120, 'Salone degli Affreschi', 'RSSMRA85M01A944W'),
-('marco_elena', '2025-06-21', '21:00:00', 'Taglio Torta Nuziale e Brindisi', 'Scenografia con fontane luminose fredde e sciabolata', 30, 'Belvedere Fontana', 'RSSMRA85M01A944W'),
-('marco_elena', '2025-06-21', '21:45:00', 'Open Bar e DJ Set', 'Apertura danze con primo ballo degli sposi', 180, 'Porticato Nobile', 'VRDLGI92M15F205K');
-
--- -----------------------------------------------------------------------------
--- 21. MODELLI STANDARD (TEMPLATE_CHECKLIST)
--- -----------------------------------------------------------------------------
-INSERT INTO TEMPLATE_CHECKLIST (id_template, nome_template, tipo_cerimonia, descrizione) VALUES
-(1, 'Template Rito Civile in Villa', 'Civile', 'Piano operativo completo per matrimonio civile con cerimonia in loco'),
-(2, 'Template Rito Religioso Tradizionale', 'Religioso', 'Piano operativo con doppi tempi tecnici logistici (chiesa + location)'),
-(3, 'Template Rito Simbolico / Boho Chic', 'Simbolico', 'Piano per cerimonie all aperto con allestimenti scenografici non convenzionali');
-
--- -----------------------------------------------------------------------------
--- 22. VOCI DI MODELLO (VOCE_TEMPLATE)
--- -----------------------------------------------------------------------------
-INSERT INTO VOCE_TEMPLATE (id_template, codice_attivita, titolo, fase_temporale, giorni_prima_evento, responsabile_predefinito) VALUES
-(1, 'CIV-01', 'Prenotazione Sala Comunale / Ufficiale di Stato Civile', 'Pianificazione Iniziale', 240, 'Coppia'),
-(1, 'CIV-02', 'Definizione Menu e Prova Piatti col Catering', 'Dettaglio Fornitori', 120, 'Wedding Planner'),
-(1, 'CIV-03', 'Raccolta RSVP e Chiusura Lista Partecipanti', 'Coordinamento Finale', 30, 'Wedding Planner'),
-(1, 'CIV-04', 'Approvazione Tableau de Mariage e Disposizione Tavoli', 'Coordinamento Finale', 15, 'Wedding Planner'),
-(1, 'CIV-05', 'Briefing Operativo Finale coi Fornitori', 'Ultima Settimana', 5, 'Wedding Planner');
-
--- -----------------------------------------------------------------------------
--- 23. TO-DO LIST OPERATIVA (CHECKLIST)
--- -----------------------------------------------------------------------------
-INSERT INTO CHECKLIST (username_coppia, data_evento, id_template, data_generazione) VALUES
-('marco_elena', '2025-06-21', 1, '2024-09-05'),
-('luca_chiara', '2026-09-12', 2, '2025-10-05'),
-('davide_giulia', '2025-09-20', 3, '2024-11-05');
-
--- -----------------------------------------------------------------------------
--- 24. TASK OPERATIVI (ATTIVITA_CHECKLIST)
--- (Con scadenze e completamenti per testare ritardi in STAT-07)
--- -----------------------------------------------------------------------------
-INSERT INTO ATTIVITA_CHECKLIST (username_coppia, data_evento, codice_attivita, titolo, fase_temporale, scadenza, data_completamento, stato, priorita, note, dipendente_cf) VALUES
--- marco_elena: completata puntuale
-('marco_elena', '2025-06-21', 'CIV-01', 'Prenotazione Ufficiale Civile', 'Pianificazione Iniziale', '2024-10-24', '2024-10-20', 'completata', 'critica', 'Firma verbale avvenuta regolarmente', 'RSSMRA85M01A944W'),
--- marco_elena: completata IN RITARDO (+10 giorni dopo la scadenza!) -> alimenta STAT-07
-('marco_elena', '2025-06-21', 'CIV-02', 'Prova Piatti Catering', 'Dettaglio Fornitori', '2025-02-21', '2025-03-03', 'completata', 'alta', 'Ritardo dovuto a ferie invernali del catering', 'RSSMRA85M01A944W'),
--- marco_elena: completata puntuale
-('marco_elena', '2025-06-21', 'CIV-03', 'Chiusura RSVP', 'Coordinamento Finale', '2025-05-22', '2025-05-20', 'completata', 'alta', '98 confermati su 120 invitati', 'RSSMRA85M01A944W'),
-('marco_elena', '2025-06-21', 'CIV-04', 'Approvazione Tableau', 'Coordinamento Finale', '2025-06-06', '2025-06-05', 'completata', 'media', 'Stampa su tela canvas con rami ulivo', 'RSSMRA85M01A944W'),
-('marco_elena', '2025-06-21', 'CIV-05', 'Briefing Finale Fornitori', 'Ultima Settimana', '2025-06-16', '2025-06-15', 'completata', 'critica', 'Allineamento orari e accessi veicoli alla villa', 'RSSMRA85M01A944W'),
-
--- luca_chiara: alcune in corso
-('luca_chiara', '2026-09-12', 'CIV-01', 'Prenotazione Chiesa e Corso Prematrimoniale', 'Pianificazione Iniziale', '2026-01-15', '2026-01-10', 'completata', 'critica', 'Attestato consegnato alla curia', 'BNCGLL90A41H501Z'),
-('luca_chiara', '2026-09-12', 'CIV-02', 'Scelta Catering e Prova Menu', 'Dettaglio Fornitori', '2026-05-15', NULL, 'in_corso', 'alta', 'Degustazione fissata per fine maggio', 'BNCGLL90A41H501Z');
-
--- -----------------------------------------------------------------------------
--- 25. REGISTRO DONI (LISTA_NOZZE)
--- -----------------------------------------------------------------------------
-INSERT INTO LISTA_NOZZE (username_coppia, data_evento, iban, banca, intestatario, totale_raccolto) VALUES
-('marco_elena', '2025-06-21', 'IT60X0542811101000000123456', 'Banca Intesa Sanpaolo', 'Marco Bernardi e Elena Vitali', 0.00),
-('luca_chiara', '2026-09-12', 'IT45Y0200801622000100654321', 'UniCredit Banca', 'Luca Ricci e Chiara Galli', 0.00),
-('davide_giulia', '2025-09-20', 'IT99Z0306909606100000987654', 'Banca Mediolanum', 'Davide Santoro e Giulia Monti', 0.00);
-
--- -----------------------------------------------------------------------------
--- 26. ARTICOLI LISTA (REGALO)
--- -----------------------------------------------------------------------------
-INSERT INTO REGALO (username_coppia, data_evento, descrizione, prezzo, tipo_frazionamento, link_esterno, completato) VALUES
--- marco_elena
-('marco_elena', '2025-06-21', 'Volo A/R e Resort Luna di Miele Polinesia', 6000.00, 'QUOTE_LIBERE', 'https://viaggi.example.com/polinesia', 'N'),
-('marco_elena', '2025-06-21', 'Set Valigie Samsonite Rigide 4 Ruote', 600.00, 'QUOTE_FISSE', 'https://samsonite.example.com/set', 'N'),
-('marco_elena', '2025-06-21', 'Robot da Cucina KitchenAid Artisan', 750.00, 'INTERO', 'https://kitchenaid.example.com/artisan', 'N'),
-
--- davide_giulia
-('davide_giulia', '2025-09-20', 'Safari Fotografico Tanzania & Zanzibar', 7500.00, 'QUOTE_LIBERE', 'https://safari.example.com/tanzania', 'N');
-
--- -----------------------------------------------------------------------------
--- 27. ANAGRAFICA INVITATI (INVITATO)
--- -----------------------------------------------------------------------------
-INSERT INTO INVITATO (codice_fiscale, rapporto_parentela, nucleo_familiare, tipologia_bomboniera) VALUES
-('PLMFRN85A01A944P', 'Amico di Infanzia Sposo', 'Palmucci-Rossi', 'Ospiti Standard'),
-('MNTSTE91C22A944Z', 'Collega di Lavoro', 'Montanari', 'Ospiti Standard'),
-('GLLMRT92D41F205C', 'Testimone di Nozze Sposa', 'Galli-Verdi', 'Testimoni Deluxe'),
-('VTLGPP60L15A944M', 'Padre della Sposa', 'Vitali-Famiglia', 'Genitori Special'),
-('BRNANM62B50A944O', 'Madre dello Sposo', 'Bernardi-Famiglia', 'Genitori Special'),
-('RCCMRT89P05F205E', 'Fratello e Testimone Sposo', 'Ricci-Testimoni', 'Testimoni Deluxe'),
-('FRRALE93A12H501W', 'Cugino dello Sposo', 'Ferrari', 'Ospiti Standard'),
-('SNTSRA88E55H501K', 'Sorella dello Sposo', 'Santoro-Famiglia', 'Testimoni Deluxe');
-
--- -----------------------------------------------------------------------------
--- 28. GESTIONE PRESENZE (PARTECIPAZIONE)
--- -----------------------------------------------------------------------------
-INSERT INTO PARTECIPAZIONE (codice_fiscale, username_coppia, data_evento, stato, esigenze_alimentari, intolleranze, menu_scelto, tavolo_nome_numero) VALUES
--- marco_elena (2025-06-21)
-('PLMFRN85A01A944P', 'marco_elena', '2025-06-21', 'CONFERMATO', 'Nessuna', 'Nessuna', 'STANDARD', 'Tavolo Lavanda (Amici)'),
-('MNTSTE91C22A944Z', 'marco_elena', '2025-06-21', 'CONFERMATO', 'Vegetariano', 'Lattosio', 'VEGETARIANO', 'Tavolo Ginestra (Colleghi)'),
-('GLLMRT92D41F205C', 'marco_elena', '2025-06-21', 'CONFERMATO', 'Celiachia certificata', 'Glutine', 'GLUTEN_FREE', 'Tavolo Ulivo (Famiglia)'),
-('VTLGPP60L15A944M', 'marco_elena', '2025-06-21', 'CONFERMATO', 'Nessuna', 'Nessuna', 'STANDARD', 'Tavolo Ulivo (Famiglia)'),
-('BRNANM62B50A944O', 'marco_elena', '2025-06-21', 'CONFERMATO', 'Nessuna', 'Nessuna', 'STANDARD', 'Tavolo Ulivo (Famiglia)'),
-('FRRALE93A12H501W', 'marco_elena', '2025-06-21', 'RIFIUTATO', NULL, NULL, 'STANDARD', NULL),
-
--- davide_giulia (2025-09-20) - Nota: PLMFRN85A01A944P e ospite ricorrente!
-('PLMFRN85A01A944P', 'davide_giulia', '2025-09-20', 'CONFERMATO', 'Nessuna', 'Nessuna', 'STANDARD', 'Tavolo Vigneto A'),
-('SNTSRA88E55H501K', 'davide_giulia', '2025-09-20', 'CONFERMATO', 'Vegano', 'Nessuna', 'VEGANO', 'Tavolo Imperiale Sposi'),
-
--- luca_chiara (2026-09-12)
-('RCCMRT89P05F205E', 'luca_chiara', '2026-09-12', 'CONFERMATO', 'Nessuna', 'Nessuna', 'STANDARD', NULL),
-('MNTSTE91C22A944Z', 'luca_chiara', '2026-09-12', 'IN_ATTESA', NULL, NULL, 'STANDARD', NULL);
-
--- -----------------------------------------------------------------------------
--- 29. DONAZIONI E REGALI (QUOTA_REGALO)
--- (L inserimento attivera automaticamente il trigger per aggiornare LISTA_NOZZE.totale_raccolto)
--- -----------------------------------------------------------------------------
-INSERT INTO QUOTA_REGALO (codice_fiscale, username_coppia, data_evento, data_ora, importo, messaggio_auguri, metodo_pagamento, stato, descrizione_regalo) VALUES
--- Quote per marco_elena
-('PLMFRN85A01A944P', 'marco_elena', '2025-06-21', '2025-05-10 10:15:00', 300.00, 'Un piccolo contributo per il vostro indimenticabile viaggio di nozze! Con affetto, Fabio', 'BONIFICO', 'confermato', 'Volo A/R e Resort Luna di Miele Polinesia'),
-('MNTSTE91C22A944Z', 'marco_elena', '2025-06-21', '2025-05-12 18:30:00', 150.00, 'Tantissimi auguri di cuore per un futuro radioso!', 'CARTA', 'confermato', 'Volo A/R e Resort Luna di Miele Polinesia'),
-('GLLMRT92D41F205C', 'marco_elena', '2025-06-21', '2025-05-15 12:00:00', 750.00, 'Per la mia migliore amica e sposa splendida. Con amore infinito, Marta', 'BONIFICO', 'confermato', 'Robot da Cucina KitchenAid Artisan'),
-('VTLGPP60L15A944M', 'marco_elena', '2025-06-21', '2025-05-20 09:00:00', 2500.00, 'Dai tuoi genitori, con la gioia piu grande nel cuore. Vi amiamo immensamente', 'BONIFICO', 'confermato', 'Volo A/R e Resort Luna di Miele Polinesia'),
-('FRRALE93A12H501W', 'marco_elena', '2025-06-21', '2025-05-25 15:45:00', 100.00, 'Anche se da lontano, vi sono vicino col pensiero. Buona vita insieme!', 'PAYPAL', 'confermato', NULL),
-
--- Quote per davide_giulia (PLMFRN85A01A944P dona anche qui -> verifica STAT-08: donatore ricorrente!)
-('PLMFRN85A01A944P', 'davide_giulia', '2025-09-20', '2025-08-15 14:20:00', 250.00, 'Davide e Giulia, un grande abbraccio e felice vita insieme!', 'BONIFICO', 'confermato', 'Safari Fotografico Tanzania & Zanzibar'),
-('SNTSRA88E55H501K', 'davide_giulia', '2025-09-20', '2025-08-20 11:10:00', 1000.00, 'Al fratellino migliore del mondo e alla sua bellissima moglie!', 'BONIFICO', 'confermato', 'Safari Fotografico Tanzania & Zanzibar');
-
--- -----------------------------------------------------------------------------
--- 30. REGISTRO MESSAGGI (COMUNICAZIONE)
--- -----------------------------------------------------------------------------
-INSERT INTO COMUNICAZIONE (username_coppia, mittente, data_ora, canale, oggetto, testo) VALUES
-('marco_elena', 'planner', '2024-09-10 11:00:00', 'email', 'Benvenuti! Inizio percorso di nozze', 'Cari Marco ed Elena, siamo felici di accompagnarvi in questo meraviglioso viaggio.'),
-('marco_elena', 'coppia', '2024-09-11 09:30:00', 'portale', 'Preferenza data sopralluogo', 'Buongiorno Mario, saremmo disponibili per il sopralluogo a Villa Guastavillani sabato mattina.'),
-('luca_chiara', 'planner', '2026-01-16 10:00:00', 'email', 'Passaggio consegne wedding planner', 'Gentili Luca e Chiara, a seguito della maternita di Francesca subentro io personalmente come vostra Senior Planner.');
-
--- -----------------------------------------------------------------------------
--- 31. CONSULENZE (APPUNTAMENTO)
--- -----------------------------------------------------------------------------
-INSERT INTO APPUNTAMENTO (username_coppia, data_ora, dipendente_cf, categoria_assenza, luogo_modalita, durata, resoconto, stato) VALUES
-('marco_elena', '2024-09-15 10:30:00', 'RSSMRA85M01A944W', NULL, 'Sede Agenzia - Salone Principale', 90, 'Incontro conoscitivo preliminare: allineamento gusti, budget e definizione timeline di massima.', 'svolto'),
-('marco_elena', '2024-10-10 15:00:00', 'RSSMRA85M01A944W', NULL, 'Sopralluogo Villa Guastavillani', 120, 'Sopralluogo tecnico con referente villa per definizione spazi cerimonia e piano B antipioggia.', 'svolto'),
-('luca_chiara', '2026-02-05 17:30:00', 'BNCGLL90A41H501Z', NULL, 'Videocall Google Meet', 60, 'Revisione bozza partecipazioni e scelta cartoncino artigianale.', 'svolto'),
-('alessandro_federica', '2026-03-01 11:00:00', 'RSSMRA85M01A944W', 'Mancata Presentazione Committente', 'Sede Agenzia', 30, 'Appuntamento saltato per contrattempo lavorativo della coppia.', 'annullato');
-
--- -----------------------------------------------------------------------------
--- 32. FEEDBACK SPOSI (RECENSIONE)
--- (Inseribili regolarmente perche marco_elena e davide_giulia sono nello stato 'completato')
--- -----------------------------------------------------------------------------
-INSERT INTO RECENSIONE (username_coppia, data_evento, data_recensione, voto_complessivo, valutazione_servizio, valutazione_creativita, valutazione_stress_free, testo, autorizzazione_pubblicazione) VALUES
-('marco_elena', '2025-06-21', '2025-07-05', 5, 5, 5, 5, 'Un sogno che e diventato realta! Mario Rossi e stato una guida impeccabile, rassicurante e presente in ogni istante. Nessun intoppo durante la giornata, allestimenti mozzafiato e ospiti entusiasti. La serenita che ci hanno regalato non ha prezzo.', 'S'),
-('davide_giulia', '2025-09-20', '2025-10-10', 5, 5, 5, 4, 'Giulia Bianchi e il suo team hanno curato ogni singolo dettaglio scenografico con passione e raffinatezza. Il rito al tramonto nei vigneti e stato pura magia. Consigliatissimi!', 'S');
-
--- -----------------------------------------------------------------------------
--- 33. PORTFOLIO MULTIMEDIALE (FOTO)
--- -----------------------------------------------------------------------------
-INSERT INTO FOTO (username_coppia, data_evento, file_path, titolo, descrizione, principale) VALUES
-('marco_elena', '2025-06-21', '/portfolio/2025/marco_elena/cerimonia_ulivo.jpg', 'Cerimonia all aperto nel prato', 'Lo scambio delle promesse nuziali sotto l arco floreale naturale', 'S'),
-('marco_elena', '2025-06-21', '/portfolio/2025/marco_elena/taglio_torta_fontane.jpg', 'Taglio della torta monumentale', 'Momento del brindisi con fontane scintillanti serali al belvedere', 'N'),
-('davide_giulia', '2025-09-20', '/portfolio/2025/davide_giulia/tramonto_vigneti.jpg', 'Scorcio romantico al tramonto', 'Gli sposi tra i filari della tenuta con luce dorata naturale', 'S');
+INSERT INTO FOTO (username_coppia, data_evento, percorso_file, didascalia, autore, data_scatto) VALUES
+('marco_elena', '2025-06-14', '/portfolio/2025/marco_elena_ingresso.jpg', 'Ingresso trionfale in Basilica', 'Luce & Ombra Studio Foto', '2025-06-14'),
+('marco_elena', '2025-06-14', '/portfolio/2025/marco_elena_taglio_torta.jpg', 'Taglio della torta sotto le luci della Limonaia', 'Luce & Ombra Studio Foto', '2025-06-14');
