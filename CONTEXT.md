@@ -1,28 +1,60 @@
 # CONTEXT — Progetto Basi di Dati: Wedding Planner
 
-Contesto per il progetto d'esame di Basi di Dati (UniBo, corso 72609). Riassume i
-file in [proposta/](proposta/), i vincoli del corso, cosa fanno bene/male le
-relazioni di esempio e i problemi aperti del nostro modello.
+Contesto per il progetto d'esame di Basi di Dati (UniBo). Riassume i file in
+[proposta/](proposta/), i vincoli del corso, cosa fanno bene/male le relazioni di esempio,
+**tutto il lavoro fatto da Ari (Arianna Palmucci) fino al 18/12/2026** e i problemi ancora aperti.
+
+Il §4 è scritto per chi conosce poco le basi di dati: spiega i concetti usati nel progetto.
+
+---
+
+## 0. Situazione in breve (al 18/12/2026)
+
+- **Quasi tutto il progetto l'ha scritto Ari** (la grande maggioranza dei commit su `md/`, `relazione/`, `sql/`, `app/`, `er/`).
+  Daniele ha aggiunto questo file, la prima bozza ER generata e l'avvio con Docker.
+- Il ramo più aggiornato di Ari è `wip/domain` (ultimo commit `326b84d`, 18/12 17:41), già unito in
+  `wip/avvio-docker`. Esiste anche `origin/dbmain-setup-mac` (= `wip/domain` + un launcher di DB-Main per macOS
+  e un `README.md`), **non** unito.
+- Ci sono tutte le parti richieste dal corso: requisiti, ER, logico, fisico, app, relazione LaTeX.
+- **Problema principale: nel repo convivono due versioni dello schema** (vedi §4.2 e §5):
+  - **schema di dicembre** (34 entità ER → 36 tabelle): lo schema ER in DB-Main e i capitoli 2 e 3 della relazione;
+  - **schema di novembre** (33 tabelle): il DDL MySQL, i dati di esempio, le query, l'app Java e i capitoli 4, 5, 6.
+  Il database che gira davvero e l'app usano lo schema **vecchio**. La relazione descrive in parte l'uno e in parte l'altro.
+- Verifiche fatte il 18/12 (MySQL 8 in Docker): DDL e dati si caricano, le 8 query statistiche girano,
+  i 13 test del Wedding Planner passano. **La relazione LaTeX però non compila** (manca un'immagine) e
+  **la STAT-02 dà numeri sbagliati** (vedi §5).
 
 ---
 
 ## 1. Stato del repo
 
-| Cosa | Dove | Note |
-|---|---|---|
-| Proposta inviata (breve) | `proposta/proposta.docx`, `proposta/db-prop forum.docx` | Stesso testo; la seconda è la versione per il forum |
-| Bozza dettagliata (dicembre '26) | `proposta/db-wedding-planner dic26.docx` | Specifiche estese, operazioni, entità, associazioni, schema mermaid con **chiavi naturali** |
-| Diagramma ER (vecchio) | `proposta/diagram/wedding-planner.md` + `.png` | Mermaid con **chiavi surrogate `int id`** ovunque, versione precedente alla bozza |
-| Linee guida del corso | `proposta/linea.guida.pdf` | Vedi §2 |
-| Relazioni di esempio | `proposta/Gruppo{1453,1456,1701}_Relazione.pdf` | Vedi §3 |
-| Esempio proposta | `proposta/utilities/virtuale/esempio proposta da virtuale.docx` | Sito piante grasse (gruppo da 2) |
-| **Schema ER (DB-Main)** | `er/wedding-planner.lun` | Schema concettuale **finale** (34 entità, 45 associazioni), rifinito a mano in DB-Main da Ari (ramo `wip/domain`). Si modifica solo in DB-Main |
-| Progetto Java/Gradle | `settings.gradle.kts`, `app/build.gradle.kts` | Solo scheletro, nessun sorgente ancora |
-| Zip duplicato | `gradle/progetto-db.zip` | Copia di pdf + proposta.docx; non ha senso dentro `gradle/`, non committare |
+Legenda colonna *Schema*: **dic** = allineato allo schema finale di dicembre; **nov** = schema di novembre; **misto** = un po' e un po'.
 
-**Da sistemare nel progetto Gradle:** `rootProject.name = "OOP25-UniBodget"` è rimasto da un
-altro progetto (OOP) → rinominare. `app/build.gradle.kts` ha solo il plugin `java`: mancano
-`application`, il driver JDBC e il `mainClass`.
+| Cosa | Dove | Schema | Note |
+|---|---|---|---|
+| Proposta inviata (breve) | `proposta/proposta.docx`, `proposta/db-prop forum.docx` | — | Stesso testo; la seconda è la versione per il forum |
+| Bozza dettagliata | `proposta/db-wedding-planner dic26.docx` | — | Specifiche estese. Una versione leggermente diversa è nella root (`db-wedding-planner dic26.docx`) |
+| Diagramma ER (vecchio) | `proposta/diagram/wedding-planner.md` + `.png` | — | Mermaid con chiavi surrogate `int id`, prima della bozza |
+| Linee guida del corso | `proposta/linea.guida.pdf` | — | Vedi §2 |
+| Relazioni di esempio | `proposta/Gruppo{1453,1456,1701}_Relazione.pdf` | — | Vedi §3 |
+| Esempio proposta | `proposta/utilities/virtuale/esempio proposta da virtuale.docx` | — | Sito piante grasse (gruppo da 2) |
+| **Schema ER (DB-Main)** | `er/wedding-planner.lun` | **dic** | 34 entità, 45 associazioni, rifinito a mano da Ari. Si modifica solo in DB-Main |
+| Immagini ER per aree | `relazione/img/er_area{1..6}_*.png` | dic | 6 ritagli dello schema DB-Main. **Manca** `er-completo.png` (vista intera), cancellata in `1110b82` |
+| Requisiti + concettuale (md) | `md/progettazione-concettuale.md` | **misto** | Introduzione e vincoli = dic; dizionario entità §2.3, §2.5 e tabella associazioni §2.6 = nov |
+| Logico (md) | `md/progettazione-logica.md` | dic | Volumi, operazioni, accessi, ridondanze, 36 tabelle, 8 STAT + 13 OP in SQL |
+| Vincoli (md) | `md/vincoli-progettazione.md` | nov | 18 vincoli V-01..V-18 con numerazione **diversa** da quella del capitolo 2 |
+| Fisico (md) | `md/progettazione-fisica.md` | nov | Indici, trigger, stima spazio su disco, transazioni |
+| Diagramma Mermaid | `md/wedding-planner.md` | nov | 33 entità |
+| Schema per DB-Main | `schema.sql` (root) | nov | SQL standard per importarlo in DB-Main; non compatibile con `dml.sql` |
+| **DDL MySQL** | `sql/ddl.sql` | **nov** | 33 tabelle, 12 indici, 12 trigger. È quello che gira davvero |
+| Dati di esempio | `sql/dml.sql` | nov | 4 coppie/eventi, ~180 righe |
+| Query statistiche | `sql/queries.sql` | nov | STAT-01..08 |
+| App Java (Swing) | `app/` | nov | 6 schede, DAO, test JUnit. Vedi §4.9 |
+| Relazione LaTeX | `relazione/` | **misto** | Cap. 2-3 = dic; cap. 1, 4, 5, 6 = nov. Vedi §4.10 |
+| Avvio con doppio click | `Avvia-WeddingPlanner.command` (macOS), `.bat` (Windows) | — | Lanciano solo `./gradlew run`: MySQL deve essere già acceso |
+| Avvio con Docker | `avvia.sh` | — | Vedi §9 |
+| Link Drive | `utils.md` | — | Cartella Google Drive del gruppo |
+| Zip duplicato | `gradle/progetto-db.zip` | — | Non tracciato: copia identica di 5 file di `proposta/`. Non committare |
 
 ---
 
@@ -101,147 +133,258 @@ statistiche + 6 di amministrazione**.
 
 ---
 
-## 4. Il nostro dominio (sintesi della bozza dettagliata)
+## 4. Il lavoro di Ari, spiegato
 
-Un'agenzia di wedding planning segue la coppia dalla prima consulenza fino al post-evento.
+### 4.1 Cronologia
 
-- **Coppia**: dati anagrafici, data prevista, budget indicativo. Assegnata a un dipendente/planner con
-  **storico assegnazioni** (data inizio/fine, motivo del cambio: malattia, dimissioni, ferie).
-- **Dipendente** con **ruolo** (planner senior, assistente, coordinatore on-site, amministrativo); ogni ruolo
-  ha un `max_eventi_contemporanei`. **Disponibilità** e **MotivoAssenza** (con flag "remunerata") servono a trovare chi è libero.
-- **Evento** (matrimonio ed eventi pre/post): data, budget approvato, invitati previsti/confermati,
-  tipo di cerimonia (civile, religiosa, simbolica, all'aperto), stato. Una o più **Location** con orario di inizio e fine.
-- **Fornitori** per **categoria** (catering, foto/video, fiori, musica, trasporti, abiti, cake design, celebrante),
-  con **storico collaborazioni** e valutazione interna. **Preventivo** (in attesa/accettato/rifiutato) → **Contratto**
-  (data firma, importo, acconto, saldo, penali, stato pagamento). L'admin può **bloccare/sbloccare** un fornitore.
-- **Invitati** con **Partecipazione** per evento (stato CONFERMATO/RIFIUTATO/IN_ATTESA, allergie, menù,
-  trasporto, **tavolo**, **bomboniera**).
-- **Timeline** del giorno (attività con orario, durata, luogo, responsabile, stato, nota staff/nota coppia).
-- **Checklist** per fase temporale, generata da **TemplateChecklist** + **VoceTemplate** (con `giorni_prima` per calcolare la scadenza).
-- **Lista nozze**: Regalo (prezzo, link, negozio, tipologia: soldi/oggetto/donazione, stato), **Prenotazione** da uno o più invitati con quota e messaggio.
-- **Comunicazioni** (mittente, oggetto, argomento, allegati) e **Appuntamenti** (in presenza o videocall, resoconto).
-- **Portfolio** = *vista* sugli eventi `completato` + **Recensione** (voto, testo, tag stile, stagione) + **Foto**.
+| Data | Chi | Cosa |
+|---|---|---|
+| 25/04 – 05/06/2026 | Ari | Struttura Gradle, cartelle `src/`, `utils.md` |
+| 25/10 – 06/11 | Ari | Primi file di dominio, `schema.sql` per DB-Main |
+| 07/11 | Daniele | Questo `CONTEXT.md`, prima bozza ER generata in automatico (`.lun`) |
+| 07/11 | Ari | ER aggiornato, `md/vincoli-progettazione.md` (18 vincoli) |
+| 07–08/11 | Ari | Concettuale e logico completi; **fisico**: `sql/ddl.sql` con trigger, `sql/dml.sql`, `sql/queries.sql`; **app Swing** con DAO e test; **relazione LaTeX** completa (6 capitoli) |
+| 09/11 | Daniele | Avvio con Docker, DDL reso compatibile con MySQL 8 |
+| 18/12 | Ari | **ER finale in DB-Main** (34 entità, 45 associazioni); capitoli 2 e 3 e i due `.md` riallineati; immagini per aree; poi tabelle degli accessi, schemi di navigazione e SQL delle 13 operazioni nel capitolo 3; launcher `.command`/`.bat` |
 
-### Operazioni previste nella bozza
-**Base (11):** registrare la coppia e assegnare il planner · creare l'evento con location/data/budget ·
-aggiungere un fornitore e richiedere un preventivo · accettare il preventivo e generare il contratto · aggiungere un invitato e il suo stato ·
-aggiornare i tavoli · aggiungere/completare un'attività della checklist · aggiungere/aggiornare un regalo · inserire un'attività nella timeline ·
-registrare una comunicazione o un appuntamento · aggiungere l'evento completato al portfolio con la valutazione.
+L'aggiornamento del 18/12 ha toccato **solo** ER, `md/` concettuale/logico e capitoli 1-4 (cap. 1 e 4 solo per
+la formattazione). DDL, dati, query, app e capitoli 5-6 sono rimasti a novembre: da qui nasce il disallineamento.
 
-**Statistiche (8):**
-1. Fornitori più usati per categoria nell'ultimo anno (numero contratti, importo medio)
-2. Scostamento % tra budget approvato e somma dei contratti, per evento attivo (con quelli in sforamento)
-3. Planner con più eventi in un periodo
-4. Per tipo di cerimonia: budget medio speso, invitati medi, valutazione media
-5. Ospiti ricorrenti (> 1 evento) con numero di prenotazioni e totale delle quote
-6. Tasso di conversione preventivo → contratto per fornitore (i più bassi)
-7. Location più usate per tipo di cerimonia (numero eventi, invitati medi, budget medio)
-8. Per tipo di cerimonia: % di attività della checklist scadute e non completate, con le fasi più in ritardo
+### 4.2 Mini-glossario dei concetti usati
 
-**Admin (4):** gestire i template della checklist · riassegnare la coppia a un altro planner · bloccare/sbloccare un fornitore ·
-riepilogo finanziario annuo (fatturato, numero eventi, margine).
+| Termine | Cosa vuol dire, in pratica |
+|---|---|
+| **Entità** | Una "cosa" che il database ricorda: Coppia, Evento, Fornitore… Diventa (quasi sempre) una tabella |
+| **Associazione** | Un legame tra entità: "una coppia *organizza* un evento". Può diventare una colonna (chiave esterna) o una tabella a sé |
+| **Cardinalità (min, max)** | Quante volte un'entità partecipa a un legame. `(1,1)` = esattamente una; `(0,N)` = da zero a molte. *1:N* = uno a molti, *N:M* = molti a molti |
+| **Identificatore / chiave primaria (PK)** | Gli attributi che distinguono una riga dalle altre (es. il codice fiscale per una persona) |
+| **Chiave naturale vs surrogata** | Naturale = un dato reale (CF, partita IVA). Surrogata = un numero inventato (`id` auto-incrementale). Il progetto usa chiavi naturali quasi ovunque |
+| **Entità debole / identificatore esterno** | Un'entità che si identifica solo insieme a un'altra: un *tavolo* si identifica con il suo nome **e** l'evento a cui appartiene |
+| **Chiave esterna (FK)** | Colonna che punta alla chiave di un'altra tabella (es. `EVENTO.username_coppia` → `COPPIA`). Il DBMS impedisce di puntare a righe inesistenti |
+| **Gerarchia IS-A (t, o)** | Generalizzazione: *Dipendente*, *Coniuge* e *Invitato* sono tutti *Persona*. `t` = totale (ogni persona è almeno uno dei tre), `o` = sovrapposta (una persona può essere più cose insieme) |
+| **Reificazione** | Trasformare un'associazione in entità, per darle attributi propri o uno storico (es. `PARTECIPAZIONE` tra invitato ed evento, con lo stato RSVP) |
+| **Vincolo inespresso** | Una regola che il diagramma ER non riesce a disegnare (es. "solo chi ha confermato può avere un tavolo"). Va scritta a parte e poi realizzata con `CHECK`, trigger o codice |
+| **Ridondanza** | Un dato che si potrebbe calcolare (es. il totale raccolto della lista nozze = somma delle quote). Tenerlo salvato velocizza le letture ma costa a ogni scrittura |
+| **Tavola dei volumi / operazioni / accessi** | Stime richieste dal corso: quante righe avrà ogni tabella, quanto spesso si fa ogni operazione, quante letture (L, costo 1) e scritture (S, costo 2) costa. Servono a decidere ridondanze e ristrutturazioni |
+| **Trigger** | Codice SQL che il DBMS esegue da solo prima o dopo un INSERT/UPDATE/DELETE: qui serve per i vincoli inespressi e per aggiornare le ridondanze |
+| **DDL / DML** | DDL = comandi che creano la struttura (`CREATE TABLE`); DML = comandi che inseriscono dati (`INSERT`) |
+| **DAO** | Classe Java che contiene le query per un pezzo del database (pattern *Data Access Object*) |
+| **STAT / OP** | Codici delle operazioni nel progetto: `STAT-xx` = statistiche complesse, `OP-xx` = operazioni quotidiane (inserimenti, aggiornamenti) |
+
+### 4.3 Il dominio in parole semplici
+
+Un'agenzia di wedding planning segue la coppia dalla prima consulenza fino al dopo-matrimonio. Il database tiene:
+- **chi**: persone (con codice fiscale), divise in dipendenti dell'agenzia, coniugi e invitati; le coppie;
+- **lo staff**: ruoli (con un massimo di eventi contemporanei), assenze, e chi segue quale evento in quale ruolo;
+- **l'evento**: data, budget, tipo di cerimonia, location usate con orari, tavoli;
+- **i soldi dell'agenzia** (solo nello schema di dicembre): pacchetti venduti, incarico con la coppia, rate pagate,
+  provvigione sui contratti dei fornitori;
+- **i fornitori**: categorie, storico delle collaborazioni, preventivi → contratti;
+- **la pianificazione**: checklist generata da un modello per tipo di cerimonia (scadenza = data evento − N giorni)
+  e la scaletta oraria del giorno (timeline);
+- **gli ospiti**: inviti con stato RSVP, allergie, menù, tavolo, bomboniera;
+- **la lista nozze**: regali e quote versate dagli invitati (anche quote libere, senza regalo);
+- **il rapporto con la coppia**: comunicazioni, appuntamenti, recensione finale e foto per il portfolio.
+
+### 4.4 Schema concettuale finale (dicembre, `er/wedding-planner.lun`)
+
+34 entità in 7 aree (fonte: `relazione/capitolo2_concettuale.tex`). Tra parentesi l'identificatore.
+
+| Area | Entità |
+|---|---|
+| Persone | `PERSONA` (CF) con sottotipi `DIPENDENTE`, `CONIUGE`, `INVITATO` — gerarchia (t, o) |
+| Staff | `RUOLO` (nome), `MOTIVO_ASSENZA` (categoria), `ASSENZA` (dipendente + data inizio), `ASSEGNAZIONE` (dipendente + evento + data inizio, con il **ruolo** svolto) |
+| Coppia | `COPPIA` (i due coniugi), `COMUNICAZIONE` (coppia + data/ora), `APPUNTAMENTO` (coppia + data/ora) |
+| Evento e soldi agenzia | `TIPO_CERIMONIA`, `EVENTO` (coppia + data), `LOCATION` (nome), `TAVOLO` (evento + nome), `PACCHETTO`, `INCARICO` (1:1 con l'evento), `PAGAMENTO` (incarico + data) |
+| Fornitori | `CATEGORIA_FORNITORE`, `FORNITORE` (P.IVA), `COLLABORAZIONE` (fornitore + data inizio), `PREVENTIVO` (fornitore + numero), `CONTRATTO` (1:1 con il preventivo) |
+| Pianificazione | `TEMPLATE_CHECKLIST` → `VOCE_CHECKLIST` → `ATTIVITA_CHECKLIST` (evento + titolo); `ATTIVITA_TIMELINE` (evento + orario + titolo) |
+| Ospiti e lista nozze | `PARTECIPAZIONE` (invitato + evento), `BOMBONIERA`, `LISTA_NOZZE` (1:1 con l'evento), `REGALO`, `QUOTA_REGALO`, `RECENSIONE` (1:1), `FOTO` |
+
+**Scelte importanti (e perché):**
+- **Coniugi neutri** (`coniuge_1`, `coniuge_2`, non sposo/sposa) con regola `CF coniuge 1 < CF coniuge 2`, così la stessa coppia non può comparire due volte invertita.
+- **Il planner si assegna all'evento, non alla coppia**, e con un ruolo: più persone possono seguire lo stesso evento (planner, assistente, coordinatore). A novembre era legato alla coppia.
+- **Checklist a 3 livelli**: modello per tipo di cerimonia → voci con "giorni prima" → attività concrete dell'evento con scadenza calcolata. La **timeline invece non ha modelli**: gli orari sono specifici di ogni matrimonio.
+- **Attività della timeline**: il responsabile è *esattamente uno* tra un dipendente e un fornitore (gruppo `exact-1`).
+- **`QUOTA_REGALO`** è collegata alla partecipazione (quindi solo gli invitati possono donare, anche se assenti) e solo *facoltativamente* a un regalo (quote libere, es. viaggio di nozze).
+- **Niente flag "fornitore attivo"**: se un fornitore è bloccato lo dice lo stato della sua `COLLABORAZIONE`.
+- **Ricavi dell'agenzia**: `PACCHETTO` (catalogo servizi) + `INCARICO` (contratto coppia-agenzia) + `PAGAMENTO` (rate) + `CONTRATTO.commissione_agenzia`.
+
+**I 18 vincoli inespressi del capitolo 2** (numerazione del capitolo 2, diversa da `md/vincoli-progettazione.md` e dai commenti in `sql/ddl.sql`):
+V-1 coniugi distinti e ordinati · V-2 solo invitati possono donare · V-3 somma quote ≤ prezzo regalo · V-4 assenze senza sovrapposizioni ·
+V-5 assegnazione solo in un ruolo abilitato e se non assente · V-6 massimo eventi contemporanei per ruolo · V-7 una sola assegnazione attiva per evento e ruolo ·
+V-8 orari location coerenti e non sovrapposti · V-9 invitati ≤ capienza location · V-10 tavolo solo ai confermati · V-11 capienza tavolo ·
+V-12 contratto solo con collaborazione attiva · V-13 contratto: preventivo accettato, firma prima dell'evento, acconto + saldo = importo ·
+V-14 pagamenti ≤ compenso dell'incarico · V-15 scadenza = data evento − giorni prima · V-16 timeline `exact-1` ·
+V-17 recensione solo a evento completato · V-18 evento chiuso solo senza pagamenti o attività in sospeso.
+
+### 4.5 Progettazione logica (capitolo 3 e `md/progettazione-logica.md`, schema di dicembre)
+
+- **Volumi**: agenzia attiva da 5 anni, 40 matrimoni l'anno → 200 eventi, ~25.000 invitati, ~25.500 partecipazioni, 10.000 quote, 6.000 attività di checklist.
+- **Operazioni**: 13 operazioni quotidiane (OP-01..OP-13: registrare coppia, creare evento, generare checklist, fornitore, preventivo, contratto, invitato, RSVP+tavolo, regalo, quota, chiusura attività, timeline, recensione+foto) e 8 statistiche (STAT-01..08), con frequenza annua.
+- **Tabelle degli accessi** (con schema di navigazione) per OP-08, OP-10, STAT-02, STAT-08.
+- **Ridondanze** (4 analizzate con i costi):
+  - `LISTA_NOZZE.totale_raccolto` → **tenuta** (−94,7% di accessi);
+  - `EVENTO.n_invitati_confermati` → **tenuta** (−97,3%);
+  - `INCARICO.totale_versato` → scartata (poche rate, non conviene);
+  - `TAVOLO.posti_occupati` → scartata (risparmio piccolo, rischio di conflitti in scrittura).
+  *Attenzione:* la vecchia analisi (novembre) teneva invece `REGALO.completato` e scartava `costo_totale_impegnato`: il DDL segue quella vecchia (vedi §5).
+- **Ristrutturazione**:
+  - `CONIUGE` → collassato in `PERSONA` (non ha attributi propri);
+  - `DIPENDENTE` e `INVITATO` → tabelle separate che puntano a `PERSONA`;
+  - `COPPIA` → chiave primaria **`username`** (invece dei due CF, che sarebbero finiti in 3-4 colonne di chiave esterna in tutte le tabelle figlie); i due CF restano come chiave alternativa (`UNIQUE`);
+  - entità deboli → ereditano la chiave del "padre" (es. `TAVOLO` = coppia + data evento + nome);
+  - le associazioni N:M diventano tabelle: `RICOPRE` (dipendente-ruolo), `INCLUDE` (pacchetto-categoria), `SI_SVOLGE` (evento-location con orari).
+- **Schema relazionale finale: 36 tabelle.**
+- **SQL**: le 8 STAT e le 13 OP scritte per lo schema di dicembre (non eseguibili sul DDL attuale, che è di novembre).
+
+### 4.6 Cosa cambia tra schema di novembre (DDL, app) e di dicembre (ER, cap. 2-3)
+
+| Concetto | Novembre (`sql/ddl.sql`, app) | Dicembre (ER, cap. 2-3) |
+|---|---|---|
+| Assenze dello staff | `DISPONIBILITA` (id numerico) | `ASSENZA` (dipendente + data inizio) |
+| Ruoli del dipendente | `RUOLO_DIPENDENTE` | `RICOPRE` |
+| Chi segue il matrimonio | `ASSEGNAZIONE_DIPENDENTE` sulla **coppia**, flag `attiva` | `ASSEGNAZIONE` sull'**evento**, con il ruolo |
+| Location dell'evento | `SVOLGIMENTO_EVENTO` (fascia oraria come testo) | `SI_SVOLGE` (`ora_inizio`, `ora_fine`) |
+| Timeline | `TIMELINE` + `ATTIVITA_TIMELINE`, responsabile solo dipendente | solo `ATTIVITA_TIMELINE`, dipendente **o** fornitore |
+| Checklist | `TEMPLATE_CHECKLIST` (id) + `VOCE_TEMPLATE` + `CHECKLIST` + `ATTIVITA_CHECKLIST` | `TEMPLATE_CHECKLIST` (nome) → `VOCE_CHECKLIST` → `ATTIVITA_CHECKLIST` |
+| Tipo di cerimonia | testo dentro `EVENTO` | tabella `TIPO_CERIMONIA` |
+| Ricavi agenzia | non ci sono | `PACCHETTO`, `INCLUDE`, `INCARICO`, `PAGAMENTO`, `commissione_agenzia` |
+| Fornitore bloccato | `FORNITORE.attivo` | solo `COLLABORAZIONE.stato` |
+| `EVENTO` | `budget_effettivo`, `tema_stile` | `budget_approvato`, `tipologia`, `n_invitati_confermati` (ridondanza) |
+| `INVITATO` | parentela, nucleo familiare, bomboniera | `fascia_eta`; relazione e bomboniera stanno in `PARTECIPAZIONE` |
+| `REGALO` / `QUOTA_REGALO` | chiave `descrizione`, `tipo_frazionamento`, `completato`; quota con `data_ora`, `importo`, metodo | chiave `nome`, `tipologia`, `stato`; quota con `data_prenotazione`, `quota` |
+| `LISTA_NOZZE` | IBAN, banca, intestatario | `totale_desiderato`, note |
+| `RECENSIONE` | 4 voti diversi | un voto, tag di stile, stagione |
+| `COMUNICAZIONE`, `FOTO` | id numerico | chiavi naturali (coppia + data/ora; evento + percorso file) |
+
+### 4.7 Database fisico (`sql/`, schema di novembre)
+
+- **MySQL 8 con InnoDB.** `ddl.sql` cancella e ricrea il database `wedding_planner`: 33 tabelle con `CHECK` sui valori
+  ammessi (stati, importi ≥ 0, voti 1-5), chiavi esterne con regole di cancellazione e 12 indici secondari.
+- **12 trigger** con messaggi d'errore `[V-xx]` (numerazione di `md/vincoli-progettazione.md`):
+  assenze non sovrapposte (2), un solo planner attivo per coppia e limite di eventi del planner (2),
+  contratto solo con fornitore attivo e date coerenti (1), tavolo solo ai confermati e capienza (2),
+  quota ≤ prezzo del regalo e regalo "intero" pagato in un'unica quota (1), aggiornamento di `totale_raccolto` e `REGALO.completato` (3),
+  recensione solo a evento completato (1).
+  Il vincolo "solo gli invitati possono donare" non ha trigger: lo garantisce già la chiave esterna di `QUOTA_REGALO` verso `PARTECIPAZIONE`.
+- **Dati di esempio** (`dml.sql`): 4 coppie, ognuna con un evento (2 completati, 1 confermato, 1 in pianificazione),
+  4 location, 5 fornitori, 8 preventivi (**tutti accettati**), ospiti ricorrenti per la STAT-08.
+- **Query** (`queries.sql`), tutte eseguite con successo il 18/12:
+  STAT-01 fornitori più usati per categoria · STAT-02 budget vs spesa per evento · STAT-03 % preventivi diventati contratti ·
+  STAT-04 eventi e voti per planner · STAT-05 confronto per tipo di cerimonia · STAT-06 uso delle location ·
+  STAT-07 % attività di checklist in ritardo per fase · STAT-08 ospiti presenti a più matrimoni e quanto hanno donato.
+
+### 4.8 Progettazione fisica (`md/progettazione-fisica.md`, cap. 4)
+
+Scelta di InnoDB (transazioni, chiavi esterne, lock per riga), tipi di dato (`DECIMAL(10,2)` per i soldi, `CHAR(1)` S/N per i flag),
+tabella degli indici, elenco dei trigger, stima dello spazio su disco, livello di isolamento e transazioni nell'app.
+
+### 4.9 Applicazione Java (`app/`)
+
+- **Java 21 + Swing** (non JavaFX, come diceva la vecchia decisione), JDBC puro con `mysql-connector-j 8.3.0`. Avvio: `./gradlew run`.
+- `App.java` si collega a `wedding_planner` su `localhost:3306` provando in ordine `root`/"", `ariannapalmucci`/`12345678`, `root`/`root` (`DAOUtils`).
+- `ui/MainWindow.java` (~890 righe), **6 schede**:
+  1. Statistiche STAT-01..08 (scegli dal menu, esegui, vedi SQL e tempo di esecuzione);
+  2. Panoramica eventi;
+  3. Tavoli e RSVP, con **assegnazione del tavolo** (scrittura);
+  4. Fornitori e contratti, filtro per categoria;
+  5. Lista nozze, con **inserimento di una nuova quota** (scrittura);
+  6. Console SQL per `SELECT` libere, con 5 pulsanti di query pronte.
+- DAO: `StatisticheDAO` (stesse query di `queries.sql`), `EventoDAO`, `TavoliDAO`, `FornitoreDAO`, `ListaNozzeDAO`. Usano `PreparedStatement`.
+- **Le uniche scritture sono assegnare un tavolo e inserire una quota.** Le altre OP (registrare coppia, creare evento, preventivo → contratto, generare la checklist…) non hanno un'interfaccia.
+- Test: `WeddingPlannerTest` **13/13 passano** (connessione, le 8 STAT, i DAO). `AppTest` **fallisce**: è il test del laboratorio di partenza
+  (prodotti/tag), usa `root` senza password e un altro database.
+- Restano classi del laboratorio di partenza non usate: `data/Product`, `ProductPreview`, `Material`, `Tag`, `Printer`, `Queries`, `model/*`, `View`, `Controller`.
+
+### 4.10 Relazione LaTeX (`relazione/`)
+
+| Capitolo | Contenuto | Stato |
+|---|---|---|
+| 1 Requisiti | Intervista con righe numerate, tabella ambiguità, glossario, elenco STAT | Nomi delle tabelle di novembre nella tabella ambiguità; elenco STAT-04..07 diverso da quello delle query |
+| 2 Concettuale | 7 aree, raffinamenti, figure ER, dizionario 34 entità e 45 associazioni, 18 vincoli in logica formale | Dicembre. Usa `img/er-completo.png`, che **non esiste più** → la relazione non compila |
+| 3 Logico | Volumi, 13 OP + 8 STAT, accessi con navigazione, 4 ridondanze, ristrutturazione, 36 tabelle, SQL di STAT e OP | Dicembre. La tabella delle operazioni dice STAT-04 = tavoli, ma l'SQL dello stesso capitolo dice STAT-04 = planner |
+| 4 Fisico | InnoDB, tipi, indici, 2 trigger d'esempio | Novembre; il codice dei trigger mostrato **non coincide** con `ddl.sql` |
+| 5 Applicazione | Architettura, package, le 6 schede, test | **Nessuno screenshot** (obbligatori per il corso). Dice 17 test superati: sono 14, di cui 1 fallisce |
+| 6 Conclusioni | Riepilogo, prestazioni, sviluppi futuri | Dice 33 entità e 42 associazioni (sono 34 e 45); tempi "4-18 ms" non verificati |
+
+Frontespizio: come candidata c'è **solo Arianna Palmucci**, con la sua matricola.
 
 ---
 
-## 5. Problemi e Decisioni Ancora Aperti (Da Risolvere)
+## 5. Problemi aperti (verificati il 18/12/2026)
 
-Tutti i problemi concettuali, di modellazione relazionale e di vincoli di dominio sono stati **definitivamente allineati e risolti** (vedi archivio completo in §6).
+In ordine di importanza. Il primo è una decisione da prendere insieme agli altri del gruppo.
 
-L'unico punto operativo aperto riguarda la **Fase 5 (Sviluppo Software)**:
-- [ ] **Configurazione e Sviluppo GUI in JavaFX / FXML:** Configurare in `app/build.gradle.kts` il plugin `org.openjfx.javafxplugin` (moduli `javafx.controls`, `javafx.fxml`) per Java 21 su macOS Apple Silicon e implementare le viste FXML (Dashboard Statistiche, Table Planner, Gestione Evento e Planner).
-
----
-
-## 6. Problemi, Errori e Incoerenze Risolti (Archivio Soluzioni)
-
-Questa sezione archivia tutti i problemi, bug e conflitti di modellazione precedentemente rilevati che sono stati **formalmente risolti e implementati** nei documenti e negli script di progetto.
-
-### 6.1 Unificazione dello Schema Concettuale e Risoluzione Conflitti (ex §5.1)
-* **Stato:** **RISOLTO**.
-* **Soluzione Adottata:** Eliminata la dicotomia tra Mermaid vecchio e bozza docx. È stata adottata in modo univoco l'architettura a **33 entità con chiavi naturali e identificatori primari coerenti**, formalizzata in:
-  - [`md/progettazione-concettuale.md`](md/progettazione-concettuale.md): glossario a 33 termini, tabella ambiguità, dizionario entità e associazioni con cardinalità $(min, max)$.
-  - [`md/wedding-planner.md`](md/wedding-planner.md): diagramma Mermaid completo a 33 entità senza box isolati.
-  - [`schema.sql`](schema.sql): script DDL ANSI SQL-92 per il reverse engineering pulito in DB-main.
-
-### 6.2 Risoluzione dei 18 Errori Puntuali dello Snippet (ex §5.2)
-1. **`DIPENDENTE`:** PK normalizzata su `codice_fiscale` (specializzazione IS-A di `PERSONA`). L'attributo `email_aziendale` è `VARCHAR(100) UNIQUE NOT NULL`. L'email personale risiede in `PERSONA`.
-2. **`RUOLO` e `FORNITORE`:** Eliminate le duplicazioni; PK `RUOLO.nome_ruolo` e `FORNITORE.partita_iva`.
-3. **`FORNITORE.categoria`:** Rimossa la stringa ridondante in `FORNITORE`; la categoria merceologica è garantita unicamente dalla chiave esterna `nome_categoria REFERENCES CATEGORIA_FORNITORE(nome_categoria)` [V-17].
-4. **Chiave Primaria `EVENTO`:** Formalizzata come `(username_coppia, data)`. Chiarita la semantica: `tipo_cerimonia` (civile, religiosa, simbolica) e `tema_stile` (palette e scenografia).
-5. **`COPPIA.username`:** Mantenuto come chiave primaria naturale sintetica del soggetto contrattuale committente, referenziando due coniugi distinti con vincolo `CHECK (cf_coniuge1 <> cf_coniuge2)` [V-01].
-6. **Stato Invitato vs Partecipazione:** Lo stato dell'invito (`CONFERMATO`, `RIFIUTATO`, `IN_ATTESA`) è collocato **esclusivamente** in `PARTECIPAZIONE(codice_fiscale, username_coppia, data_evento)`. In `INVITATO` risiedono solo i dati anagrafici globali (`rapporto_parentela`, `nucleo_familiare`, `tipologia_bomboniera`).
-7. **`INVITATO` con PK `codice_fiscale`:** Censito come sottotipo di `PERSONA` con assunzione di dominio esplicitata.
-8. **Foreign Keys in `PARTECIPAZIONE`:** Inclusa la FK `tavolo_nome_numero REFERENCES TAVOLO`. `BOMBONIERA` è collegata a `INVITATO` tramite FK facoltativa `tipologia_bomboniera REFERENCES BOMBONIERA(tipologia)` [V-18].
-9. **Ristrutturazione `PRENOTAZIONE` → `QUOTA_REGALO`:** Sostituita con `QUOTA_REGALO(codice_fiscale, username_coppia, data_evento, data_ora)`. La quota è indipendente dalla lista nozze per donazioni monetarie libere (`descrizione_regalo NULLABLE`), ma vincola il donante a essere un invitato dell'evento tramite FK composita su `PARTECIPAZIONE` [V-02].
-10. **`ATTIVITA_TIMELINE`:** PK definita come `(username_coppia, data_evento, orario_previsto)` legata a `TIMELINE` ed `EVENTO`.
-11. **`ATTIVITA_CHECKLIST`:** Inseriti `scadenza DATE` (calcolata da `EVENTO.data - VOCE_TEMPLATE.giorni_prima_evento`) e `data_completamento DATE NULL` per il calcolo dei ritardi operativi (STAT-07) [V-12].
-12. **`VOCE_TEMPLATE`:** Inserito l'attributo `fase_temporale VARCHAR(50) NOT NULL` (ripreso in `ATTIVITA_CHECKLIST`).
-13. **`CHECKLIST`:** Definita come entità debole 1:1 con `EVENTO` con PK `(username_coppia, data_evento)` e FK verso `TEMPLATE_CHECKLIST(id_template)`.
-14. **`RECENSIONE`:** PK corretta in `(username_coppia, data_evento)` (1:1 da `EVENTO`), con trigger [V-16] che impedisce la recensione se `EVENTO.stato <> 'completato'`.
-15. **`APPUNTAMENTO`:** Inserita la FK `dipendente_cf REFERENCES DIPENDENTE` e la FK facoltativa `categoria_assenza REFERENCES MOTIVO_ASSENZA` (obbligatoria con `CHECK` condizionale se `stato = 'annullato'`) [V-09].
-16. **`COMUNICAZIONE`:** PK definita da `id_comunicazione AUTO_INCREMENT` con `username_coppia`, `mittente IN ('coppia', 'planner')`, timestamp, canale e testo.
-17. **`DISPONIBILITA`:** Collegata a `MOTIVO_ASSENZA(categoria)` con trigger [V-05] di verifica della non-sovrapposizione temporale delle assenze del personale.
-18. **`SVOLGIMENTO_EVENTO`:** Creata la relazione ponte tra `EVENTO` e `LOCATION` con PK `(username_coppia, data_evento, nome_location, fascia_oraria)` e attributo `tipo_utilizzo`.
-
-### 6.3 Risoluzione dei Problemi di Modellazione Profondi (ex §5.3)
-* **Preventivo 1:N per Evento (non N:M):** Ciascun preventivo è emesso per uno ed un solo evento (`PREVENTIVO.username_coppia, PREVENTIVO.data_evento`), mentre un evento può sollecitare più preventivi concorrenti. Questo rende deterministico e privo di ambiguità il calcolo del budget e dei contratti (STAT-02).
-* **Generalizzazione `PERSONA`:** Modellata gerarchia IS-A con radice `PERSONA` (`codice_fiscale`) e sottotipi `DIPENDENTE` e `INVITATO`. Nel logico è stata formalizzata l'eliminazione delle gerarchie per partizione/sostituzione.
-* **Ruoli Multipli del Personale:** Implementata reificazione $N:M$ tramite tabella `RUOLO_DIPENDENTE(dipendente_cf, nome_ruolo)`.
-* **Fattibilità Query 5 e 8:** Entrambe le interrogazioni sono state formulate in SQL, testate ed eseguite in [`sql/queries.sql`](sql/queries.sql):
-  - STAT-07: percentuali di ritardo checklist per fase e modello.
-  - STAT-08: ospiti ricorrenti a più matrimoni con somma totale delle quote donate.
-* **Stato e Blocco Fornitore:** Armonizzato tramite `FORNITORE.attivo CHAR(1) ('S', 'N')` e storico `COLLABORAZIONE.stato IN ('attiva', 'sospesa', 'cessata')`, con trigger [V-15] che vieta la stipula di contratti con fornitori non attivi.
-
-### 6.4 Analisi Quantitativa delle Ridondanze Risolta (ex §5.4)
-* **Stato:** **RISOLTO**.
-* Formalizzata nel Capitolo 3 ([`md/progettazione-logica.md`](md/progettazione-logica.md), Sezione 5).
-* Calcolo dei costi di lettura ($L=1$) e scrittura ($S=2$) sull'attributo `LISTA_NOZZE.totale_raccolto`: dimostrato un **risparmio annuo di oltre 259.200 accessi (riduzione del 94.7%)**.
-* Implementati in [`sql/ddl.sql`](sql/ddl.sql) i trigger atomici (`trg_quota_regalo_after_insert/update/delete`) per il mantenimento automatico e sincronizzato della ridondanza e del flag `REGALO.completato = 'S'`.
-
-### 6.5 Formalizzazione e Implementazione dei Vincoli Inespressi (ex §5.5)
-* **Stato:** **RISOLTO**.
-* Tutti i 18 vincoli aziendali sono censiti e formalizzati a tre livelli (Concettuale, Logico con `ASSERTION`, Fisico con Trigger MySQL) nel documento dedicato [`md/vincoli-progettazione.md`](md/vincoli-progettazione.md).
-* Implementati a livello fisico con messaggi diagnostici `SIGNAL SQLSTATE '45000'` in [`sql/ddl.sql`](sql/ddl.sql).
-
-### 6.6 Setup Esecutivo e Risoluzione Errori Ambiente Software (App Java)
-* **Stato:** **RISOLTO**.
-* Configurato JDK 21 (OpenJDK 21.0.10) in `gradle.properties`, `gradlew` e `.vscode/settings.json`.
-* Risolto errore named pipe Windows su macOS in `DAOUtils.java`, ripristinando la connessione JDBC TCP su porta 3306.
-* Risolti i bug di compilazione e mapping nei DAO (`Queries.java`, `Tag.java`, `Material.java`, `Product.java`, `AppTest.java`).
-* Eseguita con successo la suite di test (`./gradlew test` al 100% di successi) e avviata regolarmente l'applicazione (`./gradlew run`).
-* Risolto errore sintattico KaTeX per underscore non escapati in `md/progettazione-concettuale.md`.
-
----
-### 6.7 Decisioni di Modellazione e Dominio Consolidate (08/11/2026)
-* **Ricavi e Fatturato Agenzia:** Adottata la **Semplificazione Accademica**: il fatturato/volume d'affari è misurato dal valore economico complessivo gestito per i matrimoni (somma dei contratti stipulati con i fornitori partner + canoni di affitto location), evitando di appesantire lo schema con la contabilità interna del personale.
-* **Responsabile Operativo Timeline e Checklist:** Confermato **esclusivamente un `DIPENDENTE` dell'agenzia** (`dipendente_cf`), che è l'unico operatore accreditato a sistema per la supervisione dei compiti e il coordinamento sul campo.
-* **Template Timeline:** **Confermata la gestione diretta per evento** (`TIMELINE` e `ATTIVITA_TIMELINE`). Il pattern a template su 3 livelli è mantenuto per la `CHECKLIST` (dove le scadenze $T - \text{giorni}$ sono standardizzabili per rito), mentre la regia della giornata ha orari assoluti e specifici (luce naturale, orari di culto, disponibilità sede).
-* **Tecnologia Interfaccia Grafica:** Scelta **JavaFX / FXML** per l'interfaccia utente finale (con schermate FXML modulari, CSS styling moderno e controller dedicati).
-* **Ancoraggio Assegnazione Wedding Planner:** Confermato l'ancoraggio a **`COPPIA`** (`ASSEGNAZIONE_DIPENDENTE`), garantendo il tracciamento storico della coppia fin dalle prime consulenze e la verifica di carico contemporaneo [V-08] sui matrimoni attivi.
+1. **Due schemi diversi nello stesso progetto.** Il professore controlla che ER → logico → SQL → app siano coerenti.
+   Due strade:
+   - **(consigliata)** portare `sql/ddl.sql`, `sql/dml.sql`, `sql/queries.sql`, l'app e i capitoli 4-5 allo schema di dicembre:
+     è quello "ufficiale" in DB-Main ed è più completo (ricavi, ruoli per evento). È il lavoro più grosso: vanno riscritti DDL, dati, query e DAO;
+   - riportare ER e capitoli 2-3 allo schema di novembre: meno lavoro sul codice, ma si butta il lavoro di dicembre di Ari.
+   La tabella del §4.6 è la lista delle differenze da sistemare.
+2. **La relazione non compila**: `capitolo2_concettuale.tex` riga 32 usa `img/er-completo.png`, cancellata nel commit `1110b82`
+   (anche `md/progettazione-concettuale.md` riga 206 la usa). Si recupera con
+   `git show 1079fa0:relazione/img/er-completo.png > relazione/img/er-completo.png`, oppure si toglie la figura.
+3. **Mancano gli screenshot dell'app** nel capitolo 5 (obbligatori per le linee guida).
+4. **Frontespizio**: c'è solo Arianna. Se il gruppo è di più persone, vanno aggiunti nomi e matricole.
+5. **Bug nella STAT-02** (scostamento del budget), presente in `queries.sql`, `StatisticheDAO` e capitolo 3:
+   unire nella stessa query le location e i contratti moltiplica le righe. Con i dati di esempio `luca_chiara` ha 2 location
+   e contratti per 19.000 €, ma la query ne conta **38.000 €** e segnala l'evento al 114% del budget (falso).
+   Inoltre `SUM(DISTINCT prezzo)` sbaglia se due location costano uguale. Soluzione: calcolare il totale location e il totale contratti in due sottoquery separate.
+6. **STAT-04..07 con due significati**: il capitolo 1 e la tabella delle operazioni del capitolo 3 dicono "tavoli, checklist, lista nozze, allergie";
+   l'SQL (capitolo 3, `queries.sql`, app, `md/progettazione-logica.md`) fa "planner, tipo di cerimonia, location, ritardi checklist". Scegliere un elenco.
+7. **STAT-07** in `queries.sql` usa la data fissa `'2025-06-25'` invece di `CURRENT_DATE` (nel capitolo 3 invece è giusta).
+8. **Dati di esempio poco dimostrativi**: gli 8 preventivi sono tutti accettati, quindi la STAT-03 dà 100% per tutti. Servono preventivi rifiutati,
+   e in generale più dati (4 eventi sono pochi per statistiche credibili).
+9. **Ridondanze incoerenti**: il capitolo 3 tiene `n_invitati_confermati`, ma nel DDL la colonna non esiste e non c'è trigger che la aggiorni;
+   il DDL tiene `REGALO.completato`, che il capitolo 3 non cita.
+10. **Capitolo 4**: i trigger mostrati non sono quelli di `ddl.sql` (nomi e colonne diversi) e un indice usa `FORNITORE.attivo`, tolto nello schema di dicembre.
+11. **Numerazione dei vincoli** diversa tra capitolo 2 e `md/vincoli-progettazione.md` + messaggi dei trigger (es. V-10 = "tavolo solo ai confermati" nel capitolo 2, "capienza tavolo" nel DDL).
+12. **`md/progettazione-concettuale.md` incoerente al suo interno**: il dizionario entità (§2.3), §2.5 e la tabella associazioni (§2.6) descrivono ancora lo schema di novembre
+    (`TIMELINE`, `CHECKLIST`, `PRENOTAZIONE`, `DISPONIBILITA`, `FORNITORE.Attivo`); alle righe 592-595 ci sono formule rotte (`$\rightarrow$` diventato `$` + a capo + `ightarrow`).
+13. **Errore nello schema logico**: `ATTIVITA_CHECKLIST.voce_template_titolo` punta a `VOCE_CHECKLIST`, la cui chiave è (`nome_template`, `titolo`): manca `nome_template`.
+    Lo stesso errore è nell'SQL di OP-03.
+14. **Capitolo 1**: la tabella ambiguità usa nomi di novembre (`ASSEGNAZIONE_DIPENDENTE` con flag `attiva`, `SVOLGIMENTO_EVENTO`, `VOCE_TEMPLATE`).
+15. **Capitoli 5-6**: numeri non veri (17 test → 14 con 1 fallito; 33/42 → 34/45).
+16. **App con poche operazioni**: solo 2 scritture. Le linee guida chiedono un'interfaccia adeguata per le operazioni previste: almeno le OP principali
+    (registrare coppia ed evento, preventivo → contratto, generare la checklist) andrebbero implementate.
+17. **Console SQL dell'app**: 2 dei 5 pulsanti di query pronte danno errore (`titolo_attivita` e `voto`/`data`/`tag_stile` non esistono nel DDL).
+18. **Pulizia**: classi e `AppTest` del laboratorio di partenza; file vuoto tracciato `app/\\.\pipe\MySQL`; password personale di Ari in `DAOUtils`.
+19. Il vecchio titolo di questo file diceva "corso 72609": è la parte finale della matricola di Ari nel frontespizio, non il codice del corso. Da verificare.
 
 ---
 
-## 7. Quadro Decisioni Architetturali (Aggiornato)
+## 6. Storico delle decisioni
 
-| # | Tema | Decisione Consolidata | Riferimento Implementativo |
+Decisioni prese a novembre (vecchio §6-§7 di questo file), con lo stato aggiornato.
+
+| # | Tema | Decisione | Stato al 18/12 |
 |---|---|---|---|
-| 1 | Gruppo | **3 persone** → scope ampio a 33 entità, analisi rigorosa dei volumi e dei costi | `md/progettazione-concettuale.md` |
-| 2 | DBMS | **MySQL 8.0 Community Server (Storage Engine InnoDB)** | `md/progettazione-fisica.md`, `sql/ddl.sql` |
-| 3 | Consegna | **Metà dicembre 2026**, appello orale/scritto a gennaio 2027 | Calendario didattico UniBo |
-| 4 | Architettura App | Java 21 + **JavaFX / FXML** + JDBC puro + Pattern DAO/MVC | Cartella `app/`, FXML Views, `./gradlew run` |
-| 5 | Schema ER | **DB-Main** (file `schema.sql` ANSI SQL-92 per estrazione) + Mermaid per documentazione | `schema.sql`, `md/wedding-planner.md` |
-| 6 | Gestione Chiavi | **Chiavi naturali/composte** su concettuale e logico; id surrogati solo dove strettamente necessario | `md/progettazione-logica.md` |
-| 7 | Preventivo–Evento | **1:N**: ogni preventivo riguarda un solo evento; un evento può avere più preventivi concorrenti | [V-14] in `md/vincoli-progettazione.md` |
-| 8 | Assegnazione dipendente | Legata a **Coppia** con storico `[data_inizio, data_fine]`, `motivo_cambio` e flag `attiva` | [V-06, V-07, V-08] in `sql/ddl.sql` |
-| 9 | Ruoli dipendente | **Reificazione N:M** tramite tabella `RUOLO_DIPENDENTE` | `sql/ddl.sql` |
-| 10 | Dominio Agenzia | L'ER modella una sola agenzia; nessuna entità superflua AGENZIA | `md/progettazione-concettuale.md` |
-| 11 | Lista nozze e quote | `QUOTA_REGALO` indipendente dalla lista (ammessi doni liberi), vincolata agli invitati | [V-02, V-03] in `md/vincoli-progettazione.md` |
-| 12 | Gerarchia Persone | Radice `PERSONA` (PK `codice_fiscale`), sottotipi `DIPENDENTE` e `INVITATO`, coppia su 2 persone | `md/progettazione-logica.md` |
-| 13 | Template Checklist | Pattern su 3 livelli: `TEMPLATE_CHECKLIST` → `VOCE_TEMPLATE` → `ATTIVITA_CHECKLIST` | [V-12] in `sql/ddl.sql` |
+| 1 | Gruppo | 3 persone → scope ampio | Da confermare: il frontespizio ha solo Arianna |
+| 2 | DBMS | MySQL 8.0, InnoDB | Valida |
+| 3 | Consegna | Metà dicembre 2026, esame a gennaio 2027 | Da ricontrollare |
+| 4 | App | Java 21 + JavaFX/FXML | **Superata**: l'app è in **Swing** |
+| 5 | Schema ER | DB-Main | Valida: `er/wedding-planner.lun` (dicembre) |
+| 6 | Chiavi | Naturali/composte; surrogate solo se necessario | Valida (`COPPIA` usa `username`) |
+| 7 | Preventivo–Evento | 1:N, ogni preventivo è per un solo evento | Valida |
+| 8 | Assegnazione planner | Legata alla **coppia**, con storico e flag `attiva` | **Cambiata a dicembre**: legata all'**evento**, con ruolo |
+| 9 | Ruoli dipendente | N:M | Valida (`RICOPRE`) |
+| 10 | Una sola agenzia | Nessuna entità AGENZIA | Valida |
+| 11 | Lista nozze | `QUOTA_REGALO` indipendente dal regalo, solo invitati | Valida |
+| 12 | Persone | `PERSONA` con sottotipi | Valida, con `CONIUGE` in più (dicembre) |
+| 13 | Checklist | Template a 3 livelli | Valida, nomi cambiati (`VOCE_CHECKLIST`) |
+| 14 | Timeline | Gestita per evento, senza template; responsabile solo dipendente | Template: valida. Responsabile: **cambiato** (dipendente **o** fornitore) |
+| 15 | Fatturato agenzia | Semplificazione: valore dei contratti + affitti | **Cambiata a dicembre**: ci sono `PACCHETTO`, `INCARICO`, `PAGAMENTO` |
+| 16 | Ridondanze | `totale_raccolto` + `REGALO.completato` | **Cambiate a dicembre**: `totale_raccolto` + `n_invitati_confermati` |
+
+La vecchia sezione "Problemi risolti" diceva che tutto era risolto: valeva per lo schema di novembre ed è superata dal §5.
 
 ---
 
-## 8. Note di modellazione
+## 7. Note di modellazione (novembre)
+
+> Ragionamenti fatti prima dello schema finale. Esito a dicembre: `CONIUGE` collassato in `PERSONA` (come previsto),
+> ma `INVITATO` è rimasto una tabella separata (motivato nel capitolo 3); la chiave di `COPPIA` è `username`, non i due CF.
+
 
 ### PERSONA e COPPIA
 - `PERSONA(CF, nome, cognome, email, telefono, …)` con sottotipi **DIPENDENTE**, **CONIUGE**, **INVITATO**.
@@ -262,12 +405,12 @@ Questa sezione archivia tutti i problemi, bug e conflitti di modellazione preced
 
 ---
 
-## 9. Prima bozza ER in DB-Main (06/11/2026) — SUPERATA
+## 8. Prima bozza ER in DB-Main (06/11/2026) — SUPERATA
 
 > **Storico.** Questa sezione descrive la prima bozza generata automaticamente (35 entità, 47 associazioni).
 > Lo schema finale è quello in `er/wedding-planner.lun` rifinito da Ari (34 entità, 45 associazioni: niente
-> template di timeline, `prenotazione` diventata `QUOTA_REGALO`), documentato in `md/progettazione-concettuale.md`
-> e `relazione/capitolo2_concettuale.tex`. Il generatore usato per la bozza è stato rimosso perché
+> template di timeline, `prenotazione` diventata `QUOTA_REGALO`), documentato in `relazione/capitolo2_concettuale.tex`
+> (e solo in parte in `md/progettazione-concettuale.md`, vedi §5). Il generatore usato per la bozza è stato rimosso perché
 > rilanciarlo avrebbe sovrascritto lo schema finale.
 
 ### Aree (impaginazione)
@@ -311,12 +454,15 @@ Questa sezione archivia tutti i problemi, bug e conflitti di modellazione preced
 
 ---
 
-## [TMP] Avvio dell'app e del database (da spostare nel posto giusto)
+## 9. Avvio dell'app e del database
 
 Il DBMS di riferimento del corso è **MySQL 8** (dispense: transazioni, livello fisico, driver JDBC
 `com.mysql.cj.jdbc.Driver`). Le dispense non parlano di Docker: **Docker è facoltativo**, è solo un modo
 comodo per avere MySQL senza installarlo. Codice Java e file SQL non dipendono da come MySQL è installato.
 Basta che risponda su `localhost:3306` con un utente noto a `DAOUtils` e che lo schema sia caricato.
+
+Su macOS/Windows si può anche fare doppio click su `Avvia-WeddingPlanner.command` / `.bat`: lanciano solo
+`./gradlew run`, quindi MySQL deve essere già acceso con lo schema caricato.
 
 ### Opzione A: MySQL installato sul PC (senza Docker)
 1. Installare MySQL 8 (Windows/macOS: installer ufficiale da dev.mysql.com; Arch/CachyOS: `mariadb`, compatibile).
