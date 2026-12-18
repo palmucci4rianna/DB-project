@@ -162,9 +162,9 @@ Come prescritto dalla metodologia accademica di Basi di Dati, i requisiti espres
 ## 2.1 Principi Metodologici di Modellazione
 1. **Gerarchia di Generalizzazione `PERSONA`:** Tutti i soggetti umani (`DIPENDENTE`, `INVITATO`, e i componenti della `COPPIA`) condividono l'anagrafica di base (`CodiceFiscale`, `Nome`, `Cognome`, `Email`, `Telefono`). `DIPENDENTE` e `INVITATO` sono specializzazioni gerarchiche esclusive o sovrapponibili.
 2. **Collegamento tra `COPPIA` e `PERSONA`:** La `COPPIA` è l'entità committente formata da esattamente due persone. È collegata a `PERSONA` tramite l'associazione `CONIUGI` con cardinalità `(2, 2)` da `COPPIA` a `PERSONA` e `(0, 1)` da `PERSONA` a `COPPIA`. Nella traduzione logica, `COPPIA` conterrà due chiavi esterne non nulle: `CF_Coniuge1` e `CF_Coniuge2` con vincolo `CHECK (CF_Coniuge1 <> CF_Coniuge2)`.
-3. **Ruoli Multipli del Personale:** L'associazione tra `DIPENDENTE` e `RUOLO` è molti-a-molti ($N:M$) reificata in `RUOLO_DIPENDENTE` con attributi di abilitazione e data di assegnazione.
+3. **Ruoli Multipli e Assegnazioni del Personale:** L'associazione tra `DIPENDENTE` e `RUOLO` è molti-a-molti ($N:M$, `ricopre`), mentre l'assegnazione storica dello staff all'evento avviene tramite l'entità `ASSEGNAZIONE` collegata a `DIPENDENTE`, `EVENTO` e `RUOLO`.
 4. **Assoluto Divieto di ID Surrogati (`int id PK`):** Nessun identificatore artificiale. Si utilizzano chiavi naturali o identificatori esterni (misti o puri) tramite associazioni identificanti con cardinalità `(1, 1)`.
-5. **Reificazione di Associazioni:** `PARTECIPAZIONE`, `PRENOTAZIONE`, `ASSEGNAZIONE_DIPENDENTE`, `RUOLO_DIPENDENTE`.
+5. **Reificazione di Associazioni:** `PARTECIPAZIONE`, `QUOTA_REGALO`, `ASSEGNAZIONE`, `INCARICO`.
 
 ---
 
@@ -200,6 +200,18 @@ Come prescritto dalla metodologia accademica di Basi di Dati, i requisiti espres
                                     |             |
                               [TPL_CHECK.]     [LISTA_NOZZE]
 ```
+
+### Schema Concettuale Finale (DB-MAIN — 34 Entità, 45 Associazioni)
+
+![Schema Concettuale E/R Completo (DB-MAIN)](../er/er-completo.png)
+
+> **Raffinamenti dallo schema scheletro allo schema finale (`er/wedding-planner.lun`):**
+> - Gerarchia totale e sovrapposta $(t, o)$ su `PERSONA` con sottotipi `DIPENDENTE`, `CONIUGE` (neutro) e `INVITATO`.
+> - Sostituzione di `DISPONIBILITA` con l'entità più snella `ASSENZA` collegata a `MOTIVO_ASSENZA`.
+> - Introduzione di `PACCHETTO`, `INCARICO` e `PAGAMENTO` per modellare i ricavi diretti dell'agenzia (integrati da `CONTRATTO.commissione_agenzia`).
+> - Eliminazione delle entità wrapper `TIMELINE` e `CHECKLIST` e dei template sulla timeline: resta il template su 3 livelli per la checklist (`TEMPLATE_CHECKLIST` → `VOCE_CHECKLIST` → `ATTIVITA_CHECKLIST`, legato a `TIPO_CERIMONIA`), mentre `ATTIVITA_TIMELINE` è collegata direttamente a `EVENTO` con gruppo esclusivo `exact-1` tra `DIPENDENTE` e `FORNITORE`.
+> - Trasformazione di `PRENOTAZIONE` in entità `QUOTA_REGALO` collegata `(1,1)` a `PARTECIPAZIONE` (ammette donazioni anche da invitati assenti) e `(0,1)` a `REGALO` (ammette quote monetarie libere).
+> - Eliminazione del flag statico `FORNITORE.Attivo`: la validità del fornitore è gestita dinamicamente tramite lo storico `COLLABORAZIONE.Stato`.
 
 ---
 
@@ -694,34 +706,34 @@ La timeline organizza lo svolgimento cronologico minuto per minuto della giornat
 
 ### 1. Vincoli sui Soggetti e sulle Assegnazioni
 1. **Integrità dei Componenti della Coppia:** In ogni coppia, i due coniugi devono essere persone distinte:
-   $$\text{CF\_Coniuge1} \neq \text{CF\_Coniuge2}$$
+   $$\text{coniuge\_1.CF} < \text{coniuge\_2.CF}$$
 2. **Coerenza Assunzioni:** Per ciascun `DIPENDENTE`, se `DataFineRapporto` è presente:
    $$\text{DataAssunzione} \le \text{DataFineRapporto}$$
-3. **Disgiunzione Intervalli Calendario:** Per ciascun `DIPENDENTE`, non possono esistere due tuple in `DISPONIBILITA` con periodi temporali $[\text{DataInizio}, \text{DataFine}]$ sovrapposti.
-4. **Unicità Assegnazione Attiva:** Per ogni `COPPIA`, in ogni istante $t$, può esistere **al più una** tupla in `ASSEGNAZIONE_DIPENDENTE` con `Attiva = TRUE`.
-5. **Capacità Lavorativa per Ruolo:** In ogni periodo, il numero di eventi attivi assegnati a un planner non può eccedere il massimo consentito dai suoi ruoli:
-   $$\text{COUNT}(\text{EVENTO active assigned to } d) \le \max_{r \in \text{Ruoli}(d)} (r.\text{MaxEventiContemporanei})$$
+3. **Disgiunzione Intervalli Calendario:** Per ciascun `DIPENDENTE`, non possono esistere due tuple in `ASSENZA` con periodi temporali $[\text{DataInizio}, \text{DataFine}]$ sovrapposti ($\text{DataInizio} \le \text{DataFine}$).
+4. **Unicità Assegnazione Attiva:** Per ogni `(EVENTO, RUOLO)`, in ogni istante $t$, può esistere **al più una** tupla in `ASSEGNAZIONE` con `DataFine IS NULL`.
+5. **Capacità Lavorativa e Abilitazione per Ruolo:** Un dipendente può essere assegnato in un ruolo solo se abilitato (`ricopre`), non assente alla data dell'evento, e senza superare la soglia di carico:
+   $$\text{COUNT}(\text{EVENTO attivi assegnati a } d \text{ nel ruolo } r) \le r.\text{MaxEventiContemporanei}$$
 6. **Coerenza Temporale dell'Evento:** L'evento celebrato in data $D$ deve cadere nel periodo di assegnazione attiva del wedding planner incaricato:
    $$\text{DataInizio}_{\text{assegnazione}} \le \text{EVENTO.Data} \le \text{DataFine}_{\text{assegnazione}} \quad (\text{se presente})$$
 
 ### 2. Vincoli Contrattuali e Finanziari
-1. **Validità Partner Fornitore:** Un preventivo può essere emesso e un contratto può essere stipulato solo con fornitori aventi `COLLABORAZIONE` attiva e flag globale `FORNITORE.Attivo = TRUE`.
+1. **Validità Partner Fornitore:** Un preventivo può essere emesso e un contratto può essere stipulato solo con fornitori aventi almeno una `COLLABORAZIONE` in stato `'attiva'` alla data di firma.
 2. **Cronologia Contrattuale:** Per ciascun fornitore coinvolto in un evento:
    $$\text{PREVENTIVO.DataEmissione} \le \text{CONTRATTO.DataFirma} \le \text{EVENTO.Data}$$
 3. **Plafond di Budget:** La somma dei contratti confermati non deve eccedere il budget approvato oltre la soglia di tolleranza concordata:
    $$\sum \text{CONTRATTO.ImportoDefinitivo} \le \text{EVENTO.BudgetApprovato} \times 1.05$$
-4. **Quadratura Contratto:** $\text{CONTRATTO.Acconto} + \text{CONTRATTO.Saldo} = \text{CONTRATTO.ImportoDefinitivo}$.
+4. **Quadratura Contratto e Pagamenti Incarico:** $\text{CONTRATTO.Acconto} + \text{CONTRATTO.Saldo} = \text{CONTRATTO.ImportoDefinitivo}$, e per ogni `INCARICO` la somma dei `PAGAMENTO.Importo` non può superare `INCARICO.CompensoPattuito` ($\text{INCARICO.DataFirma} \le \text{EVENTO.Data}$).
 
 ### 3. Vincoli su Checklist, Timeline e Logistica
-1. **Scadenza Checklist:** $\text{ATTIVITA\_CHECKLIST.Scadenza} = \text{EVENTO.Data} - \text{VOCE\_TEMPLATE.GiorniPrima} \le \text{EVENTO.Data}$.
-2. **Ritardo Effettivo Checklist:** Se un'attività ha `Stato = 'completata'`, deve avere `DataCompletamento` valorizzata. Se $\text{DataCompletamento} > \text{Scadenza}$, l'attività è formalmente in ritardo.
-3. **Sequenzialità Timeline:** Tutte le attività orarie devono svolgersi nel giorno dell'evento senza sovrapposizioni incongruenti per la stessa location o per lo stesso coordinatore on-site.
-4. **Capienza Location:** $\text{EVENTO.NInvitatiConfermati} \le \min_{l \in \text{Location}} (l.\text{CapienzaMax})$.
+1. **Scadenza Checklist:** $\text{ATTIVITA\_CHECKLIST.Scadenza} = \text{EVENTO.Data} - \text{VOCE\_CHECKLIST.GiorniPrima} \le \text{EVENTO.Data}$.
+2. **Ritardo Effettivo Checklist:** Se un'attività ha `DataCompletamento` valorizzata e $\text{DataCompletamento} > \text{Scadenza}$, l'attività è formalmente in ritardo.
+3. **Esclusività Responsabile Timeline (`exact-1`) e Sequenzialità:** Ogni `ATTIVITA_TIMELINE` è gestita esattamente da un `DIPENDENTE` (`gestita_da`) oppure svolta da un `FORNITORE` (`svolta_da`), mai da entrambi né da nessuno, senza sovrapposizioni incongruenti.
+4. **Capienza Location e Non Sovrapposizione (`si_svolge`):** $\text{EVENTO.NInvitatiConfermati} \le \min_{l \in \text{Location}} (l.\text{CapienzaMax})$, con fasce orarie `[ora_inizio, ora_fine]` non sovrapposte sulla stessa location nella stessa data.
 5. **Capienza Tavoli:** $\text{COUNT}(\text{Partecipazioni seated at } t) \le t.\text{Capienza}$.
-6. **Seduta Riservata ai Confermati:** Solo le partecipazioni con `Stato = 'CONFERMATO'` possono essere assegnate a un tavolo (`SEDUTA`).
+6. **Seduta Riservata ai Confermati:** Solo le partecipazioni con `Stato = 'CONFERMATO'` possono essere assegnate a un tavolo (`siede`).
 
 ### 4. Vincoli sulla Lista Nozze e Portfolio
-1. **Plafond Regali:** $\sum \text{PRENOTAZIONE.Quota} \le \text{REGALO.Prezzo}$.
-2. **Regalo Intero Non Frazionabile:** Se $\text{REGALO.TipoFrazionamento} = \text{'INTERO'}$, può esistere al massimo 1 prenotazione con $\text{Quota} = \text{REGALO.Prezzo}$.
-3. **Congruenza Partecipazione - Regalo:** L'ospite che versa una quota per un regalo deve possedere una `PARTECIPAZIONE` all'evento a cui appartiene la `LISTA_NOZZE` del regalo.
-4. **Tempistica Recensione:** La recensione può essere redatta solo dopo l'evento ($	ext{EVENTO.Stato} = 	ext{'completato'}$) con $	ext{RECENSIONE.Data} \ge 	ext{EVENTO.Data}$.
+1. **Plafond Regali:** $\sum \text{QUOTA\_REGALO.Quota} \le \text{REGALO.Prezzo}$.
+2. **Regalo Intero Non Frazionabile:** Se $\text{REGALO.Tipologia} = \text{'INTERO'}$, può esistere al massimo 1 quota con $\text{Quota} = \text{REGALO.Prezzo}$.
+3. **Congruenza Partecipazione - Quota Libera/Regalo:** Ogni `QUOTA_REGALO` è legata a una `PARTECIPAZIONE` dell'evento (anche se `RIFIUTATO`/`IN_ATTESA`), con `destinata_a` (`REGALO`) facoltativa per consentire quote libere.
+4. **Tempistica Recensione:** La recensione ($1 \le \text{Voto} \le 5$) può essere redatta solo dopo l'evento ($\text{EVENTO.Stato} = \text{'completato'}$) con $\text{RECENSIONE.Data} \ge \text{EVENTO.Data}$.

@@ -28,29 +28,33 @@ Si assume uno scenario operativo realistico per un'agenzia di Wedding Planning c
 | Concetto / Entità | Tipologia Entità | Volume Stimato (Tuple) | Motivazione e Criteri di Stima |
 | :--- | :--- | :--- | :--- |
 | **`PERSONA`** | Forte (Radice IS-A) | **26.000** | Somma di Coniugi (500), Dipendenti (10), Invitati unici (25.490). |
+| **`CONIUGE`** | Specializzazione di Persona | **500** | 250 coppie registrate (2 coniugi neutri per coppia). |
 | **`COPPIA`** | Forte | **250** | 200 coppie con evento completato + 50 coppie in fase di pianificazione/trattativa. |
 | **`DIPENDENTE`** | Specializzazione di Persona | **10** | Staff aziendale (3 Senior Planner, 4 Assistenti, 2 Coordinatori on-site, 1 Amministrativo). |
 | **`RUOLO`** | Forte | **4** | Mansioni aziendali standard codificate. |
-| **`RUOLO_DIPENDENTE`** | Reificazione ($N:M$) | **16** | Media di 1.6 ruoli ricoperti da ciascun dipendente. |
+| **`RICOPRE`** | Reificazione ($N:M$) | **16** | Media di 1.6 ruoli abilitati per ciascun dipendente. |
 | **`MOTIVO_ASSENZA`** | Forte | **8** | Categorie codificate (Ferie, Malattia, Congedo, Maternità, Permesso, Dimissioni, ecc.). |
-| **`DISPONIBILITA`** | Debole da Dipendente | **400** | Storico presenze/assenze (circa 8 periodi di ferie/assenze all'anno per dipendente in 5 anni). |
-| **`ASSEGNAZIONE_DIPENDENTE`** | Reificazione ($N:M$) | **320** | 250 coppie seguite, di cui circa il 25% ha subito un cambio planner con riassegnazione storica. |
+| **`ASSENZA`** | Debole da Dipendente | **400** | Storico assenze/indisponibilità (circa 8 periodi/anno per dipendente in 5 anni). |
+| **`ASSEGNAZIONE`** | Reificazione ($N:M$) | **400** | Storico assegnazioni staff-evento con ruolo ricoperto. |
+| **`TIPO_CERIMONIA`** | Forte | **6** | Tipologie di rito (Civile, Religioso, Simbolico, All'aperto, ecc.). |
 | **`EVENTO`** | Debole da Coppia | **200** | 200 matrimoni pianificati o completati (40 eventi/anno in 5 anni). |
 | **`LOCATION`** | Forte | **25** | Strutture ricettive convenzionate (ville, castelli, chiese, agriturismi). |
-| **`SVOLGIMENTO_EVENTO`** | Reificazione ($N:M$) | **400** | Media di 2 location utilizzate per ciascun evento (es. cerimonia in chiesa + ricevimento in villa). |
+| **`SI_SVOLGE`** | Reificazione ($N:M$) | **400** | Media di 2 location utilizzate per ciascun evento (con `ora_inizio`, `ora_fine`, `uso`). |
 | **`TAVOLO`** | Debole da Evento | **2.400** | Media di 12 tavoli per evento (capienza media 10-12 persone). |
+| **`PACCHETTO`** | Forte | **4** | Pacchetti di servizio offerti dall'agenzia (Full, Partial, Day-Of, Luxury). |
+| **`INCLUDE`** | Reificazione ($N:M$) | **20** | Categorie fornitori incluse nei pacchetti. |
+| **`INCARICO`** | Debole (1:1 Evento) | **200** | Mandato contrattuale coppia-agenzia per evento. |
+| **`PAGAMENTO`** | Debole da Incarico | **500** | Media di 2.5 rate/versamenti (acconto, intermedio, saldo) per incarico. |
 | **`BOMBONIERA`** | Forte | **12** | Tipologie di dono codificate nel catalogo di agenzia (testimoni, genitori, ospiti standard). |
 | **`CATEGORIA_FORNITORE`** | Forte | **8** | Categorie merceologiche (Catering, Foto/Video, Fiori, Musica, Trasporti, Abiti, Cake, Celebrante). |
-| **`FORNITORE`** | Forte | **60** | Fornitori partner attivi e convenzionati (circa 7-8 partner per categoria). |
+| **`FORNITORE`** | Forte | **60** | Fornitori partner convenzionati (circa 7-8 partner per categoria). |
 | **`COLLABORAZIONE`** | Debole da Fornitore | **120** | Storico contratti di convenzione (rinnovati ogni 2-3 anni). |
 | **`PREVENTIVO`** | Debole (1:N Evento) | **1.200** | Media di 6 preventivi richiesti a fornitori diversi per ogni matrimonio. |
 | **`CONTRATTO`** | Debole (1:1 da Prev.) | **600** | Circa il 50% dei preventivi viene accettato (media di 3 contratti fornitore per evento). |
-| **`TIMELINE`** | Debole (1:1 Evento) | **200** | Esattamente 1 timeline di regia per ciascun evento. |
-| **`ATTIVITA_TIMELINE`** | Debole da Timeline | **2.400** | Media di 12 momenti orari per scaletta nella giornata del matrimonio. |
-| **`TEMPLATE_CHECKLIST`** | Forte | **6** | Modelli standard predefiniti (Civile, Religioso, Simbolico, All'aperto, Destination Wedding, Veloce). |
-| **`VOCE_TEMPLATE`** | Debole da Template | **180** | Media di 30 attività standard codificate in ciascun template. |
-| **`CHECKLIST`** | Debole (1:1 Evento) | **200** | Esattamente 1 checklist operativa per evento. |
-| **`ATTIVITA_CHECKLIST`** | Debole da Checklist | **6.000** | Media di 30 compiti operativi per ciascun matrimonio (derivati da template + personalizzati). |
+| **`ATTIVITA_TIMELINE`** | Debole da Evento | **2.400** | Media di 12 momenti orari per scaletta nella giornata del matrimonio. |
+| **`TEMPLATE_CHECKLIST`** | Forte | **6** | Modelli standard predefiniti associati a `TIPO_CERIMONIA`. |
+| **`VOCE_CHECKLIST`** | Debole da Template | **180** | Media di 30 attività standard codificate in ciascun template. |
+| **`ATTIVITA_CHECKLIST`** | Debole da Evento | **6.000** | Media di 30 compiti operativi per ciascun matrimonio (derivati da template + personalizzati). |
 | **`LISTA_NOZZE`** | Debole (1:1 Evento) | **200** | Esattamente 1 registro doni per evento. |
 | **`REGALO`** | Debole da Lista Nozze | **1.600** | Media di 8 articoli o quote desiderate inserite per lista nozze. |
 | **`INVITATO`** | Specializzazione di Persona | **25.000** | Anagrafica complessiva degli ospiti (alcuni invitati a più di un matrimonio). |
@@ -377,35 +381,29 @@ Per consentire la traduzione nel modello relazionale, lo schema E/R concettuale 
 
 ### 6.1 Eliminazione delle Gerarchie di Generalizzazione (IS-A)
 
-Nello schema concettuale è presente la gerarchia facente capo all'entità radice **`PERSONA`**, specializzata in **`DIPENDENTE`** e **`INVITATO`**:
+Nello schema concettuale è presente la gerarchia totale e sovrapposta $(t, o)$ facente capo all'entità radice **`PERSONA`**, specializzata in **`CONIUGE`**, **`DIPENDENTE`** e **`INVITATO`**:
 
 ```
-                  +-------------------+
-                  |      PERSONA      |
-                  +-------------------+
-                    ^               ^
-             (IS-A) |               | (IS-A)
-       +------------+               +------------+
-       |                                         |
-+--------------+                          +--------------+
-|  DIPENDENTE  |                          |   INVITATO   |
-+--------------+                          +--------------+
+                        +-------------------+
+                        |      PERSONA      |
+                        +-------------------+
+                          ^       ^       ^
+                   (IS-A) |       |       | (IS-A)
+        +-----------------+       |       +-----------------+
+        |                         |                         |
++--------------+          +--------------+          +--------------+
+|  DIPENDENTE  |          |   CONIUGE    |          |   INVITATO   |
++--------------+          +--------------+          +--------------+
 ```
 
-Valutiamo le tre strategie canoniche di ristrutturazione:
+Valutiamo la strategia di ristrutturazione caso per caso in base agli accessi:
 
-1. **Strategia 1 — Collasso verso l'alto (Unica tabella `PERSONA`):**
-   - Si creerebbe un'unica relazione contenente tutti gli attributi del dipendente e dell'invitato, con un discriminatore di tipo.
-   - *Svantaggi:* Moltissimi valori `NULL` (la stragrande maggioranza delle 26.000 persone sono invitati e non avrebbero attributi di assunzione, email aziendale, ecc.). Inoltre, la semantica dei ruoli verrebbe compromessa.
-2. **Strategia 2 — Collasso verso il basso (Tabelle `DIPENDENTE` e `INVITATO` separate senza `PERSONA`):**
-   - Si duplicherebbero i campi anagrafici (`nome`, `cognome`, `email`, `telefono`) sia in Dipendente sia in Invitato.
-   - *Svantaggi:* Perdita dell'identità unica del soggetto: se un dipendente viene invitato a un matrimonio o una persona cambia ruolo, si creerebbero duplicati e possibili disallineamenti di recapiti.
-3. **Strategia 3 — Mantenimento delle Relazioni Separate con Partizione delle Chiavi (Scelta Adottata):**
-   - Si mantengono **tre relazioni distinte**:
-     - `PERSONA`: anagrafica generale con chiave primaria `codice_fiscale`.
-     - `DIPENDENTE`: identificata da `codice_fiscale` (che è contestualmente Primary Key e Foreign Key verso `PERSONA`), contenente gli attributi esclusivi del personale (`email_aziendale`, `data_assunzione`, `data_fine_rapporto`, `stato`).
-     - `INVITATO`: identificata da `codice_fiscale` (PK e FK verso `PERSONA`), contenente gli attributi esclusivi dell'ospite (`relazione`, `tipologia_bomboniera`).
-   - *Vantaggi:* Zero campi `NULL`, integrità referenziale nativa, nessuna duplicazione e supporto perfetto ai casi reali in cui un membro dello staff sia invitato come ospite ad un evento.
+1. **Collasso verso l'alto per `CONIUGE`:** `CONIUGE` è privo di attributi propri e partecipa unicamente a `coniuge_1` e `coniuge_2` verso `COPPIA`. Viene quindi collassato in `PERSONA`, e `COPPIA` referenzia direttamente `PERSONA` tramite `cf_coniuge1` e `cf_coniuge2` (con vincolo `cf_coniuge1 < cf_coniuge2`).
+2. **Sostituzione con associazione per `DIPENDENTE` e `INVITATO` (Scelta Adottata):**
+   - `PERSONA`: anagrafica generale con chiave primaria `codice_fiscale`.
+   - `DIPENDENTE`: identificata da `codice_fiscale` (PK e FK verso `PERSONA`), contenente gli attributi esclusivi del personale (`data_assunzione`, `data_fine_rapporto`).
+   - `INVITATO`: identificata da `codice_fiscale` (PK e FK verso `PERSONA`), contenente l'attributo proprio `fascia_eta`.
+   - *Vantaggi:* Zero campi `NULL`, integrità referenziale nativa, nessuna duplicazione e supporto perfetto ai casi reali in cui un membro dello staff sia invitato come ospite o sia coniuge ad un evento.
 
 ---
 
@@ -413,17 +411,19 @@ Valutiamo le tre strategie canoniche di ristrutturazione:
 
 Nel passaggio al modello relazionale, ogni entità debole assorbe la chiave primaria dell'entità dominante:
 
-1. **`EVENTO`:** Dominata da `COPPIA` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data}}\}$.
-2. **`TIMELINE`, `CHECKLIST`, `LISTA_NOZZE`, `RECENSIONE`:** Tutte in relazione 1:1 con `EVENTO` $\rightarrow$ Assorbono la chiave identica dell'evento: $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}}\}$.
-3. **`TAVOLO`:** Debole da `EVENTO` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}, \text{nome\_numero}}\}$.
-4. **`ATTIVITA_TIMELINE`:** Debole da `TIMELINE` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}, \text{orario\_previsto}}\}$.
-5. **`ATTIVITA_CHECKLIST`:** Debole da `CHECKLIST` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}, \text{titolo\_attivita}}\}$.
-6. **`REGALO`:** Debole da `LISTA_NOZZE` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}, \text{descrizione}}\}$.
-7. **`PREVENTIVO`:** Debole da `FORNITORE` con riferimento a `EVENTO` $\rightarrow$ $\text{PK} = \{\underline{\text{partita\_iva}, \text{numero\_preventivo}}\}$ con FK verso `EVENTO`.
-8. **`CONTRATTO`:** In relazione 1:1 identificante da `PREVENTIVO` accettato $\rightarrow$ $\text{PK} = \{\underline{\text{partita\_iva}, \text{numero\_preventivo}}\}$.
-9. **`DISPONIBILITA`:** Debole da `DIPENDENTE` $\rightarrow$ $\text{PK} = \{\underline{\text{dipendente\_cf}, \text{data\_inizio}}\}$.
-10. **`FOTO`:** Debole da `EVENTO` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}, \text{percorso\_file}}\}$.
-11. **`VOCE_TEMPLATE`:** Debole da `TEMPLATE_CHECKLIST` $\rightarrow$ $\text{PK} = \{\underline{\text{nome\_template}, \text{titolo\_voce}}\}$.
+1. **`EVENTO`:** Dominata da `COPPIA` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data}}\}$ (con `username` scelto come PK sintetica naturale di `COPPIA` e $(\text{cf\_coniuge1}, \text{cf\_coniuge2})$ chiave alternativa `UNIQUE`).
+2. **`INCARICO`, `LISTA_NOZZE`, `RECENSIONE`:** In relazione 1:1 con `EVENTO` $\rightarrow$ Assorbono la chiave identica dell'evento: $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}}\}$.
+3. **`TAVOLO`:** Debole da `EVENTO` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}, \text{nome}}\}$.
+4. **`ATTIVITA_TIMELINE`:** Debole da `EVENTO` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}, \text{orario\_previsto}, \text{titolo}}\}$.
+5. **`ATTIVITA_CHECKLIST`:** Debole da `EVENTO` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}, \text{titolo}}\}$.
+6. **`REGALO`:** Debole da `LISTA_NOZZE` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}, \text{nome}}\}$.
+7. **`QUOTA_REGALO`:** Debole da `PARTECIPAZIONE` $\rightarrow$ $\text{PK} = \{\underline{\text{codice\_fiscale}, \text{username\_coppia}, \text{data\_evento}, \text{data\_prenotazione}}\}$.
+8. **`PREVENTIVO`:** Debole da `FORNITORE` con riferimento a `EVENTO` $\rightarrow$ $\text{PK} = \{\underline{\text{fornitore\_piva}, \text{numero}}\}$ con FK verso `EVENTO`.
+9. **`CONTRATTO`:** In relazione 1:1 identificante da `PREVENTIVO` accettato $\rightarrow$ $\text{PK} = \{\underline{\text{fornitore\_piva}, \text{numero\_preventivo}}\}$.
+10. **`ASSENZA`:** Debole da `DIPENDENTE` $\rightarrow$ $\text{PK} = \{\underline{\text{dipendente\_cf}, \text{data\_inizio}}\}$.
+11. **`PAGAMENTO`:** Debole da `INCARICO` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}, \text{data}}\}$.
+12. **`FOTO`:** Debole da `EVENTO` $\rightarrow$ $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}, \text{percorso\_file}}\}$.
+13. **`VOCE_CHECKLIST`:** Debole da `TEMPLATE_CHECKLIST` $\rightarrow$ $\text{PK} = \{\underline{\text{nome\_template}, \text{titolo}}\}$.
 
 ---
 
@@ -437,87 +437,92 @@ Di seguito viene formalizzato lo schema logico relazionale finale in notazione a
 
 ### 1. Modulo Anagrafico e Personale
 1. $\text{PERSONA}(\underline{\text{codice\_fiscale}}, \text{nome}, \text{cognome}, \text{email}, \text{telefono})$
-2. $\text{DIPENDENTE}(\underline{\text{codice\_fiscale}}^*, \text{email\_aziendale}, \text{data\_assunzione}, \text{data\_fine\_rapporto}, \text{stato})$  
+2. $\text{DIPENDENTE}(\underline{\text{codice\_fiscale}}^*, \text{data\_assunzione}, \text{data\_fine\_rapporto})$  
    *FK: $\text{codice\_fiscale} \rightarrow \text{PERSONA}$*
-3. $\text{RUOLO}(\underline{\text{nome\_ruolo}}, \text{descrizione}, \text{max\_eventi\_contemporanei})$
-4. $\text{RUOLO\_DIPENDENTE}(\underline{\text{dipendente\_cf}}^*, \underline{\text{nome\_ruolo}}^*, \text{data\_assegnazione}, \text{principale})$  
+3. $\text{RUOLO}(\underline{\text{nome}}, \text{descrizione}, \text{max\_eventi\_contemporanei})$
+4. $\text{RICOPRE}(\underline{\text{dipendente\_cf}}^*, \underline{\text{nome\_ruolo}}^*)$  
    *FK: $\text{dipendente\_cf} \rightarrow \text{DIPENDENTE}$, $\text{nome\_ruolo} \rightarrow \text{RUOLO}$*
 5. $\text{MOTIVO\_ASSENZA}(\underline{\text{categoria}}, \text{descrizione}, \text{remunerata})$
-6. $\text{DISPONIBILITA}(\underline{\text{dipendente\_cf}}^*, \underline{\text{data\_inizio}}, \text{data\_fine}, \text{tipo}, \text{stato}, \text{categoria\_assenza}^*)$  
+6. $\text{ASSENZA}(\underline{\text{dipendente\_cf}}^*, \underline{\text{data\_inizio}}, \text{data\_fine}, \text{note}, \text{categoria\_assenza}^*)$  
    *FK: $\text{dipendente\_cf} \rightarrow \text{DIPENDENTE}$, $\text{categoria\_assenza} \rightarrow \text{MOTIVO\_ASSENZA}$*
 
 ---
 
 ### 2. Modulo Committenza e Gestione Incarichi
-7. $\text{COPPIA}(\underline{\text{username}}, \text{cf\_coniuge1}^*, \text{cf\_coniuge2}^*, \text{data\_prevista}, \text{budget\_indicativo})$  
-   *FK: $\text{cf\_coniuge1} \rightarrow \text{PERSONA}$, $\text{cf\_coniuge2} \rightarrow \text{PERSONA}$*
-8. $\text{ASSEGNAZIONE\_DIPENDENTE}(\underline{\text{username\_coppia}}^*, \underline{\text{dipendente\_cf}}^*, \underline{\text{data\_inizio}}, \text{data\_fine}, \text{motivo\_cambio}, \text{attiva})$  
-   *FK: $\text{username\_coppia} \rightarrow \text{COPPIA}$, $\text{dipendente\_cf} \rightarrow \text{DIPENDENTE}$*
+7. $\text{COPPIA}(\underline{\text{username}}, \text{cf\_coniuge1}^*, \text{cf\_coniuge2}^*, \text{data\_registrazione}, \text{data\_prevista}, \text{budget\_indicativo})$  
+   *FK: $\text{cf\_coniuge1} \rightarrow \text{PERSONA}$, $\text{cf\_coniuge2} \rightarrow \text{PERSONA}$; AK: $(\text{cf\_coniuge1}, \text{cf\_coniuge2})$*
+8. $\text{ASSEGNAZIONE}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{dipendente\_cf}}^*, \underline{\text{data\_inizio}}, \text{data\_fine}, \text{motivo\_cambio}, \text{nome\_ruolo}^*)$  
+   *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$, $\text{dipendente\_cf} \rightarrow \text{DIPENDENTE}$, $\text{nome\_ruolo} \rightarrow \text{RUOLO}$*
+9. $\text{PACCHETTO}(\underline{\text{nome}}, \text{descrizione}, \text{prezzo\_base})$
+10. $\text{INCLUDE}(\underline{\text{nome\_pacchetto}}^*, \underline{\text{nome\_categoria}}^*)$  
+    *FK: $\text{nome\_pacchetto} \rightarrow \text{PACCHETTO}$, $\text{nome\_categoria} \rightarrow \text{CATEGORIA\_FORNITORE}$*
+11. $\text{INCARICO}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \text{data\_firma}, \text{compenso\_pattuito}, \text{stato}, \text{nome\_pacchetto}^*)$  
+    *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$, $\text{nome\_pacchetto} \rightarrow \text{PACCHETTO}$*
+12. $\text{PAGAMENTO}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{data}}, \text{importo}, \text{tipo}, \text{metodo})$  
+    *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{INCARICO}$*
 
 ---
 
 ### 3. Modulo Evento e Logistica
-9. $\text{EVENTO}(\underline{\text{username\_coppia}}^*, \underline{\text{data}}, \text{budget\_approvato}, \text{n\_invitati\_previsti}, \text{n\_invitati\_confermati}, \text{tipo\_cerimonia}, \text{stato})$  
-   *FK: $\text{username\_coppia} \rightarrow \text{COPPIA}$*
-10. $\text{LOCATION}(\underline{\text{nome}}, \underline{\text{indirizzo}}, \text{capienza\_max}, \text{prezzo\_affitto}, \text{servizi\_inclusi})$
-11. $\text{SVOLGIMENTO\_EVENTO}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{nome\_location}}^*, \underline{\text{indirizzo\_location}}^*, \text{orario\_inizio}, \text{orario\_fine})$  
-    *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$, $(\text{nome\_location}, \text{indirizzo\_location}) \rightarrow \text{LOCATION}$*
-12. $\text{TAVOLO}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{nome\_numero}}, \text{capienza}, \text{posizione})$  
+13. $\text{TIPO\_CERIMONIA}(\underline{\text{nome}}, \text{descrizione})$
+14. $\text{EVENTO}(\underline{\text{username\_coppia}}^*, \underline{\text{data}}, \text{tipologia}, \text{budget\_approvato}, \text{n\_invitati\_previsti}, \text{n\_invitati\_confermati}^{\text{RID}}, \text{stato}, \text{tipo\_cerimonia}^*)$  
+    *FK: $\text{username\_coppia} \rightarrow \text{COPPIA}$, $\text{tipo\_cerimonia} \rightarrow \text{TIPO\_CERIMONIA}$*
+15. $\text{LOCATION}(\underline{\text{nome}}, \text{indirizzo}, \text{capienza\_max}, \text{prezzo\_affitto}, \text{servizi\_inclusi})$
+16. $\text{SI\_SVOLGE}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{nome\_location}}^*, \text{ora\_inizio}, \text{ora\_fine}, \text{note})$  
+    *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$, $\text{nome\_location} \rightarrow \text{LOCATION}$*
+17. $\text{TAVOLO}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{nome}}, \text{capienza}, \text{posizione})$  
     *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$*
-13. $\text{BOMBONIERA}(\underline{\text{tipologia}}, \text{descrizione}, \text{target})$
+18. $\text{BOMBONIERA}(\underline{\text{tipologia}}, \text{descrizione}, \text{target})$
 
 ---
 
 ### 4. Modulo Fornitori, Preventivi e Contratti
-14. $\text{CATEGORIA\_FORNITORE}(\underline{\text{nome\_categoria}}, \text{descrizione})$
-15. $\text{FORNITORE}(\underline{\text{partita\_iva}}, \text{ragione\_sociale}, \text{email}, \text{telefono}, \text{zona\_operativita}, \text{valutazione\_interna}, \text{attivo}, \text{nome\_categoria}^*)$  
+19. $\text{CATEGORIA\_FORNITORE}(\underline{\text{nome}}, \text{descrizione})$
+20. $\text{FORNITORE}(\underline{\text{partita\_iva}}, \text{ragione\_sociale}, \text{email}, \text{telefono}, \text{zona\_operativa}, \text{valutazione\_interna}, \text{nome\_categoria}^*)$  
     *FK: $\text{nome\_categoria} \rightarrow \text{CATEGORIA\_FORNITORE}$*
-16. $\text{COLLABORAZIONE}(\underline{\text{partita\_iva}}^*, \underline{\text{data\_inizio}}, \text{data\_fine}, \text{stato}, \text{note}, \text{valutazione})$  
-    *FK: $\text{partita\_iva} \rightarrow \text{FORNITORE}$*
-17. $\text{PREVENTIVO}(\underline{\text{partita\_iva}}^*, \underline{\text{numero\_preventivo}}, \text{username\_coppia}^*, \text{data\_evento}^*, \text{dipendente\_cf}^*, \text{data\_emissione}, \text{data\_scadenza}, \text{importo}, \text{descrizione}, \text{stato})$  
-    *FK: $\text{partita\_iva} \rightarrow \text{FORNITORE}$, $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$, $\text{dipendente\_cf} \rightarrow \text{DIPENDENTE}$*
-18. $\text{CONTRATTO}(\underline{\text{partita\_iva}}^*, \underline{\text{numero\_preventivo}}^*, \text{data\_firma}, \text{importo\_definitivo}, \text{acconto}, \text{saldo}, \text{stato\_pagamento}, \text{penali})$  
-    *FK: $(\text{partita\_iva}, \text{numero\_preventivo}) \rightarrow \text{PREVENTIVO}$*
+21. $\text{COLLABORAZIONE}(\underline{\text{fornitore\_piva}}^*, \underline{\text{data\_inizio}}, \text{data\_fine}, \text{stato}, \text{valutazione}, \text{note})$  
+    *FK: $\text{fornitore\_piva} \rightarrow \text{FORNITORE}$*
+22. $\text{PREVENTIVO}(\underline{\text{fornitore\_piva}}^*, \underline{\text{numero}}, \text{data\_emissione}, \text{importo}, \text{descrizione\_servizi}, \text{stato}, \text{username\_coppia}^*, \text{data\_evento}^*, \text{dipendente\_cf}^*)$  
+    *FK: $\text{fornitore\_piva} \rightarrow \text{FORNITORE}$, $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$, $\text{dipendente\_cf} \rightarrow \text{DIPENDENTE}$*
+23. $\text{CONTRATTO}(\underline{\text{fornitore\_piva}}^*, \underline{\text{numero\_preventivo}}^*, \text{data\_firma}, \text{importo\_definitivo}, \text{acconto}, \text{saldo}, \text{stato\_pagamento}, \text{penali}, \text{commissione\_agenzia})$  
+    *FK: $(\text{fornitore\_piva}, \text{numero\_preventivo}) \rightarrow \text{PREVENTIVO}$*
 
 ---
 
 ### 5. Modulo Timeline di Regia e Checklist con Template
-19. $\text{TIMELINE}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \text{note\_regia}, \text{stato\_timeline})$  
-    *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$*
-20. $\text{ATTIVITA\_TIMELINE}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{orario\_previsto}}, \text{titolo}, \text{durata\_minuti}, \text{descrizione}, \text{luogo}, \text{stato}, \text{nota\_staff}, \text{nota\_coppia}, \text{dipendente\_cf}^*, \text{partita\_iva\_fornitore}^*)$  
-    *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{TIMELINE}$, $\text{dipendente\_cf} \rightarrow \text{DIPENDENTE}$, $\text{partita\_iva\_fornitore} \rightarrow \text{FORNITORE}$*
-21. $\text{TEMPLATE\_CHECKLIST}(\underline{\text{nome\_template}}, \text{tipo\_cerimonia}, \text{descrizione})$
-22. $\text{VOCE\_TEMPLATE}(\underline{\text{nome\_template}}^*, \underline{\text{titolo\_voce}}, \text{descrizione}, \text{priorita}, \text{fase}, \text{giorni\_prima})$  
+24. $\text{ATTIVITA\_TIMELINE}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{orario\_previsto}}, \underline{\text{titolo}}, \text{durata\_minuti}, \text{luogo}, \text{stato}, \text{nota\_staff}, \text{nota\_coppia}, \text{dipendente\_cf}^*, \text{fornitore\_piva}^*)$  
+    *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$, $\text{dipendente\_cf} \rightarrow \text{DIPENDENTE}$, $\text{fornitore\_piva} \rightarrow \text{FORNITORE}$*
+25. $\text{TEMPLATE\_CHECKLIST}(\underline{\text{nome}}, \text{descrizione}, \text{tipo\_cerimonia}^*)$  
+    *FK: $\text{tipo\_cerimonia} \rightarrow \text{TIPO\_CERIMONIA}$*
+26. $\text{VOCE\_CHECKLIST}(\underline{\text{nome\_template}}^*, \underline{\text{titolo}}, \text{descrizione}, \text{fase}, \text{priorita}, \text{giorni\_prima})$  
     *FK: $\text{nome\_template} \rightarrow \text{TEMPLATE\_CHECKLIST}$*
-23. $\text{CHECKLIST}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \text{nome\_template}^*, \text{note\_generali})$  
-    *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$, $\text{nome\_template} \rightarrow \text{TEMPLATE\_CHECKLIST}$*
-24. $\text{ATTIVITA\_CHECKLIST}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{titolo\_attivita}}, \text{descrizione}, \text{scadenza}, \text{data\_completamento}, \text{priorita}, \text{fase}, \text{stato}, \text{dipendente\_cf}^*)$  
-    *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{CHECKLIST}$, $\text{dipendente\_cf} \rightarrow \text{DIPENDENTE}$*
+27. $\text{ATTIVITA\_CHECKLIST}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{titolo}}, \text{descrizione}, \text{fase}, \text{priorita}, \text{scadenza}, \text{data\_completamento}, \text{dipendente\_cf}^*, \text{fornitore\_piva}^*, \text{voce\_template\_titolo}^*)$  
+    *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$, $\text{dipendente\_cf} \rightarrow \text{DIPENDENTE}$, $\text{fornitore\_piva} \rightarrow \text{FORNITORE}$*
 
 ---
 
 ### 6. Modulo Ospiti, Partecipazioni, Lista Nozze e Quote
-25. $\text{INVITATO}(\underline{\text{codice\_fiscale}}^*, \text{relazione}, \text{tipologia\_bomboniera}^*)$  
-    *FK: $\text{codice\_fiscale} \rightarrow \text{PERSONA}$, $\text{tipologia\_bomboniera} \rightarrow \text{BOMBONIERA}$*
-26. $\text{PARTECIPAZIONE}(\underline{\text{codice\_fiscale}}^*, \underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \text{stato}, \text{allergie}, \text{preferenza\_menu}, \text{trasporto}, \text{note}, \text{tavolo\_nome\_numero}^*)$  
-    *FK: $\text{codice\_fiscale} \rightarrow \text{INVITATO}$, $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$, $(\text{username\_coppia}, \text{data\_evento}, \text{tavolo\_nome\_numero}) \rightarrow \text{TAVOLO}$*
-27. $\text{LISTA\_NOZZE}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \text{totale\_desiderato}, \text{totale\_raccolto}, \text{stato\_lista})$  
+28. $\text{INVITATO}(\underline{\text{codice\_fiscale}}^*, \text{fascia\_eta})$  
+    *FK: $\text{codice\_fiscale} \rightarrow \text{PERSONA}$*
+29. $\text{PARTECIPAZIONE}(\underline{\text{codice\_fiscale}}^*, \underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \text{stato}, \text{relazione\_sposi}, \text{allergie}, \text{preferenza\_menu}, \text{trasporto}, \text{presente}, \text{note}, \text{tavolo\_nome}^*, \text{bomboniera\_tipologia}^*)$  
+    *FK: $\text{codice\_fiscale} \rightarrow \text{INVITATO}$, $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$, $(\text{username\_coppia}, \text{data\_evento}, \text{tavolo\_nome}) \rightarrow \text{TAVOLO}$, $\text{bomboniera\_tipologia} \rightarrow \text{BOMBONIERA}$*
+30. $\text{LISTA\_NOZZE}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \text{totale\_desiderato}, \text{totale\_raccolto}^{\text{RID}}, \text{note})$  
     *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$*
-28. $\text{REGALO}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{descrizione}}, \text{prezzo}, \text{link}, \text{negozio}, \text{stato}, \text{tipologia}, \text{tipo\_frazionamento})$  
+31. $\text{REGALO}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{nome}}, \text{descrizione}, \text{prezzo}, \text{tipologia}, \text{link}, \text{negozio}, \text{stato})$  
     *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{LISTA\_NOZZE}$*
-29. $\text{QUOTA\_REGALO}(\underline{\text{codice\_fiscale}}^*, \underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{data\_ora}}, \text{importo}, \text{messaggio\_auguri}, \text{metodo\_pagamento}, \text{stato}, \text{descrizione\_regalo}^*)$  
-    *FK: $\text{codice\_fiscale} \rightarrow \text{INVITATO}$, $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$, $(\text{username\_coppia}, \text{data\_evento}, \text{descrizione\_regalo}) \rightarrow \text{REGALO}$*
+32. $\text{QUOTA\_REGALO}(\underline{\text{codice\_fiscale}}^*, \underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{data\_prenotazione}}, \text{quota}, \text{messaggio\_auguri}, \text{stato}, \text{nome\_regalo}^*)$  
+    *FK: $(\text{codice\_fiscale}, \text{username\_coppia}, \text{data\_evento}) \rightarrow \text{PARTECIPAZIONE}$, $(\text{username\_coppia}, \text{data\_evento}, \text{nome\_regalo}) \rightarrow \text{REGALO}$*
 
 ---
 
 ### 7. Modulo Comunicazioni, Appuntamenti e Portfolio
-30. $\text{COMUNICAZIONE}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_ora}}, \underline{\text{mittente}}, \text{dipendente\_cf}^*, \text{oggetto}, \text{contenuto}, \text{argomento}, \text{allegati})$  
+33. $\text{COMUNICAZIONE}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_ora}}, \text{direzione}, \text{oggetto}, \text{contenuto}, \text{argomento}, \text{allegati}, \text{dipendente\_cf}^*)$  
     *FK: $\text{username\_coppia} \rightarrow \text{COPPIA}$, $\text{dipendente\_cf} \rightarrow \text{DIPENDENTE}$*
-31. $\text{APPUNTAMENTO}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_ora}}, \text{dipendente\_cf}^*, \text{categoria\_assenza}^*, \text{luogo\_modalita}, \text{durata\_minuti}, \text{resoconto}, \text{stato})$  
-    *FK: $\text{username\_coppia} \rightarrow \text{COPPIA}$, $\text{dipendente\_cf} \rightarrow \text{DIPENDENTE}$, $\text{categoria\_assenza} \rightarrow \text{MOTIVO\_ASSENZA}$*
-32. $\text{RECENSIONE}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \text{data}, \text{voto}, \text{testo}, \text{tag\_stile}, \text{stagione})$  
+34. $\text{APPUNTAMENTO}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_ora}}, \text{modalita}, \text{luogo}, \text{durata\_minuti}, \text{resoconto}, \text{dipendente\_cf}^*)$  
+    *FK: $\text{username\_coppia} \rightarrow \text{COPPIA}$, $\text{dipendente\_cf} \rightarrow \text{DIPENDENTE}$*
+35. $\text{RECENSIONE}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \text{voto}, \text{testo}, \text{data}, \text{tag\_stile}, \text{stagione})$  
     *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$*
-33. $\text{FOTO}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{percorso\_file}}, \text{didascalia}, \text{autore}, \text{data\_scatto})$  
+36. $\text{FOTO}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{percorso\_file}}, \text{didascalia}, \text{autore}, \text{data\_scatto})$  
     *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$*
 
 ---
