@@ -23,7 +23,7 @@ La fase di **Progettazione Fisica** ha lo scopo di tradurre lo Schema Relazional
 
 ### 2.1 Organizzazione dei Tablespace
 La configurazione fisica sfrutta la direttiva `innodb_file_per_table = ON`.
-* Ciascuna delle 33 relazioni del database è memorizzata fisicamente su un proprio file con estensione `.ibd` all'interno della directory dei dati del server (`/var/lib/mysql/wedding_planner/`).
+* Ciascuna delle 36 relazioni del database è memorizzata fisicamente su un proprio file con estensione `.ibd` all'interno della directory dei dati del server (`/var/lib/mysql/wedding_planner/`).
 * Ciò consente un'amministrazione granulare: deframmentazione mirata con `OPTIMIZE TABLE`, recupero istantaneo dello spazio disco eliminato a livello di sistema operativo e separazione fisica dei percorsi di I/O.
 
 ### 2.2 Struttura della Pagina Fisica (InnoDB Page)
@@ -58,18 +58,12 @@ Gli indici secondari (Secondary B-Tree Indexes) contengono la chiave indicizzata
 
 | Nome Indice Fisico | Tabella di Riferimento | Colonne Indicizzate | Tipologia Indice | Query / Operazione Beneficiaria |
 | :--- | :--- | :--- | :--- | :--- |
-| `idx_coppia_coniugi` | `COPPIA` | `(cf_coniuge1, cf_coniuge2)` | B-Tree secondario | Ricerca anagrafica coppia da codice fiscale di uno dei coniugi |
-| `idx_disp_dip_date` | `DISPONIBILITA` | `(dipendente_cf, data_inizio, data_fine)` | B-Tree composito | Trigger sovrapposizione assenze [V-05] e calendario planner |
-| `idx_ass_dip_attiva` | `ASSEGNAZIONE_DIPENDENTE` | `(dipendente_cf, attiva)` | B-Tree composito | Controllo saturazione planner [V-08] e STAT-04 |
-| `idx_evento_data_stato` | `EVENTO` | `(data, stato)` | B-Tree composito | Filtro eventi attivi STAT-02, report periodici direzionali |
-| `idx_fornitore_cat_attivo` | `FORNITORE` | `(nome_categoria, attivo)` | B-Tree composito | Ricerca catalogo partner e report contratti STAT-01 |
-| `idx_contratto_data_firma` | `CONTRATTO` | `(data_firma)` | B-Tree range | Analisi spesa annuale e trimestrale fornitore (STAT-01) |
-| `idx_part_evento_stato` | `PARTECIPAZIONE` | `(username_coppia, data_evento, stato)` | Covering Index | Conteggio presenze confermate, calcolo coperti e STAT-08 |
-| `idx_part_tavolo` | `PARTECIPAZIONE` | `(username_coppia, data_evento, tavolo_nome_numero)` | B-Tree composito | Verifica capienza tavolo [V-10] e rendering mappa sala |
-| `idx_quota_regalo_evento` | `QUOTA_REGALO` | `(username_coppia, data_evento, stato)` | B-Tree composito | Calcolo totale raccolto lista nozze e riconciliazione contabile |
-| `idx_quota_regalo_invitato`| `QUOTA_REGALO` | `(codice_fiscale)` | B-Tree secondario | STAT-08 (Tracciamento donazioni per ospite ricorrente) |
-| `idx_chk_scadenza_stato` | `ATTIVITA_CHECKLIST` | `(scadenza, stato)` | B-Tree composito | Monitoraggio ritardi e scadenze imminenti (STAT-07, OP-11) |
-| `idx_rec_voto` | `RECENSIONE` | `(voto_complessivo)` | B-Tree secondario | Benchmark qualità e gradimento matrimoni (STAT-04, STAT-05) |
+| `idx_prev_evento` | `PREVENTIVO` | `(username_coppia, data_evento)` | B-Tree composito | Join `EVENTO - PREVENTIVO` in Variance Analysis `STAT-02` |
+| `idx_part_tavolo` | `PARTECIPAZIONE` | `(username_coppia, data_evento, tavolo_nome)` | B-Tree composito | Verifica capienza tavolo `[V-11]` e rendering mappa sala |
+| `idx_quota_regalo_evento` | `QUOTA_REGALO` | `(username_coppia, data_evento, nome_regalo)` | B-Tree composito | Calcolo totale raccolto lista nozze e verifica plafond `[V-03]` |
+| `idx_forn_cat` | `FORNITORE` | `(nome_categoria)` | B-Tree secondario | Ricerca catalogo partner e ranking `STAT-01` |
+| `idx_ass_dip_attive` | `ASSEGNAZIONE` | `(dipendente_cf, data_fine)` | B-Tree composito | Controllo carico contemporaneo `[V-06]` e produttività `STAT-04` |
+| `idx_ac_scadenza` | `ATTIVITA_CHECKLIST` | `(scadenza, data_completamento)` | B-Tree composito | Monitoraggio ritardi e scadenze imminenti (`STAT-07`, `OP-11`) |
 
 ---
 
@@ -85,31 +79,28 @@ il quale provoca l'interruzione immediata e l'abort con **Rollback atomico della
 
 ### 4.1 Schema Dettagliato dei Trigger Implementati
 
-1. **`trg_disponibilita_before_insert` & `trg_disponibilita_before_update`:**
-   * **Vincolo:** [V-05] Disgiunzione degli intervalli di assenza del personale.
-   * **Logica:** Esegue una `SELECT COUNT(*)` verificando se esistono record per lo stesso `dipendente_cf` in cui $\text{data\_inizio} \le \text{NEW.data\_fine} \land \text{data\_fine} \ge \text{NEW.data\_inizio}$. In caso di sovrapposizione solleva eccezione.
-2. **`trg_assegnazione_before_insert` & `trg_assegnazione_before_update`:**
-   * **Vincoli:** [V-07] Unicità del wedding planner attivo per coppia committente; [V-08] Limite di contemporaneità eventi del planner.
-   * **Logica:** Se `NEW.attiva = 'S'`, controlla che la coppia non abbia già un planner attivo; successivamente verifica tramite `MAX(r.max_eventi_contemporanei)` che il numero di matrimoni attivi in carico al dipendente non ecceda la soglia della sua qualifica professionale.
-3. **`trg_contratto_before_insert`:**
-   * **Vincolo:** [V-15] Cronologia contrattuale e validità della convenzione fornitore.
-   * **Logica:** Verifica che il fornitore risulti `attivo = 'S'` e che $\text{Preventivo.data\_emissione} \le \text{NEW.data\_firma} \le \text{Evento.data}$.
-4. **`trg_partecipazione_before_insert` & `trg_partecipazione_before_update`:**
-   * **Vincoli:** [V-10] Capienza massima dei tavoli; [V-11] Assegnazione posto riservata a invitati con stato `'CONFERMATO'`.
-   * **Logica:** Blocca l'assegnazione se $\text{NEW.stato} \neq \text{'CONFERMATO'}$; confronta il conteggio delle tuple sedute al tavolo specificato con il valore `TAVOLO.capienza`, respingendo l'inserimento se il tavolo è saturo.
-5. **`trg_quota_regalo_before_insert`:**
-   * **Vincolo:** [V-04] Plafond del regalo e indivisibilità pezzo intero.
-   * **Logica:** Se la donazione fa riferimento a un dono della lista (`descrizione_regalo IS NOT NULL`), controlla che la somma delle quote versate precedentemente più `NEW.importo` non ecceda il prezzo del bene. Se il regalo è di tipo `'INTERO'`, impone che la quota sia unica e corrisponda esattamente al 100% del prezzo.
-6. **`trg_recensione_before_insert`:**
-   * **Vincolo:** [V-16] Recensione consentita esclusivamente ad evento completato.
-   * **Logica:** Interroga la tabella genitore `EVENTO` accertandosi che `stato = 'completato'` e che $\text{NEW.data\_recensione} \ge \text{EVENTO.data}$.
+1. **`trg_assenza_before_insert` & `trg_assenza_before_update`:**
+   * **Vincolo:** [V-04] Disgiunzione degli intervalli di assenza del personale.
+   * **Logica:** Esegue una `SELECT COUNT(*)` verificando se esistono record in `ASSENZA` per lo stesso `dipendente_cf` in cui $\text{data\_inizio} \le \text{NEW.data\_fine} \land \text{data\_fine} \ge \text{NEW.data\_inizio}$. In caso di sovrapposizione solleva eccezione.
+2. **`trg_assegnazione_before_insert`:**
+   * **Vincoli:** [V-05, V-06, V-07] Abilitazione al ruolo in `RICOPRE`, assenza in `ASSENZA` alla data evento, unicità assegnazione attiva per `(EVENTO, RUOLO)` e limite `RUOLO.max_eventi_contemporanei`.
+3. **`trg_si_svolge_before_insert`:**
+   * **Vincolo:** [V-08] Non sovrapposizione oraria sulla stessa `LOCATION` nella medesima data.
+4. **`trg_contratto_before_insert`:**
+   * **Vincoli:** [V-12, V-13] Collaborazione fornitore attiva (`COLLABORAZIONE.stato = 'attiva'`), preventivo accettato e coerenza temporale $\text{Preventivo.data\_emissione} \le \text{NEW.data\_firma} \le \text{Evento.data}$.
+5. **`trg_pagamento_before_insert`:**
+   * **Vincolo:** [V-14] Verifica che $\sum \text{PAGAMENTO.importo} \le \text{INCARICO.compenso\_pattuito}$.
+6. **`trg_partecipazione_before_insert` & `trg_partecipazione_before_update`:**
+   * **Vincoli:** [V-10, V-11] Capienza massima dei tavoli e assegnazione posto riservata a invitati `'CONFERMATO'` (`CHECK chk_part_tavolo_stato` con `ON UPDATE RESTRICT` per compatibilità MySQL 8).
+7. **`trg_quota_regalo_before_insert`:**
+   * **Vincolo:** [V-03] Plafond del regalo e indivisibilità pezzo `'INTERO'` (quote libere con `nome_regalo IS NULL` sempre ammesse).
+8. **`trg_recensione_before_insert`:**
+   * **Vincolo:** [V-17] Recensione consentita esclusivamente ad evento `'completato'` con `NEW.data >= EVENTO.data`.
 
 ### 4.2 Mantenimento Atomico delle Ridondanze Analizzate
-Nel Capitolo 3 (`md/progettazione-logica.md`, Sezione 5), l'analisi quantitativa dei costi ha dimostrato che la memorizzazione dell'attributo ridondante `LISTA_NOZZE.totale_raccolto` consente un **risparmio annuo di oltre 259.000 accessi (riduzione del 94.7%)**.
-A livello fisico, l'allineamento di tale dato derivato è demandato a tre trigger atomici:
-* **`trg_quota_regalo_after_insert`:** Aggiunge `NEW.importo` a `totale_raccolto`. Inoltre, calcola se la somma delle quote sul regalo ha raggiunto il prezzo del bene, valorizzando automaticamente `REGALO.completato = 'S'`.
-* **`trg_quota_regalo_after_update`:** Ricalcola il delta $(\text{NEW.importo} - \text{OLD.importo})$ e aggiorna il totale della lista.
-* **`trg_quota_regalo_after_delete`:** Sottrae `OLD.importo` in caso di storno o cancellazione del movimento contabile.
+Nel Capitolo 3 (`md/progettazione-logica.md`, Sezione 5), l'analisi quantitativa dei costi ha dimostrato che la memorizzazione degli attributi ridondanti `LISTA_NOZZE.totale_raccolto` ed `EVENTO.n_invitati_confermati` riduce i costi di lettura rispettivamente del **94.7%** e del **97.3%**:
+* **`trg_quota_regalo_after_insert` / `after_delete`:** Aggiornano atomicamente `LISTA_NOZZE.totale_raccolto` e lo stato di `REGALO` (`in_corso` / `completato`).
+* **`trg_partecipazione_after_insert` / `after_update` / `after_delete`:** Mantengono allineato `EVENTO.n_invitati_confermati` ad ogni variazione di stato RSVP.
 
 ---
 
@@ -165,15 +156,15 @@ try {
 ```
 
 Esempi di transazioni atomiche progettate:
-1. **Transazione Cambio Wedding Planner (Avvicendamento):**
-   * Aggiornamento dell'assegnazione precedente: `UPDATE ASSEGNAZIONE_DIPENDENTE SET attiva = 'N', data_fine = CURRENT_DATE, motivo_cambio = ? WHERE username_coppia = ? AND attiva = 'S'`.
-   * Inserimento contestuale del nuovo incarico: `INSERT INTO ASSEGNAZIONE_DIPENDENTE (username_coppia, dipendente_cf, data_inizio, attiva) VALUES (?, ?, CURRENT_DATE, 'S')`.
+1. **Transazione Cambio Assegnazione Evento:**
+   * Chiusura assegnazione precedente: `UPDATE ASSEGNAZIONE SET data_fine = CURRENT_DATE, motivo_cambio = ? WHERE username_coppia = ? AND data_evento = ? AND nome_ruolo = ? AND data_fine IS NULL`.
+   * Inserimento contestuale del nuovo incaricato: `INSERT INTO ASSEGNAZIONE (username_coppia, data_evento, dipendente_cf, data_inizio, nome_ruolo) VALUES (?, ?, ?, CURRENT_DATE, ?)`.
    * Esecuzione atomica: se una delle due istruzioni fallisce, l'intero avvicendamento è annullato.
 2. **Transazione Assegnazione Tavoli con Locking Pessimistico:**
    * Selezione della capienza del tavolo con lock esclusivo:
-     `SELECT capienza FROM TAVOLO WHERE username_coppia = ? AND data_evento = ? AND nome_numero = ? FOR UPDATE;`
+     `SELECT capienza FROM TAVOLO WHERE username_coppia = ? AND data_evento = ? AND nome = ? FOR UPDATE;`
    * Conteggio invitati seduti e verifica capienza residua.
-   * Assegnazione dell'ospite: `UPDATE PARTECIPAZIONE SET tavolo_nome_numero = ? WHERE codice_fiscale = ?;`
+   * Assegnazione dell'ospite: `UPDATE PARTECIPAZIONE SET tavolo_nome = ? WHERE codice_fiscale = ? AND username_coppia = ? AND data_evento = ?;`
    * `commit();` (rilascio immediato del lock).
 
 ---

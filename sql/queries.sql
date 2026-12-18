@@ -1,251 +1,207 @@
 -- =============================================================================
--- QUERY STATISTICHE ED ANALITICHE (OLAP) - WEDDING PLANNER AGENCY
--- DBMS Target: MySQL 8.0 Community Server
--- File: sql/queries.sql
--- Descrizione: 8 interrogazioni complesse per il controllo direzionale,
--- monitoraggio finanziario, gestione del personale e analisi delle performance.
+-- INTERROGAZIONI ANALITICHE (STAT-01..08) & OPERAZIONI TRANSAZIONALI (OP-01..13)
+-- File: sql/queries.sql (allineato a sql/ddl.sql e sql/dml.sql)
 -- =============================================================================
 
 USE wedding_planner;
 
--- -----------------------------------------------------------------------------
--- [STAT-01] Fornitori Maggiormente Contrattualizzati per Categoria e Spesa Media
--- Obiettivo: Individuare, per ciascun settore merceologico, i fornitori partner
--- con cui sono stati stipulati contratti, calcolando il volume contratti,
--- il fatturato totale generato e la spesa media, ordinati per popolarita.
--- -----------------------------------------------------------------------------
+-- =============================================================================
+-- PARTE A: LE 8 INTERROGAZIONI STATISTICHE DIREZIONALI (OLAP)
+-- =============================================================================
+
+-- [STAT-01] Fornitori maggiormente contrattualizzati per categoria e spesa media
 SELECT 
     f.nome_categoria AS Categoria,
     f.partita_iva AS PartitaIVA,
     f.ragione_sociale AS Fornitore,
     COUNT(c.numero_preventivo) AS NumeroContrattiStipulati,
-    COALESCE(SUM(c.importo_concordato), 0.00) AS TotaleFatturato,
-    ROUND(COALESCE(AVG(c.importo_concordato), 0.00), 2) AS SpesaMediaPerContratto,
+    COALESCE(SUM(c.importo_definitivo), 0.00) AS TotaleFatturato,
+    ROUND(COALESCE(AVG(c.importo_definitivo), 0.00), 2) AS SpesaMediaPerContratto,
     DENSE_RANK() OVER (
-        PARTITION BY f.nome_categoria 
-        ORDER BY COUNT(c.numero_preventivo) DESC, SUM(c.importo_concordato) DESC
+        PARTITION BY f.nome_categoria
+        ORDER BY COUNT(c.numero_preventivo) DESC, COALESCE(SUM(c.importo_definitivo), 0.00) DESC
     ) AS PosizioneClassifica
 FROM FORNITORE f
-LEFT JOIN PREVENTIVO p 
-    ON f.partita_iva = p.fornitore_piva
-LEFT JOIN CONTRATTO c 
-    ON p.numero_preventivo = c.numero_preventivo 
-   AND p.fornitore_piva = c.fornitore_piva
-WHERE f.attivo = 'S'
+LEFT JOIN PREVENTIVO p ON f.partita_iva = p.fornitore_piva
+LEFT JOIN CONTRATTO c ON p.fornitore_piva = c.fornitore_piva AND p.numero = c.numero_preventivo
 GROUP BY f.nome_categoria, f.partita_iva, f.ragione_sociale
 ORDER BY f.nome_categoria, PosizioneClassifica;
 
-
--- -----------------------------------------------------------------------------
--- [STAT-02] Monitoraggio Scostamento Budget (Variance Analysis) per Eventi Attivi
--- Obiettivo: Valutare la salute economico-finanziaria dei matrimoni in corso,
--- confrontando il budget allocato con gli impegni contrattuali assunti
--- (somma contratti fornitori + costo affitto location).
--- -----------------------------------------------------------------------------
+-- [STAT-02] Monitoraggio scostamento budget (Variance Analysis) per eventi attivi
 SELECT 
     e.username_coppia AS Coppia,
     e.data AS DataEvento,
     e.stato AS StatoEvento,
-    e.budget_effettivo AS BudgetAllocato,
-    COALESCE(SUM(DISTINCT l.costo_affitto), 0.00) AS CostoTotaleLocation,
-    COALESCE(SUM(c.importo_concordato), 0.00) AS CostoTotaleFornitori,
-    (COALESCE(SUM(DISTINCT l.costo_affitto), 0.00) + COALESCE(SUM(c.importo_concordato), 0.00)) AS CostoTotaleImpegnato,
-    (e.budget_effettivo - (COALESCE(SUM(DISTINCT l.costo_affitto), 0.00) + COALESCE(SUM(c.importo_concordato), 0.00))) AS ResiduoMargine,
-    ROUND(
-        ((COALESCE(SUM(DISTINCT l.costo_affitto), 0.00) + COALESCE(SUM(c.importo_concordato), 0.00)) / e.budget_effettivo) * 100, 
-        2
-    ) AS PercentualeBudgetConsumato
+    e.budget_approvato AS BudgetAllocato,
+    COALESCE(loc.CostoLocation, 0.00) AS CostoTotaleLocation,
+    COALESCE(ctr.CostoFornitori, 0.00) AS CostoTotaleFornitori,
+    (COALESCE(loc.CostoLocation, 0.00) + COALESCE(ctr.CostoFornitori, 0.00)) AS CostoTotaleImpegnato,
+    (e.budget_approvato - (COALESCE(loc.CostoLocation, 0.00) + COALESCE(ctr.CostoFornitori, 0.00))) AS ResiduoMargine,
+    ROUND(((COALESCE(loc.CostoLocation, 0.00) + COALESCE(ctr.CostoFornitori, 0.00)) / e.budget_approvato) * 100, 2) AS PercentualeBudgetConsumato
 FROM EVENTO e
-LEFT JOIN SVOLGIMENTO_EVENTO se 
-    ON e.username_coppia = se.username_coppia 
-   AND e.data = se.data_evento
-LEFT JOIN LOCATION l 
-    ON se.nome_location = l.nome_location
-LEFT JOIN PREVENTIVO p 
-    ON e.username_coppia = p.username_coppia 
-   AND e.data = p.data_evento
-LEFT JOIN CONTRATTO c 
-    ON p.numero_preventivo = c.numero_preventivo 
-   AND p.fornitore_piva = c.fornitore_piva
+LEFT JOIN (
+    SELECT ss.username_coppia, ss.data_evento, SUM(l.prezzo_affitto) AS CostoLocation
+    FROM SI_SVOLGE ss
+    JOIN LOCATION l ON ss.nome_location = l.nome
+    GROUP BY ss.username_coppia, ss.data_evento
+) loc ON e.username_coppia = loc.username_coppia AND e.data = loc.data_evento
+LEFT JOIN (
+    SELECT p.username_coppia, p.data_evento, SUM(c.importo_definitivo) AS CostoFornitori
+    FROM PREVENTIVO p
+    JOIN CONTRATTO c ON p.fornitore_piva = c.fornitore_piva AND p.numero = c.numero_preventivo
+    GROUP BY p.username_coppia, p.data_evento
+) ctr ON e.username_coppia = ctr.username_coppia AND e.data = ctr.data_evento
 WHERE e.stato IN ('in_pianificazione', 'confermato', 'completato')
-GROUP BY e.username_coppia, e.data, e.stato, e.budget_effettivo
 ORDER BY e.data ASC;
 
-
--- -----------------------------------------------------------------------------
--- [STAT-03] Tasso di Conversione Commerciale per Fornitore Partner
--- Obiettivo: Misurare l efficacia dei fornitori nel convertire i preventivi
--- richiesti e presentati agli sposi in contratti formali di ingaggio.
--- -----------------------------------------------------------------------------
+-- [STAT-03] Tasso di conversione commerciale (preventivi -> contratti) per fornitore
 SELECT 
     f.partita_iva AS PartitaIVA,
     f.ragione_sociale AS Fornitore,
     f.nome_categoria AS Categoria,
-    COUNT(p.numero_preventivo) AS PreventiviEmessi,
+    COUNT(p.numero) AS PreventiviEmessi,
     COUNT(c.numero_preventivo) AS ContrattiFinalizzati,
     ROUND(
-        CASE 
-            WHEN COUNT(p.numero_preventivo) > 0 
-            THEN (COUNT(c.numero_preventivo) / COUNT(p.numero_preventivo)) * 100 
-            ELSE 0.00 
-        END, 
-        2
+        CASE WHEN COUNT(p.numero) > 0
+             THEN (COUNT(c.numero_preventivo) * 100.0) / COUNT(p.numero)
+             ELSE 0.00
+        END, 2
     ) AS TassoConversionePercentuale
 FROM FORNITORE f
-JOIN PREVENTIVO p 
-    ON f.partita_iva = p.fornitore_piva
-LEFT JOIN CONTRATTO c 
-    ON p.numero_preventivo = c.numero_preventivo 
-   AND p.fornitore_piva = c.fornitore_piva
+JOIN PREVENTIVO p ON f.partita_iva = p.fornitore_piva
+LEFT JOIN CONTRATTO c ON p.fornitore_piva = c.fornitore_piva AND p.numero = c.numero_preventivo
 GROUP BY f.partita_iva, f.ragione_sociale, f.nome_categoria
-HAVING COUNT(p.numero_preventivo) >= 1
 ORDER BY TassoConversionePercentuale DESC, ContrattiFinalizzati DESC;
 
-
--- -----------------------------------------------------------------------------
--- [STAT-04] Produttivita e Gradimento Wedding Planner
--- Obiettivo: Analizzare le performance di ciascun wedding planner dello staff:
--- numero di eventi gestiti e portati a termine, e indice di gradimento medio.
--- -----------------------------------------------------------------------------
+-- [STAT-04] Carico di lavoro e produttivita dei Wedding Planner
 SELECT 
     d.codice_fiscale AS CodiceFiscale,
-    CONCAT(p.nome, ' ', p.cognome) AS WeddingPlanner,
-    COUNT(DISTINCT e.username_coppia) AS EventiCompletati,
-    ROUND(COALESCE(AVG(r.voto_complessivo), 0.00), 2) AS MediaVotoGlobale,
-    ROUND(COALESCE(AVG(r.valutazione_servizio), 0.00), 2) AS MediaValutazioneServizio,
-    ROUND(COALESCE(AVG(r.valutazione_stress_free), 0.00), 2) AS IndiceStressFree,
-    COUNT(r.voto_complessivo) AS NumeroRecensioniRicevute
+    CONCAT(p.nome, ' ', p.cognome) AS Dipendente,
+    COUNT(DISTINCT CONCAT(e.username_coppia, e.data)) AS EventiSeguiti,
+    SUM(CASE WHEN e.stato = 'completato' THEN 1 ELSE 0 END) AS EventiCompletati,
+    ROUND(AVG(r.voto), 2) AS ValutazioneMediaPortfolio
 FROM DIPENDENTE d
-JOIN PERSONA p 
-    ON d.codice_fiscale = p.codice_fiscale
-JOIN ASSEGNAZIONE_DIPENDENTE ad 
-    ON d.codice_fiscale = ad.dipendente_cf
-JOIN EVENTO e 
-    ON ad.username_coppia = e.username_coppia
-LEFT JOIN RECENSIONE r 
-    ON e.username_coppia = r.username_coppia 
-   AND e.data = r.data_evento
-WHERE e.stato = 'completato'
+JOIN PERSONA p ON d.codice_fiscale = p.codice_fiscale
+JOIN ASSEGNAZIONE a ON d.codice_fiscale = a.dipendente_cf
+JOIN EVENTO e ON a.username_coppia = e.username_coppia AND a.data_evento = e.data
+LEFT JOIN RECENSIONE r ON e.username_coppia = r.username_coppia AND e.data = r.data_evento
 GROUP BY d.codice_fiscale, p.nome, p.cognome
-ORDER BY MediaVotoGlobale DESC, EventiCompletati DESC;
+ORDER BY EventiCompletati DESC, EventiSeguiti DESC;
 
-
--- -----------------------------------------------------------------------------
--- [STAT-05] Benchmark di Costo, Invitati e Soddisfazione per Tipo Cerimonia
--- Obiettivo: Confrontare le diverse tipologie di rito (Civile, Religioso, Simbolico)
--- in termini di dimensione media ospiti, budget impiegato e soddisfazione sposi.
--- -----------------------------------------------------------------------------
+-- [STAT-05] Benchmark di budget, invitati e soddisfazione per tipo di cerimonia
 SELECT 
-    e.tipo_cerimonia AS TipologiaCerimonia,
-    COUNT(DISTINCT e.username_coppia) AS TotaleEventiCensiti,
-    ROUND(AVG(e.budget_effettivo), 2) AS BudgetMedioAllocato,
-    ROUND(AVG(e.n_invitati_previsti), 1) AS MediaInvitatiPrevisti,
-    ROUND(
-        AVG(e.budget_effettivo / e.n_invitati_previsti), 
-        2
-    ) AS CostoMedioTeoricoPerInvitato,
-    ROUND(COALESCE(AVG(r.voto_complessivo), 0.00), 2) AS LivelloGradimentoMedio
+    e.tipo_cerimonia AS TipoCerimonia,
+    COUNT(e.data) AS NumeroEventi,
+    ROUND(AVG(e.budget_approvato), 2) AS BudgetMedio,
+    ROUND(AVG(e.n_invitati_confermati), 1) AS MediaInvitatiConfermati,
+    ROUND(AVG(r.voto), 2) AS ValutazioneMedia
 FROM EVENTO e
-LEFT JOIN RECENSIONE r 
-    ON e.username_coppia = r.username_coppia 
-   AND e.data = r.data_evento
+LEFT JOIN RECENSIONE r ON e.username_coppia = r.username_coppia AND e.data = r.data_evento
 GROUP BY e.tipo_cerimonia
-ORDER BY TotaleEventiCensiti DESC;
+ORDER BY NumeroEventi DESC;
 
-
--- -----------------------------------------------------------------------------
--- [STAT-06] Frequenza d Uso, Occupazione e Spesa Media per Location
--- Obiettivo: Esaminare la saturazione e il volume d affari indirizzato
--- verso le strutture ricettive e ville convenzionate con l agenzia.
--- -----------------------------------------------------------------------------
+-- [STAT-06] Frequenza d'uso, capienza e canone medio delle Location
 SELECT 
-    l.nome_location AS Struttura,
-    l.tipologia AS TipologiaSede,
-    l.citta AS Citta,
-    l.capienza_massima AS CapienzaMassima,
-    l.costo_affitto AS CanoneBase,
-    COUNT(se.username_coppia) AS NumeroUtilizzi,
-    ROUND(COALESCE(AVG(e.n_invitati_previsti), 0), 0) AS MediaInvitatiOspitati,
-    ROUND(
-        (COALESCE(AVG(e.n_invitati_previsti), 0) / l.capienza_massima) * 100, 
-        2
-    ) AS TassoOccupazioneMedioPercentuale,
-    SUM(l.costo_affitto) AS FatturatoTotaleAffitti
+    l.nome AS Location,
+    l.capienza_max AS CapienzaMassima,
+    l.prezzo_affitto AS CanoneAffitto,
+    COUNT(DISTINCT CONCAT(ss.username_coppia, ss.data_evento)) AS EventiOspitati,
+    ROUND(COALESCE(AVG(e.n_invitati_confermati), 0), 1) AS MediaInvitatiConfermati
 FROM LOCATION l
-LEFT JOIN SVOLGIMENTO_EVENTO se 
-    ON l.nome_location = se.nome_location
-LEFT JOIN EVENTO e 
-    ON se.username_coppia = e.username_coppia 
-   AND se.data_evento = e.data
-GROUP BY l.nome_location, l.tipologia, l.citta, l.capienza_massima, l.costo_affitto
-ORDER BY NumeroUtilizzi DESC, FatturatoTotaleAffitti DESC;
+LEFT JOIN SI_SVOLGE ss ON l.nome = ss.nome_location
+LEFT JOIN EVENTO e ON ss.username_coppia = e.username_coppia AND ss.data_evento = e.data
+GROUP BY l.nome, l.capienza_max, l.prezzo_affitto
+ORDER BY EventiOspitati DESC, l.prezzo_affitto DESC;
 
-
--- -----------------------------------------------------------------------------
--- [STAT-07] Monitoraggio Criticita e Percentuale Attivita in Ritardo nella Checklist
--- Obiettivo: Rilevare i colli di bottiglia operativi identificando in quali fasi
--- temporali e per quali template si concentra il maggior tasso di ritardo.
--- Un attivita e in ritardo se data_completamento > scadenza oppure se
--- non completata e scadenza < CURRENT_DATE.
--- -----------------------------------------------------------------------------
+-- [STAT-07] Monitoraggio criticita e percentuale attivita checklist in ritardo
 SELECT 
-    tc.nome_template AS ModelloChecklist,
-    ac.fase_temporale AS FaseOperativa,
-    COUNT(ac.codice_attivita) AS TotaleAttivitaFase,
-    SUM(
-        CASE 
-            WHEN (ac.data_completamento IS NOT NULL AND ac.data_completamento > ac.scadenza)
-              OR (ac.stato <> 'completata' AND ac.scadenza < '2025-06-25') 
-            THEN 1 
-            ELSE 0 
-        END
-    ) AS NumeroAttivitaInRitardo,
-    ROUND(
-        (SUM(
-            CASE 
-                WHEN (ac.data_completamento IS NOT NULL AND ac.data_completamento > ac.scadenza)
-                  OR (ac.stato <> 'completata' AND ac.scadenza < '2025-06-25') 
-                THEN 1 
-                ELSE 0 
-            END
-        ) / COUNT(ac.codice_attivita)) * 100, 
-        2
-    ) AS PercentualeRitardo
-FROM ATTIVITA_CHECKLIST ac
-JOIN CHECKLIST c 
-    ON ac.username_coppia = c.username_coppia 
-   AND ac.data_evento = c.data_evento
-JOIN TEMPLATE_CHECKLIST tc 
-    ON c.id_template = tc.id_template
-GROUP BY tc.nome_template, ac.fase_temporale
-ORDER BY PercentualeRitardo DESC, TotaleAttivitaFase DESC;
+    e.tipo_cerimonia AS TipoCerimonia,
+    ac.fase AS FaseOrganizzativa,
+    COUNT(ac.titolo) AS TotaleAttivita,
+    SUM(CASE
+        WHEN (ac.data_completamento IS NOT NULL AND ac.data_completamento > ac.scadenza)
+          OR (ac.data_completamento IS NULL AND CURRENT_DATE > ac.scadenza) THEN 1
+        ELSE 0
+    END) AS AttivitaInRitardo,
+    ROUND((SUM(CASE
+        WHEN (ac.data_completamento IS NOT NULL AND ac.data_completamento > ac.scadenza)
+          OR (ac.data_completamento IS NULL AND CURRENT_DATE > ac.scadenza) THEN 1
+        ELSE 0
+    END) * 100.0) / COUNT(ac.titolo), 2) AS PercentualeRitardi
+FROM EVENTO e
+JOIN ATTIVITA_CHECKLIST ac ON e.username_coppia = ac.username_coppia AND e.data = ac.data_evento
+GROUP BY e.tipo_cerimonia, ac.fase
+ORDER BY PercentualeRitardi DESC, TotaleAttivita DESC;
 
-
--- -----------------------------------------------------------------------------
--- [STAT-08] Tracciamento Ospiti Ricorrenti e Totale Quote Donate
--- Obiettivo: Identificare le persone fisiche invitate a piu matrimoni organizzati
--- dall agenzia, calcolando il numero di eventi a cui hanno partecipato e
--- il volume finanziario totale delle quote e donazioni effettuate.
--- -----------------------------------------------------------------------------
+-- [STAT-08] Tracciamento ospiti ricorrenti (> 1 evento) e totale quote donate
 SELECT 
     p.codice_fiscale AS CodiceFiscale,
-    CONCAT(p.nome, ' ', p.cognome) AS NominativoOspite,
+    CONCAT(p.nome, ' ', p.cognome) AS Invitato,
     p.email AS Email,
-    COUNT(DISTINCT part.username_coppia) AS MatrimoniCuiRisultaInvitato,
+    COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) AS MatrimoniCuiRisultaInvitato,
     SUM(CASE WHEN part.stato = 'CONFERMATO' THEN 1 ELSE 0 END) AS MatrimoniConPresenzaConfermata,
-    COUNT(qr.data_ora) AS NumeroDonazioniEffettuate,
-    COALESCE(SUM(qr.importo), 0.00) AS TotaleQuoteRegaloVersate,
-    ROUND(COALESCE(AVG(qr.importo), 0.00), 2) AS DonazioneMediaPerEvento
+    COUNT(qr.data_prenotazione) AS NumeroDonazioniEffettuate,
+    COALESCE(SUM(qr.quota), 0.00) AS TotaleQuoteRegaloVersate
 FROM PERSONA p
-JOIN INVITATO i 
-    ON p.codice_fiscale = i.codice_fiscale
-JOIN PARTECIPAZIONE part 
-    ON i.codice_fiscale = part.codice_fiscale
-LEFT JOIN QUOTA_REGALO qr 
-    ON part.codice_fiscale = qr.codice_fiscale 
-   AND part.username_coppia = qr.username_coppia 
-   AND part.data_evento = qr.data_evento
-   AND qr.stato = 'confermato'
+JOIN INVITATO i ON p.codice_fiscale = i.codice_fiscale
+JOIN PARTECIPAZIONE part ON i.codice_fiscale = part.codice_fiscale
+LEFT JOIN QUOTA_REGALO qr ON part.codice_fiscale = qr.codice_fiscale
+    AND part.username_coppia = qr.username_coppia
+    AND part.data_evento = qr.data_evento
+    AND qr.stato = 'confermato'
 GROUP BY p.codice_fiscale, p.nome, p.cognome, p.email
-HAVING COUNT(DISTINCT part.username_coppia) > 1
+HAVING COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) > 1
 ORDER BY TotaleQuoteRegaloVersate DESC, MatrimoniCuiRisultaInvitato DESC;
+
+
+-- =============================================================================
+-- PARTE B: LE 13 OPERAZIONI INTERATTIVE SEMPLICI (OLTP - PREPARED STATEMENTS)
+-- =============================================================================
+
+-- [OP-01] Registrazione nuova coppia con due coniugi
+-- INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES (?, ?, ?, ?, ?);
+-- INSERT INTO COPPIA (username, cf_coniuge1, cf_coniuge2, data_registrazione, data_prevista, budget_indicativo) VALUES (?, ?, ?, CURRENT_DATE, ?, ?);
+
+-- [OP-02] Creazione evento, assegnazione staff con ruolo e prenotazione location
+-- INSERT INTO EVENTO (username_coppia, data, tipologia, budget_approvato, n_invitati_previsti, n_invitati_confermati, stato, tipo_cerimonia) VALUES (?, ?, ?, ?, ?, 0, 'in_pianificazione', ?);
+-- INSERT INTO ASSEGNAZIONE (username_coppia, data_evento, dipendente_cf, data_inizio, nome_ruolo) VALUES (?, ?, ?, CURRENT_DATE, ?);
+-- INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, ora_inizio, ora_fine, uso) VALUES (?, ?, ?, ?, ?, ?);
+
+-- [OP-03] Istanziazione automatica checklist da template
+-- INSERT INTO ATTIVITA_CHECKLIST (username_coppia, data_evento, titolo, descrizione, fase, priorita, scadenza, dipendente_cf, voce_template_nome, voce_template_titolo)
+-- SELECT ?, ?, v.titolo, v.descrizione, v.fase, v.priorita, DATE_SUB(?, INTERVAL v.giorni_prima DAY), ?, v.nome_template, v.titolo
+-- FROM VOCE_CHECKLIST v JOIN TEMPLATE_CHECKLIST t ON v.nome_template = t.nome WHERE t.tipo_cerimonia = ?;
+
+-- [OP-04] Inserimento fornitore e collaborazione attiva
+-- INSERT INTO FORNITORE (partita_iva, ragione_sociale, email, telefono, zona_operativa, nome_categoria) VALUES (?, ?, ?, ?, ?, ?);
+-- INSERT INTO COLLABORAZIONE (fornitore_piva, data_inizio, stato, valutazione, note) VALUES (?, CURRENT_DATE, 'attiva', ?, ?);
+
+-- [OP-05] Richiesta preventivo a fornitore
+-- INSERT INTO PREVENTIVO (fornitore_piva, numero, data_emissione, importo, descrizione_servizi, stato, username_coppia, data_evento, dipendente_cf) VALUES (?, ?, CURRENT_DATE, ?, ?, 'in_attesa', ?, ?, ?);
+
+-- [OP-06] Accettazione preventivo e stipula contratto fornitore
+-- UPDATE PREVENTIVO SET stato = 'accettato' WHERE fornitore_piva = ? AND numero = ?;
+-- INSERT INTO CONTRATTO (fornitore_piva, numero_preventivo, data_firma, importo_definitivo, acconto, saldo, stato_pagamento, commissione_agenzia) VALUES (?, ?, CURRENT_DATE, ?, ?, ?, 'acconto', ?);
+
+-- [OP-07] Censimento invitato e partecipazione
+-- INSERT INTO INVITATO (codice_fiscale, fascia_eta) VALUES (?, ?);
+-- INSERT INTO PARTECIPAZIONE (codice_fiscale, username_coppia, data_evento, stato, relazione_sposi, allergie, preferenza_menu, trasporto) VALUES (?, ?, ?, 'IN_ATTESA', ?, ?, ?, ?);
+
+-- [OP-08] Conferma RSVP e assegnazione posto al tavolo
+-- UPDATE PARTECIPAZIONE SET stato = 'CONFERMATO', tavolo_nome = ? WHERE codice_fiscale = ? AND username_coppia = ? AND data_evento = ?;
+
+-- [OP-09] Inserimento voce regalo nella lista nozze
+-- INSERT INTO REGALO (username_coppia, data_evento, nome, descrizione, prezzo, tipologia, link, negozio, stato) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'disponibile');
+
+-- [OP-10] Registrazione quota regalo (su regalo o quota libera NULL)
+-- INSERT INTO QUOTA_REGALO (codice_fiscale, username_coppia, data_evento, data_prenotazione, quota, messaggio_auguri, stato, nome_regalo) VALUES (?, ?, ?, NOW(), ?, ?, 'confermato', ?);
+
+-- [OP-11] Chiusura attivita checklist
+-- UPDATE ATTIVITA_CHECKLIST SET data_completamento = CURRENT_DATE WHERE username_coppia = ? AND data_evento = ? AND titolo = ?;
+
+-- [OP-12] Inserimento attivita nella timeline con responsabile esclusivo (exact-1)
+-- INSERT INTO ATTIVITA_TIMELINE (username_coppia, data_evento, orario_previsto, titolo, durata_minuti, luogo, stato, dipendente_cf, fornitore_piva) VALUES (?, ?, ?, ?, ?, ?, 'pianificata', ?, ?);
+
+-- [OP-13] Registrazione recensione e foto portfolio post-evento
+-- INSERT INTO RECENSIONE (username_coppia, data_evento, voto, testo, data, tag_stile, stagione) VALUES (?, ?, ?, ?, CURRENT_DATE, ?, ?);
+-- INSERT INTO FOTO (username_coppia, data_evento, percorso_file, didascalia, autore, data_scatto) VALUES (?, ?, ?, ?, ?, ?);
