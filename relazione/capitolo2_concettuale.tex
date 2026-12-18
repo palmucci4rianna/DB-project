@@ -6,6 +6,7 @@ La progettazione concettuale è stata condotta adottando una strategia mista: un
 Data l'ampiezza del dominio — composto da \textbf{34 entità} e \textbf{45 associazioni} nello schema definitivo DB-MAIN (\texttt{er/wedding-planner.lun}) — la concettualizzazione è stata organizzata in sette aree logico-funzionali coordinate:
 
 \begin{enumerate}[noitemsep]
+\sloppy
     \item \textbf{Area Persone e Gerarchia:} Radice \texttt{PERSONA} con specializzazione totale e sovrapposta $(t, o)$ in \texttt{DIPENDENTE}, \texttt{CONIUGE} e \texttt{INVITATO}.
     \item \textbf{Area Risorse Umane e Staff:} \texttt{RUOLO}, \texttt{ASSENZA}, \texttt{MOTIVO\_ASSENZA} e \texttt{ASSEGNAZIONE} con ruolo per singolo evento.
     \item \textbf{Area Committenti e Consulenza:} \texttt{COPPIA}, \texttt{COMUNICAZIONE} e \texttt{APPUNTAMENTO}.
@@ -25,60 +26,75 @@ Partendo dallo schema scheletro centrato sui concetti portanti (\texttt{PERSONA}
     \item \textbf{Lista Nozze flessibile (\texttt{QUOTA\_REGALO}):} Trasformazione dell'associazione tra invitato e regalo in entità \texttt{QUOTA\_REGALO} collegata $(1,1)$ a \texttt{PARTECIPAZIONE} (ammettendo donazioni anche da invitati assenti) e $(0,1)$ a \texttt{REGALO} (ammettendo quote monetarie libere).
 \end{itemize}
 
-La Figura~\ref{fig:er_completo} mostra la vista d'insieme dello schema concettuale realizzato in \textbf{DB-MAIN}, mentre le Figure~\ref{fig:er_aree_1}--\ref{fig:er_aree_2} ne evidenziano le aree di dettaglio.
+La Figura~\ref{fig:er_completo} mostra la vista d'insieme dello schema concettuale realizzato in \textbf{DB-MAIN}, mentre le Figure~\ref{fig:er_aree_1}--\ref{fig:er_aree_3} ne evidenziano le aree di dettaglio.
 
 \begin{figure}[h!]
     \centering
-    \includegraphics[width=\textwidth]{img/er-completo.png}
+    \IfFileExists{img/er-completo.png}{%
+        \includegraphics[width=\textwidth]{img/er-completo.png}%
+    }{%
+        \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.2cm}\textit{[Inserire qui l'immagine dello schema ER completo: \texttt{relazione/img/er-completo.png}]}\vspace{1.2cm}}}%
+    }
     \caption{Schema Concettuale E/R completo in DB-MAIN (34 entità, 45 associazioni).}
     \label{fig:er_completo}
 \end{figure}
 
-\begin{figure}[h!]
+\begin{figure}[p]
     \centering
-    \begin{subfigure}[b]{0.49\textwidth}
+    \begin{subfigure}[b]{0.95\textwidth}
+        \centering
         \includegraphics[width=\textwidth]{img/er_area1_staff_coppia.png}
         \caption{Staff, Assenze, Persona, Coniuge e Coppia.}
     \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.49\textwidth}
+    \vspace{0.5cm}
+    \begin{subfigure}[b]{0.95\textwidth}
+        \centering
         \includegraphics[width=\textwidth]{img/er_area2_invitati_nozze.png}
         \caption{Invitati, Partecipazione, Tavoli e Lista Nozze.}
     \end{subfigure}
-    \vspace{0.3cm}
-    \begin{subfigure}[b]{0.49\textwidth}
-        \includegraphics[width=\textwidth]{img/er_area3_fornitori_preventivi.png}
-        \caption{Assegnazione, Fornitori, Preventivi e Contratti.}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.49\textwidth}
-        \includegraphics[width=\textwidth]{img/er_area4_evento_location.png}
-        \caption{Evento, Location, Recensione e Portfolio Foto.}
-    \end{subfigure}
-    \caption{Dettaglio delle aree concettuali (Parte 1: Staff, Ospiti, Fornitori, Evento).}
+    \caption{Dettaglio delle aree concettuali (Parte 1: Staff, Coppia, Ospiti e Lista Nozze).}
     \label{fig:er_aree_1}
 \end{figure}
 
-\begin{figure}[h!]
+\begin{figure}[p]
     \centering
-    \begin{subfigure}[b]{0.49\textwidth}
+    \begin{subfigure}[b]{0.95\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/er_area3_fornitori_preventivi.png}
+        \caption{Assegnazione, Fornitori, Preventivi e Contratti.}
+    \end{subfigure}
+    \vspace{0.5cm}
+    \begin{subfigure}[b]{0.95\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/er_area4_evento_location.png}
+        \caption{Evento, Location, Recensione e Portfolio Foto.}
+    \end{subfigure}
+    \caption{Dettaglio delle aree concettuali (Parte 2: Fornitori, Preventivi, Evento e Location).}
+    \label{fig:er_aree_2}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \begin{subfigure}[b]{0.95\textwidth}
+        \centering
         \includegraphics[width=\textwidth]{img/er_area5_pacchetti_checklist.png}
         \caption{Pacchetti, Incarichi, Pagamenti e Checklist.}
     \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.49\textwidth}
+    \vspace{0.5cm}
+    \begin{subfigure}[b]{0.95\textwidth}
+        \centering
         \includegraphics[width=\textwidth]{img/er_area6_timeline_cerimonia.png}
         \caption{Template Checklist, Tipo Cerimonia e Timeline.}
     \end{subfigure}
-    \caption{Dettaglio delle aree concettuali (Parte 2: Contratti Agenzia, Checklist e Timeline).}
-    \label{fig:er_aree_2}
+    \caption{Dettaglio delle aree concettuali (Parte 3: Contratti Agenzia, Checklist e Timeline).}
+    \label{fig:er_aree_3}
 \end{figure}
 
 \section{Dizionario Completo delle Entità (34 Entità)}
 La Tabella~\ref{tab:dizionario_entita} riporta il dizionario completo di tutte le 34 entità dello schema concettuale.
 
 {\footnotesize
-\begin{longtable}{L{3.1cm} L{4.0cm} L{3.0cm} L{4.6cm}}
+\begin{longtable}{L{2.9cm} L{3.8cm} L{2.9cm} L{4.5cm}}
 \caption{Dizionario completo delle 34 entità dello schema concettuale.} \label{tab:dizionario_entita} \\
 \toprule
 \textbf{Entità} & \textbf{Descrizione Semantica} & \textbf{Identificatore} & \textbf{Attributi Principali} \\
@@ -135,7 +151,7 @@ La Tabella~\ref{tab:dizionario_entita} riporta il dizionario completo di tutte l
 La Tabella~\ref{tab:dizionario_associazioni} documenta tutte le 45 associazioni presenti nello schema DB-MAIN con le rispettive cardinalità $(min, max)$.
 
 {\footnotesize
-\begin{longtable}{L{2.8cm} L{3.6cm} L{3.6cm} L{4.7cm}}
+\begin{longtable}{L{2.7cm} L{3.4cm} L{3.4cm} L{4.6cm}}
 \caption{Dizionario completo delle 45 associazioni dello schema concettuale.} \label{tab:dizionario_associazioni} \\
 \toprule
 \textbf{Associazione} & \textbf{Entità A (Card.)} & \textbf{Entità B (Card.)} & \textbf{Significato e Attributi} \\
@@ -218,7 +234,8 @@ Tutti i vincoli aziendali non catturabili dalle sole cardinalità $(min, max)$ n
     \item \textbf{Coerenza Temporale Assenze:} In ogni assenza, la data di fine non può precedere la data di inizio, e due assenze dello stesso dipendente non possono sovrapporsi temporalmente:
     \begin{multline*}
     \forall a_1, a_2 \in \text{ASSENZA} : a_1.\text{data\_inizio} \le a_1.\text{data\_fine} \land \\
-    (a_1 \neq a_2 \land a_1.\text{DIPENDENTE} = a_2.\text{DIPENDENTE}) \implies (a_1.\text{data\_fine} < a_2.\text{data\_inizio} \lor a_2.\text{data\_fine} < a_1.\text{data\_inizio})
+    (a_1 \neq a_2 \land a_1.\text{DIPENDENTE} = a_2.\text{DIPENDENTE}) \implies \\
+    (a_1.\text{data\_fine} < a_2.\text{data\_inizio} \lor a_2.\text{data\_fine} < a_1.\text{data\_inizio})
     \end{multline*}
 
     \item \textbf{Coerenza Assegnazione e Ruolo Abilitato:} Un dipendente può essere assegnato a un evento in un determinato ruolo solo se risulta abilitato a tale ruolo (\texttt{ricopre}) e non risulta assente (\texttt{ASSENZA}) nel giorno dell'evento:
@@ -228,12 +245,19 @@ Tutti i vincoli aziendali non catturabili dalle sole cardinalità $(min, max)$ n
     \end{multline*}
 
     \item \textbf{Limite Carico Contemporaneo per Ruolo:} Il numero di eventi attivi contemporaneamente assegnati a un dipendente in un dato ruolo non può eccedere la soglia \texttt{max\_eventi\_contemporanei} del ruolo stesso:
-    \[ \forall d \in \text{DIPENDENTE}, r \in \text{RUOLO} : \text{COUNT}(e \in \text{EVENTI\_ATTIVI}(d, r)) \le r.\text{max\_eventi\_contemporanei} \]
+    \begin{multline*}
+    \forall d \in \text{DIPENDENTE}, r \in \text{RUOLO} : \\
+    \text{COUNT}(e \in \text{EVENTI\_ATTIVI}(d, r)) \le r.\text{max\_eventi\_contemporanei}
+    \end{multline*}
 
     \item \textbf{Unicità Assegnazione Attiva per Evento e Ruolo:} Per uno stesso evento e ruolo può esistere al più un'assegnazione attiva (\texttt{data\_fine IS NULL}) nello stesso istante temporale.
 
     \item \textbf{Coerenza Temporale Utilizzo Location:} Per ciascuna sede utilizzata (\texttt{si\_svolge}), l'orario di inizio deve precedere l'orario di fine e non possono esservi sovrapposizioni sulla stessa \texttt{LOCATION} nella medesima data:
-    \[ \forall s_1, s_2 \in \text{si\_svolge} : (s_1.\text{LOCATION} = s_2.\text{LOCATION} \land s_1.\text{EVENTO}.\text{data} = s_2.\text{EVENTO}.\text{data}) \implies (s_1.\text{ora\_fine} \le s_2.\text{ora\_inizio} \lor s_2.\text{ora\_fine} \le s_1.\text{ora\_inizio}) \]
+    \begin{multline*}
+    \forall s_1, s_2 \in \text{si\_svolge} : (s_1.\text{LOCATION} = s_2.\text{LOCATION} \\
+    \land s_1.\text{EVENTO}.\text{data} = s_2.\text{EVENTO}.\text{data}) \\
+    \implies (s_1.\text{ora\_fine} \le s_2.\text{ora\_inizio} \lor s_2.\text{ora\_fine} \le s_1.\text{ora\_inizio})
+    \end{multline*}
 
     \item \textbf{Capienza Complessiva Location vs Invitati:} Il numero di invitati confermati o previsti per l'evento non può superare la capienza massima della location principale di ricevimento (\texttt{n\_invitati\_confermati} $\le \text{LOCATION.capienza\_max}$).
 
@@ -244,12 +268,18 @@ Tutti i vincoli aziendali non catturabili dalle sole cardinalità $(min, max)$ n
     \[ \forall t \in \text{TAVOLO} : \text{COUNT}(p \in \text{PARTECIPAZIONE} : p.\text{siede} = t) \le t.\text{capienza} \]
 
     \item \textbf{Stato Collaborazione Fornitore per Nuovi Contratti:} È possibile stipulare un nuovo \texttt{CONTRATTO} solo con un fornitore avente almeno una \texttt{COLLABORAZIONE} attiva alla data di firma del contratto:
-    \[ \forall c \in \text{CONTRATTO} \implies \exists k \in \text{COLLABORAZIONE}(c.\text{FORNITORE}) : k.\text{stato} = \text{'attiva'} \land k.\text{data\_inizio} \le c.\text{data\_firma} \]
+    \begin{multline*}
+    \forall c \in \text{CONTRATTO} \implies \exists k \in \text{COLLABORAZIONE}(c.\text{FORNITORE}) : \\
+    k.\text{stato} = \text{'attiva'} \land k.\text{data\_inizio} \le c.\text{data\_firma}
+    \end{multline*}
 
     \item \textbf{Coerenza Economica e Temporale del Contratto:} La firma di un contratto richiede che il preventivo associato sia in stato \texttt{'accettato'}, avvenga prima o al giorno dell'evento ($c.\text{data\_firma} \le e.\text{data}$) e rispetti $\text{acconto} + \text{saldo} = \text{importo\_definitivo}$.
 
     \item \textbf{Coerenza Pagamenti dell'Incarico Agenzia:} La somma dei pagamenti effettuati dalla coppia per un \texttt{INCARICO} non può superare il compenso pattuito, e la data di firma dell'incarico deve precedere o coincidere con la data dell'evento:
-    \[ \forall i \in \text{INCARICO} : \sum_{p \in \text{PAGAMENTO}(i)} p.\text{importo} \le i.\text{compenso\_pattuito} \land i.\text{data\_firma} \le i.\text{EVENTO}.\text{data} \]
+    \begin{multline*}
+    \forall i \in \text{INCARICO} : \sum_{p \in \text{PAGAMENTO}(i)} p.\text{importo} \le i.\text{compenso\_pattuito} \\
+    \land i.\text{data\_firma} \le i.\text{EVENTO}.\text{data}
+    \end{multline*}
 
     \item \textbf{Calcolo Scadenza Checklist:} Quando un'attività di checklist è generata da una voce di template, la sua scadenza è derivata dalla data evento: $\text{scadenza} = \text{EVENTO.data} - \text{VOCE\_CHECKLIST.giorni\_prima} \le \text{EVENTO.data}$.
 

@@ -246,6 +246,7 @@ Sono stati valutati quantitativamente quattro attributi candidati di ridondanza,
 
 \subsection{Ridondanza 1 (ACCETTATA): \texttt{totale\_raccolto} in \texttt{LISTA\_NOZZE}}
 \begin{itemize}[noitemsep]
+\sloppy
     \item \textbf{Dato Derivabile:} $\text{LISTA\_NOZZE.totale\_raccolto} = \sum_{q \in \text{QUOTA\_REGALO}} q.\text{quota}$.
     \item \textbf{Operazioni Impattate:} $OP_A$ = inserimento quota (\texttt{OP-10}, $F_A = 1.800/\text{anno}$); $OP_B$ = visualizzazione riepilogo lista ($F_B = 5.400/\text{anno}$, evento medio con 50 quote).
     \item \textbf{Analisi $OP_A$ (Scrittura):} In $S_1$ (senza ridondanza): 1 scrittura su \texttt{QUOTA\_REGALO} ($2 \times 1.800 = \mathbf{3.600}$). In $S_2$ (con ridondanza): 1 scrittura \texttt{QUOTA\_REGALO} ($2$) + 1 lettura \texttt{LISTA\_NOZZE} ($1$) + 1 aggiornamento \texttt{LISTA\_NOZZE} ($2$) $= 5 \times 1.800 = \mathbf{9.000}$.
@@ -255,6 +256,7 @@ Sono stati valutati quantitativamente quattro attributi candidati di ridondanza,
 
 \subsection{Ridondanza 2 (ACCETTATA): \texttt{n\_invitati\_confermati} in \texttt{EVENTO}}
 \begin{itemize}[noitemsep]
+\sloppy
     \item \textbf{Dato Derivabile:} $\text{COUNT}(p \in \text{PARTECIPAZIONE} : p.\text{stato} = \text{'CONFERMATO'})$.
     \item \textbf{Operazioni Impattate:} $OP_C$ = conferma RSVP (\texttt{OP-08}, $F_C = 1.200/\text{anno}$); $OP_D$ = consultazione scheda evento/catering/capienza ($F_D = 2.400/\text{anno}$, media 127 invitati/evento).
     \item \textbf{Analisi $OP_C$ (Scrittura):} In $S_1$: 1 scrittura \texttt{PARTECIPAZIONE} ($2 \times 1.200 = \mathbf{2.400}$). In $S_2$: scrittura \texttt{PARTECIPAZIONE} ($2$) + lettura \texttt{EVENTO} ($1$) + aggiornamento \texttt{EVENTO} ($2$) $= 5 \times 1.200 = \mathbf{6.000}$.
@@ -264,12 +266,14 @@ Sono stati valutati quantitativamente quattro attributi candidati di ridondanza,
 
 \subsection{Ridondanza 3 (SCARTATA): \texttt{totale\_versato} in \texttt{INCARICO}}
 \begin{itemize}[noitemsep]
+\sloppy
     \item \textbf{Dato Derivabile:} $\sum_{p \in \text{PAGAMENTO}(i)} p.\text{importo}$.
     \item \textbf{Analisi Comparativa:} $OP_E$ = registrazione rata ($F_E = 500/\text{anno}$); $OP_F$ = verifica saldo incarico ($F_F = 400/\text{anno}$, media 2.5 rate). In $S_1$: $(2 \times 500) + (3 \times 400) = \mathbf{2.200}$. In $S_2$: $(5 \times 500) + (1 \times 400) = \mathbf{2.900}$. \textbf{Decisione: SCARTATA} (svantaggiosa aritmeticamente).
 \end{itemize}
 
 \subsection{Ridondanza 4 (SCARTATA): \texttt{posti\_occupati} in \texttt{TAVOLO}}
 \begin{itemize}[noitemsep]
+\sloppy
     \item \textbf{Dato Derivabile:} $\text{COUNT}(p \in \text{PARTECIPAZIONE} : p.\text{siede} = t)$.
     \item \textbf{Analisi Comparativa:} Un tavolo ospita mediamente 10 persone ($S_1 = 14.400$ vs $S_2 = 10.800$ su $F = 1.200/\text{anno}$). Il risparmio è marginale e non giustifica l'introduzione di \textit{row-lock} concorrenti su \texttt{TAVOLO} durante il seating planning. \textbf{Decisione: SCARTATA}.
 \end{itemize}
@@ -296,6 +300,7 @@ Sono stati valutati quantitativamente quattro attributi candidati di ridondanza,
 \subsection{Eliminazione delle Gerarchie di Generalizzazione (IS-A)}
 La gerarchia totale e sovrapposta $(t, o)$ con radice \texttt{PERSONA} e sottotipi \texttt{CONIUGE}, \texttt{DIPENDENTE} e \texttt{INVITATO} è stata ristrutturata caso per caso in base agli accessi:
 \begin{itemize}[noitemsep]
+\sloppy
     \item \textbf{\texttt{CONIUGE} $\rightarrow$ Collasso verso l'alto in \texttt{PERSONA}:} \texttt{CONIUGE} non possiede attributi propri e partecipa solo alle due associazioni \texttt{coniuge\_1} e \texttt{coniuge\_2} verso \texttt{COPPIA}. Collassandolo in \texttt{PERSONA}, \texttt{COPPIA} referenzia direttamente \texttt{PERSONA}.
     \item \textbf{\texttt{DIPENDENTE} $\rightarrow$ Sostituzione con associazione:} Possiede attributi specifici (\texttt{data\_assunzione}, \texttt{data\_fine\_rapporto}) e partecipa a molte associazioni esclusive (\texttt{ASSENZA}, \texttt{ASSEGNAZIONE}, \texttt{ricopre}). Viene tradotto in tabella dedicata con PK \texttt{codice\_fiscale} $\rightarrow$ \texttt{PERSONA}.
     \item \textbf{\texttt{INVITATO} $\rightarrow$ Sostituzione con associazione:} Possiede l'attributo proprio \texttt{fascia\_eta} e viene interrogato frequentemente in blocco nelle statistiche sugli ospiti (\texttt{STAT-08}). Mantenere la tabella dedicata con PK \texttt{codice\_fiscale} $\rightarrow$ \texttt{PERSONA} evita di mescolare dipendenti e coniugi nelle query sugli invitati.
@@ -303,6 +308,7 @@ La gerarchia totale e sovrapposta $(t, o)$ con radice \texttt{PERSONA} e sottoti
 
 \subsection{Eliminazione di Attributi Composti, Multivalore e Scelta delle Chiavi}
 \begin{itemize}[noitemsep]
+\sloppy
     \item \textbf{Attributo composto \texttt{LOCATION.indirizzo}:} Appiattito negli attributi atomici \texttt{via}, \texttt{citta}, \texttt{cap} (oppure in un campo stringa normalizzato).
     \item \textbf{Attributi multivalore (\texttt{allergie}, \texttt{servizi\_inclusi}, \texttt{allegati}, \texttt{tag\_stile}):} In prima forma normale (1NF) vengono normalizzati tramite relazioni dedicate o attributi strutturati dove non oggetto di ricerca atomica.
     \item \textbf{Scelta chiave primaria di \texttt{COPPIA}:} Nel concettuale \texttt{COPPIA} è identificata esternamente da $(\text{coniuge\_1}, \text{coniuge\_2})$ ($2 \times 16 = 32$ caratteri). Per evitare la propagazione di chiavi esterne a 3--4 colonne su \texttt{EVENTO}, \texttt{TAVOLO}, \texttt{PARTECIPAZIONE} e \texttt{QUOTA\_REGALO}, si adotta l'identificatore naturale sintetico \texttt{username} come \textbf{Primary Key} di \texttt{COPPIA}, mantenendo la coppia $(\text{cf\_coniuge1}, \text{cf\_coniuge2})$ come chiave alternativa (\texttt{UNIQUE}) con vincolo \texttt{cf\_coniuge1 < cf\_coniuge2}.
@@ -311,6 +317,7 @@ La gerarchia totale e sovrapposta $(t, o)$ con radice \texttt{PERSONA} e sottoti
 \subsection{Eliminazione degli Identificatori Esterni (Entità Deboli)}
 Ogni entità debole dello schema concettuale assorbe la chiave dell'entità proprietaria:
 \begin{itemize}[noitemsep]
+\sloppy
     \item \texttt{EVENTO} $\leftarrow$ \texttt{COPPIA}: $\text{PK} = \{\underline{\text{username\_coppia}, \text{data}}\}$.
     \item \texttt{INCARICO}, \texttt{LISTA\_NOZZE}, \texttt{RECENSIONE} $\leftarrow$ \texttt{EVENTO} (1:1): $\text{PK} = \{\underline{\text{username\_coppia}, \text{data\_evento}}\}$.
     \item \texttt{TAVOLO}, \texttt{ATTIVITA\_CHECKLIST}, \texttt{ATTIVITA\_TIMELINE}, \texttt{FOTO} $\leftarrow$ \texttt{EVENTO}.
@@ -321,7 +328,7 @@ Ogni entità debole dello schema concettuale assorbe la chiave dell'entità prop
 \section{Schema Relazionale Finale}
 Di seguito lo schema logico relazionale completo (chiavi primarie sottolineate, chiavi esterne con asterisco):
 
-{\small\raggedright
+{\small\raggedright\sloppy
 \begin{enumerate}[noitemsep,leftmargin=*]
     \item \texttt{PERSONA}(\underline{\texttt{codice\_fiscale}}, \texttt{nome}, \texttt{cognome}, \texttt{email}, \texttt{telefono})
     \item \texttt{DIPENDENTE}(\underline{\texttt{codice\_fiscale}}*, \texttt{data\_assunzione}, \texttt{data\_fine\_rapporto})
