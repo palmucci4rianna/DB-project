@@ -6,7 +6,7 @@ L'applicazione software, denominata \textbf{Wedding Planner Studio Desktop}, è 
 L'architettura del sistema adotta una strutturazione a livelli (\textit{3-Tier Layered Architecture}) basata sul pattern \textbf{Data Access Object (DAO)}:
 
 \begin{enumerate}
-    \item \textbf{Presentation Layer (\texttt{db\_lab.ui}):} Interfaccia grafica desktop sviluppata con la libreria \textbf{Java Swing}, integrata con il Look \& Feel nativo del sistema operativo per un'esperienza d'uso fluida ed ergonomica. La finestra principale (\texttt{MainWindow.java}) è organizzata in un \texttt{JTabbedPane} modulare a 6 schede.
+    \item \textbf{Presentation Layer (\texttt{db\_lab.ui}):} Interfaccia grafica desktop sviluppata con la libreria \textbf{Java Swing}, integrata con il Look \& Feel nativo del sistema operativo per un'esperienza d'uso fluida ed ergonomica. La finestra principale (\texttt{MainWindow.java}) è organizzata in un \texttt{JTabbedPane} modulare a 8 schede.
     \item \textbf{Data Access Layer (\texttt{db\_lab.dao}):} Modulo responsabile dell'incapsulamento dell'accesso alla base di dati, della composizione dei \texttt{PreparedStatement} per la prevenzione totale da attacchi \textit{SQL Injection} e della conversione dei \texttt{ResultSet} in strutture dati tipizzate.
     \item \textbf{Persistence Layer (MySQL 8.0):} Storage engine InnoDB locale su porta 3306, con gestione transazionale e trigger attivi.
 \end{enumerate}
@@ -16,9 +16,12 @@ I sorgenti applicativi sono organizzati nei seguenti package:
 \begin{itemize}[noitemsep]
     \item \texttt{db\_lab.App}: Entry point dell'applicazione; inizializza il Look \& Feel e stabilisce la connessione JDBC tramite credenziali dinamiche.
     \item \texttt{db\_lab.ui.MainWindow}: Controller e vista unificata della GUI desktop; gestisce eventi, rendering tabellare e finestre modali.
+    \item \texttt{db\_lab.ui.DesignPreviewPanel}: Pannello dedicato all'anteprima in sola visualizzazione dello schema E/R (zoom/pan) e alle tabelle di progettazione (vincoli, volumi, frequenze, ridondanze).
     \item \texttt{db\_lab.data.DAOUtils}: Utility factory per connessioni JDBC e metodo generico \texttt{executeGenericQuery(...)}.
     \item \texttt{db\_lab.data.QueryResult}: Record immutabile Java 21 che trasporta metadati delle colonne, righe di dati, conteggio record e tempo di esecuzione in millisecondi, con serializzazione diretta in vettori compatibili con \texttt{DefaultTableModel}.
     \item \texttt{db\_lab.dao.StatisticheDAO}: Motore dedicato all'esecuzione e metadati delle 8 query analitiche (\texttt{STAT-01} .. \texttt{STAT-08}).
+    \item \texttt{db\_lab.dao.OperazioniDAO}: Motore transazionale per le 13 operazioni operative (\texttt{OP-01} .. \texttt{OP-13}) con parametri modificabili e query di verifica post-commit.
+    \item \texttt{db\_lab.dao.GestioneDatiDAO}: Motore CRUD generico su tutte le 36 tabelle (nel rispetto dei vincoli FK/\texttt{CHECK}/trigger), ricaricamento dati demo (\texttt{sql/dml.sql}), svuotamento controllato ed esportazione/ripristino di snapshot personalizzati.
     \item \texttt{db\_lab.dao.EventoDAO}: Consultazione anagrafica matrimoni, budget allocato, planner assegnati e totale contratti.
     \item \texttt{db\_lab.dao.TavoliDAO}: Navigazione tavoli della sala, elenco invitati per matrimonio e metodo transazionale di assegnazione posto \texttt{assegnaTavolo(...)}.
     \item \texttt{db\_lab.dao.FornitoreDAO}: Anagrafica fornitori per categoria merceologica e contratti per matrimonio.
@@ -27,14 +30,13 @@ I sorgenti applicativi sono organizzati nei seguenti package:
 
 \section{Descrizione Dettagliata delle Schede dell'Applicazione}
 
-\subsection{Scheda 1: Statistiche Direzionali (STAT-01 .. STAT-08)}
-Costituisce il cruscotto direzionale avanzato per la direzione e i planner. Consente di:
+\subsection{Scheda 1: Query \& Operazioni (STAT-01..08 / OP-01..13)}
+Costituisce il cruscotto direzionale e operativo unificato. Consente di:
 \begin{itemize}[noitemsep]
-    \item Selezionare tramite menu a discesa una qualsiasi delle 8 interrogazioni statistiche previste dalle specifiche.
+    \item Selezionare tramite menu a discesa una qualsiasi delle 8 interrogazioni statistiche (\texttt{STAT-01} .. \texttt{STAT-08}) o delle 13 operazioni transazionali (\texttt{OP-01} .. \texttt{OP-13}).
     \item Visualizzare il titolo, la descrizione estesa dell'obiettivo aziendale e, opzionalmente, il codice SQL eseguito.
-    \item Premere il pulsante \textbf{«Esegui Statistica»} per popolare istantaneamente la tabella risultati.
-    \item Ordinare dinamicamente le righe cliccando sulle intestazioni di colonna (\texttt{TableRowSorter}).
-    \item Monitorare nella status bar inferiore il tempo di esecuzione preciso (tipicamente inferiore a 15 ms) e il numero di tuple restituite.
+    \item Per le operazioni \texttt{OP-01..13}, compilare o modificare i parametri nel pannello dinamico ed eseguire la transazione verificando nella tabella sottostante i record aggiornati.
+    \item Ordinare dinamicamente le righe cliccando sulle intestazioni di colonna (\texttt{TableRowSorter}) e monitorare nella status bar inferiore il tempo di esecuzione e il numero di tuple restituite.
 \end{itemize}
 
 \subsection{Scheda 2: Panoramica Eventi \& Matrimoni}
@@ -75,6 +77,21 @@ Inserita per agevolare le fasi di collaudo e la discussione orale d'esame con i 
     \item Area di testo per inserire qualsiasi query libera \texttt{SELECT}.
     \item Pulsanti di accesso rapido per interrogazioni frequenti (Elenco Coppie, Attività Checklist con Ritardi, Fornitori attivi, Recensioni).
     \item Rendering automatico e dinamico della struttura delle colonne e dei dati restituiti.
+\end{itemize}
+
+\subsection{Scheda 7: Gestione Dati (CRUD / Demo / Personalizzati)}
+Permette la gestione completa dei dati locali su MySQL (\texttt{wedding\_planner}) garantendo il rispetto di tutti i vincoli:
+\begin{itemize}[noitemsep]
+    \item \textbf{Dati Demo \& Reset:} pulsanti dedicati per svuotare tutte le tabelle mantenendo intatti schema, vincoli e trigger, oppure per ricaricare il dataset dimostrativo da \texttt{sql/dml.sql}.
+    \item \textbf{Dati Personalizzati:} salvataggio automatico delle modifiche nel DB locale e possibilità di esportare/ripristinare uno snapshot personalizzato (\texttt{sql/custom-data.sql}) in ordine topologico rispetto alle chiavi esterne.
+    \item \textbf{Editor CRUD per Tabella:} selezione di una qualsiasi delle 36 tabelle con form dinamici per inserimento, modifica ed eliminazione, con validazione immediata da parte dei vincoli FK, \texttt{CHECK} e trigger SQL.
+\end{itemize}
+
+\subsection{Scheda 8: Schema E/R \& Progettazione}
+Fornisce una consultazione interattiva in sola lettura della documentazione progettuale direttamente dall'applicazione:
+\begin{itemize}[noitemsep]
+    \item \textbf{Anteprima Schema E/R:} visualizzatore delle 6 macro-aree E/R con zoom e scorrimento tramite trascinamento (stile DB-MAIN read-only).
+    \item \textbf{Tabelle Progettuali:} consultazione ordinabile della matrice dei 18 vincoli (\texttt{V-01..18}), della stima dei volumi, delle frequenze delle operazioni e dell'analisi comparativa di ridondanze e costi.
 \end{itemize}
 
 \section{Verifica e Test Automatizzati del Software}
