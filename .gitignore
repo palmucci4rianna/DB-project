@@ -35,3 +35,10 @@ Thumbs.db
 
 # --- Temporary project files ---
 deleteme/
+
+# --- LaTeX build artifacts ---
+relazione/.texbuild/
+
+# --- Local app snapshots & ER backups ---
+sql/custom-data.sql
+er/*OLD*.lun
