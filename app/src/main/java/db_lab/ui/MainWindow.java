@@ -52,6 +52,9 @@ import javax.swing.table.TableRowSorter;
 public class MainWindow extends JFrame {
 
     private final Connection connection;
+    private LoginDialog.UserSession currentSession;
+    private JTabbedPane tabbedPane;
+    private JLabel sessionBadgeLabel;
 
     // Statistiche tab components
     private JComboBox<String> statSelector;
@@ -109,9 +112,15 @@ public class MainWindow extends JFrame {
     private List<GestioneDatiDAO.ColumnMeta> crudCurrentCols = List.of();
 
     public MainWindow(Connection connection) {
+        this(connection, new LoginDialog.UserSession(true, null, "Amministratore", "Accesso Completo"));
+    }
+
+    public MainWindow(Connection connection, LoginDialog.UserSession session) {
         super("Wedding Planner Management System — Università di Bologna");
         this.connection = connection;
+        this.currentSession = session;
         initComponents();
+        applySession(session);
     }
 
     private void initComponents() {
@@ -124,7 +133,7 @@ public class MainWindow extends JFrame {
         add(createHeaderPanel(), BorderLayout.NORTH);
 
         // Main Tabbed Pane
-        JTabbedPane tabbedPane = new JTabbedPane();
+        tabbedPane = new JTabbedPane();
         tabbedPane.setFont(new Font("SansSerif", Font.BOLD, 13));
 
         tabbedPane.addTab("📊 Query & Operazioni (STAT-01..08 / OP-01..13)", createStatisticheTab());
@@ -176,10 +185,20 @@ public class MainWindow extends JFrame {
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         right.setOpaque(false);
 
+        sessionBadgeLabel = new JLabel();
+        sessionBadgeLabel.setFont(new Font("SansSerif", Font.BOLD, 12));
+        sessionBadgeLabel.setForeground(new Color(220, 232, 250));
+
+        JButton switchProfileBtn = new JButton("🔄 Cambia Profilo");
+        switchProfileBtn.setFont(new Font("SansSerif", Font.BOLD, 11));
+        switchProfileBtn.addActionListener(e -> switchProfile());
+
         JLabel statusDot = new JLabel("● MySQL: CONNESSO (wedding_planner)");
         statusDot.setFont(new Font("SansSerif", Font.BOLD, 12));
         statusDot.setForeground(new Color(76, 217, 100));
 
+        right.add(sessionBadgeLabel);
+        right.add(switchProfileBtn);
         right.add(statusDot);
 
         header.add(left, BorderLayout.WEST);
@@ -314,7 +333,13 @@ public class MainWindow extends JFrame {
                     JLabel lbl = new JLabel(p.label() + (p.nullable() ? ":" : "*:"));
                     lbl.setFont(new Font("SansSerif", Font.PLAIN, 11));
                     lbl.setHorizontalAlignment(SwingConstants.RIGHT);
-                    JTextField tf = new JTextField(p.defaultValue(), 12);
+                    String initVal = p.defaultValue();
+                    if (currentSession != null && !currentSession.isAdmin()
+                            && "dipendente_cf".equals(p.name())
+                            && currentSession.codiceFiscale() != null) {
+                        initVal = currentSession.codiceFiscale();
+                    }
+                    JTextField tf = new JTextField(initVal, 12);
                     tf.setFont(new Font("SansSerif", Font.PLAIN, 11));
                     opParamFields.put(p.name(), tf);
                     opParamsPanel.add(lbl);
@@ -356,6 +381,35 @@ public class MainWindow extends JFrame {
                 "Errore Query", JOptionPane.ERROR_MESSAGE);
             statStatusLabel.setText("✗ Errore esecuzione: " + ex.getMessage());
         }
+    }
+
+    private void switchProfile() {
+        LoginDialog.UserSession next = LoginDialog.showLogin(this, connection);
+        if (next != null) {
+            applySession(next);
+        }
+    }
+
+    private void applySession(LoginDialog.UserSession session) {
+        this.currentSession = session;
+        if (sessionBadgeLabel != null) {
+            if (session.isAdmin()) {
+                sessionBadgeLabel.setText("👤 Amministratore");
+                sessionBadgeLabel.setForeground(new Color(255, 214, 102));
+            } else {
+                sessionBadgeLabel.setText("👤 " + session.displayName() + " (" + session.roleLabel() + ")");
+                sessionBadgeLabel.setForeground(new Color(173, 216, 255));
+            }
+        }
+        if (tabbedPane != null && tabbedPane.getTabCount() >= 7) {
+            boolean admin = session.isAdmin();
+            tabbedPane.setEnabledAt(5, admin);
+            tabbedPane.setEnabledAt(6, admin);
+            if (!admin && (tabbedPane.getSelectedIndex() == 5 || tabbedPane.getSelectedIndex() == 6)) {
+                tabbedPane.setSelectedIndex(0);
+            }
+        }
+        updateStatDescription();
     }
 
     // =========================================================================

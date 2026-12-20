@@ -15,7 +15,8 @@ L'architettura del sistema adotta una strutturazione a livelli (\textit{3-Tier L
 I sorgenti applicativi sono organizzati nei seguenti package:
 \begin{itemize}[noitemsep]
     \item \texttt{db\_lab.App}: Entry point dell'applicazione; inizializza il Look \& Feel e stabilisce la connessione JDBC tramite credenziali dinamiche.
-    \item \texttt{db\_lab.ui.MainWindow}: Controller e vista unificata della GUI desktop; gestisce eventi, rendering tabellare e finestre modali.
+    \item \texttt{db\_lab.ui.MainWindow}: Controller e vista unificata della GUI desktop; gestisce eventi, rendering tabellare, cambio profilo e finestre modali.
+    \item \texttt{db\_lab.ui.LoginDialog}: Finestra modale di accesso con selezione del profilo (\textbf{Amministratore} o \textbf{Operatore / Wedding Planner} verificato su \texttt{DIPENDENTE}).
     \item \texttt{db\_lab.data.DAOUtils}: Utility factory per connessioni JDBC e metodo generico \texttt{executeGenericQuery(...)}.
     \item \texttt{db\_lab.data.QueryResult}: Record immutabile Java 21 che trasporta metadati delle colonne, righe di dati, conteggio record e tempo di esecuzione in millisecondi, con serializzazione diretta in vettori compatibili con \texttt{DefaultTableModel}.
     \item \texttt{db\_lab.dao.StatisticheDAO}: Motore dedicato all'esecuzione e metadati delle 8 query analitiche (\texttt{STAT-01} .. \texttt{STAT-08}).
@@ -23,6 +24,13 @@ I sorgenti applicativi sono organizzati nei seguenti package:
     \item \texttt{db\_lab.dao.TavoliDAO}: Navigazione tavoli della sala, elenco invitati per matrimonio e metodo transazionale di assegnazione posto \texttt{assegnaTavolo(...)}.
     \item \texttt{db\_lab.dao.FornitoreDAO}: Anagrafica fornitori per categoria merceologica e contratti per matrimonio.
     \item \texttt{db\_lab.dao.ListaNozzeDAO}: Lettura coordinate bancarie, regali, quote ricevute e inserimento di nuove donazioni.
+\end{itemize}
+
+\section{Controllo degli Accessi e Profili Utente}
+All'avvio dell'applicazione (\texttt{LoginDialog.java}) e in qualsiasi momento tramite il pulsante \textbf{«Cambia Profilo»} nell'intestazione, l'utente seleziona uno dei due profili operativi:
+\begin{itemize}[noitemsep]
+    \item \textbf{Amministratore:} autenticato tramite password applicativa (\texttt{admin} in modalità dimostrativa), abilita tutte e 8 le schede, incluse la \textbf{Console SQL Interattiva} e la \textbf{Gestione Dati (CRUD / Demo / Svuota Tutto)}.
+    \item \textbf{Operatore / Wedding Planner:} autenticato selezionando o inserendo il Codice Fiscale di un dipendente attivo censito nella tabella \texttt{DIPENDENTE} (verificato live su MySQL), abilita tutte le schede operative e precompila automaticamente il proprio Codice Fiscale nelle operazioni transazionali (\texttt{OP-02}, \texttt{OP-03}, \texttt{OP-05}, \texttt{OP-12}), disabilitando l'accesso alle funzioni critiche di console SQL libera e svuotamento del database.
 \end{itemize}
 
 \section{Descrizione Dettagliata delle Schede dell'Applicazione}

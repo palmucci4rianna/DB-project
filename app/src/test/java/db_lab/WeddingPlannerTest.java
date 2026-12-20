@@ -11,6 +11,7 @@ import db_lab.dao.StatisticheDAO;
 import db_lab.dao.TavoliDAO;
 import db_lab.data.DAOUtils;
 import db_lab.data.QueryResult;
+import db_lab.ui.LoginDialog;
 import java.sql.Connection;
 import java.sql.SQLException;
 import org.junit.jupiter.api.AfterAll;
@@ -152,5 +153,17 @@ public class WeddingPlannerTest {
         var pk = java.util.Map.<String, Object>of("nome", "Test_CRUD_Cerimonia");
         assertThat(GestioneDatiDAO.updateRow(conn, "TIPO_CERIMONIA", cols, newValues, pk)).isEqualTo(1);
         assertThat(GestioneDatiDAO.deleteRow(conn, "TIPO_CERIMONIA", cols, pk)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Verifica LoginDialog: caricamento e verifica dipendenti attivi")
+    public void testLoginStaffVerification() {
+        if (conn == null) return;
+        var staff = LoginDialog.loadDipendenti(conn);
+        assertThat(staff).hasSizeGreaterThanOrEqualTo(4);
+        var marco = LoginDialog.verifyDipendente(conn, "PLMMRC85A01H501Z");
+        assertThat(marco).isNotNull();
+        assertThat(marco.nomeCompleto()).contains("Marco");
+        assertThat(LoginDialog.verifyDipendente(conn, "CF_INESISTENTE")).isNull();
     }
 }
