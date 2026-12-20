@@ -140,7 +140,7 @@ public class MainWindow extends JFrame {
         tabbedPane = new JTabbedPane();
         tabbedPane.setFont(new Font("SansSerif", Font.BOLD, 13));
 
-        tabbedPane.addTab("📊 Query & Operazioni (STAT-01..08 / OP-01..13)", createStatisticheTab());
+        tabbedPane.addTab("📊 Query & Operazioni (STAT / SEL / OP)", createStatisticheTab());
         tabbedPane.addTab("💍 Panoramica Eventi", createEventiTab());
         tabbedPane.addTab("🪑 Table Planner & RSVP", createTavoliTab());
         tabbedPane.addTab("🤝 Fornitori & Contratti", createFornitoriTab());
@@ -299,7 +299,7 @@ public class MainWindow extends JFrame {
         statSelector.addActionListener(e -> {
             updateStatDescription();
             String selected = (String) statSelector.getSelectedItem();
-            if (selected != null && selected.startsWith("STAT-")) {
+            if (selected != null && (selected.startsWith("STAT-") || selected.startsWith("SEL-"))) {
                 executeSelectedStat();
             }
         });
@@ -321,7 +321,7 @@ public class MainWindow extends JFrame {
         opParamFields.clear();
         opParamsPanel.removeAll();
 
-        if (id.startsWith("STAT-")) {
+        if (id.startsWith("STAT-") || id.startsWith("SEL-")) {
             opParamsPanel.setVisible(false);
             var info = StatisticheDAO.QUERIES.get(id);
             if (info != null) {
@@ -363,7 +363,7 @@ public class MainWindow extends JFrame {
         String id = extractSelectedQueryId();
         if (id == null) return;
         try {
-            if (id.startsWith("STAT-")) {
+            if (id.startsWith("STAT-") || id.startsWith("SEL-")) {
                 QueryResult qr = StatisticheDAO.executeStat(connection, id);
                 applyQueryResultToTable(qr, statTableModel, statTable);
                 statStatusLabel.setText(String.format("✓ %s completata con successo | Righe restituite: %d | Tempo di esecuzione: %d ms",

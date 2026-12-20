@@ -213,6 +213,87 @@ public final class StatisticheDAO {
             ORDER BY TotaleQuoteRegaloVersate DESC, MatrimoniCuiRisultaInvitato DESC;
             """
         ));
+
+        QUERIES.put("SEL-01", new StatQueryInfo(
+            "SEL-01",
+            "Elenco Matrimoni con Wedding Planner Assegnato",
+            "Consultazione operativa dei matrimoni registrati con stato, budget, invitati previsti/confermati e Lead Planner attualmente assegnato.",
+            """
+            SELECT e.username_coppia, e.data, e.stato, e.budget_approvato,
+                   e.n_invitati_previsti, e.n_invitati_confermati,
+                   CONCAT(p.nome, ' ', p.cognome) AS LeadPlanner
+            FROM EVENTO e
+            LEFT JOIN ASSEGNAZIONE a ON e.username_coppia = a.username_coppia
+                AND e.data = a.data_evento AND a.data_fine IS NULL
+            LEFT JOIN PERSONA p ON a.dipendente_cf = p.codice_fiscale
+            ORDER BY e.data ASC;
+            """
+        ));
+
+        QUERIES.put("SEL-02", new StatQueryInfo(
+            "SEL-02",
+            "Elenco Invitati con Stato RSVP, Menù, Allergie e Tavolo (marco_elena)",
+            "Elenco completo degli invitati per l'evento marco_elena (2025-06-14) con stato di partecipazione, tavolo assegnato, menù e allergie.",
+            """
+            SELECT pa.codice_fiscale, p.cognome, p.nome, pa.stato,
+                   pa.tavolo_nome, pa.preferenza_menu, pa.allergie
+            FROM PARTECIPAZIONE pa
+            JOIN PERSONA p ON pa.codice_fiscale = p.codice_fiscale
+            WHERE pa.username_coppia = 'marco_elena' AND pa.data_evento = '2025-06-14'
+            ORDER BY p.cognome, p.nome;
+            """
+        ));
+
+        QUERIES.put("SEL-03", new StatQueryInfo(
+            "SEL-03",
+            "Tavoli della Sala e Calcolo Posti Occupati / Liberi (marco_elena)",
+            "Situazione dei tavoli della sala per l'evento marco_elena (2025-06-14) con capienza, posti occupati e posti ancora disponibili.",
+            """
+            SELECT t.nome, t.capienza, COUNT(pa.codice_fiscale) AS PostiOccupati,
+                   (t.capienza - COUNT(pa.codice_fiscale)) AS PostiLiberi
+            FROM TAVOLO t
+            LEFT JOIN PARTECIPAZIONE pa ON t.username_coppia = pa.username_coppia
+                AND t.data_evento = pa.data_evento AND t.nome = pa.tavolo_nome
+            WHERE t.username_coppia = 'marco_elena' AND t.data_evento = '2025-06-14'
+            GROUP BY t.nome, t.capienza
+            ORDER BY t.nome;
+            """
+        ));
+
+        QUERIES.put("SEL-04", new StatQueryInfo(
+            "SEL-04",
+            "Catalogo Fornitori Filtrato per Categoria Merceologica",
+            "Elenco dei fornitori appartenenti alla categoria 'Catering & Banqueting' con recapiti e zona operativa.",
+            """
+            SELECT partita_iva, ragione_sociale, nome_categoria,
+                   telefono, email, zona_operativa
+            FROM FORNITORE
+            WHERE nome_categoria = 'Catering & Banqueting'
+            ORDER BY ragione_sociale;
+            """
+        ));
+
+        QUERIES.put("SEL-05", new StatQueryInfo(
+            "SEL-05",
+            "Attività Checklist e Scadenze per Evento",
+            "Elenco ordinato per scadenza delle attività operative della checklist con fase, priorità ed eventuale data di completamento.",
+            """
+            SELECT username_coppia, data_evento, titolo, fase, priorita, scadenza, data_completamento
+            FROM ATTIVITA_CHECKLIST
+            ORDER BY scadenza ASC;
+            """
+        ));
+
+        QUERIES.put("SEL-06", new StatQueryInfo(
+            "SEL-06",
+            "Timeline Oraria della Giornata dell'Evento",
+            "Scaletta cronologica delle attività pianificate nella timeline dei matrimoni con orario previsto, durata, luogo e stato.",
+            """
+            SELECT username_coppia, data_evento, orario_previsto, titolo, durata_minuti, luogo, stato
+            FROM ATTIVITA_TIMELINE
+            ORDER BY data_evento, orario_previsto ASC;
+            """
+        ));
     }
 
     public static QueryResult executeStat(Connection conn, String statId) {

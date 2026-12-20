@@ -52,9 +52,11 @@ public class WeddingPlannerTest {
     @ParameterizedTest(name = "Esecuzione query {0}")
     @ValueSource(strings = {
         "STAT-01", "STAT-02", "STAT-03", "STAT-04",
-        "STAT-05", "STAT-06", "STAT-07", "STAT-08"
+        "STAT-05", "STAT-06", "STAT-07", "STAT-08",
+        "SEL-01", "SEL-02", "SEL-03", "SEL-04",
+        "SEL-05", "SEL-06"
     })
-    @DisplayName("Verifica esecuzione con esito positivo di tutte le 8 query analitiche")
+    @DisplayName("Verifica esecuzione con esito positivo delle query STAT-01..08 e SEL-01..06")
     public void testAllAnalyticalQueries(String statId) {
         if (conn == null) return;
         QueryResult qr = StatisticheDAO.executeStat(conn, statId);
