@@ -530,41 +530,71 @@ Oltre alle 8 interrogazioni analitiche aggregate, si riporta la traduzione SQL p
 -- OP-01: Registrazione nuova coppia
 INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono)
 VALUES (?, ?, ?, ?, ?);
-INSERT INTO COPPIA (username, cf_coniuge1, cf_coniuge2, data_registrazione, data_prevista, budget_indicativo)
+INSERT INTO COPPIA (
+    username, cf_coniuge1, cf_coniuge2,
+    data_registrazione, data_prevista, budget_indicativo
+)
 VALUES (?, ?, ?, CURRENT_DATE, ?, ?);
 
 -- OP-02: Creazione evento, assegnazione staff e location
-INSERT INTO EVENTO (username_coppia, data, tipologia, budget_approvato, n_invitati_previsti, n_invitati_confermati, stato, tipo_cerimonia)
+INSERT INTO EVENTO (
+    username_coppia, data, tipologia, budget_approvato,
+    n_invitati_previsti, n_invitati_confermati, stato, tipo_cerimonia
+)
 VALUES (?, ?, ?, ?, ?, 0, 'in_pianificazione', ?);
-INSERT INTO ASSEGNAZIONE (username_coppia, data_evento, dipendente_cf, data_inizio, nome_ruolo)
+INSERT INTO ASSEGNAZIONE (
+    username_coppia, data_evento, dipendente_cf, data_inizio, nome_ruolo
+)
 VALUES (?, ?, ?, CURRENT_DATE, ?);
-INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, ora_inizio, ora_fine, note)
+INSERT INTO SI_SVOLGE (
+    username_coppia, data_evento, nome_location, ora_inizio, ora_fine, uso
+)
 VALUES (?, ?, ?, ?, ?, ?);
 
 -- OP-03: Istanziazione checklist da template
-INSERT INTO ATTIVITA_CHECKLIST (username_coppia, data_evento, titolo, descrizione, fase, priorita, scadenza, dipendente_cf, voce_template_nome, voce_template_titolo)
-SELECT ?, ?, v.titolo, v.descrizione, v.fase, v.priorita, DATE_SUB(?, INTERVAL v.giorni_prima DAY), ?, v.nome_template, v.titolo
-FROM VOCE_CHECKLIST v JOIN TEMPLATE_CHECKLIST t ON v.nome_template = t.nome
+INSERT INTO ATTIVITA_CHECKLIST (
+    username_coppia, data_evento, titolo, descrizione, fase,
+    priorita, scadenza, dipendente_cf, voce_template_nome, voce_template_titolo
+)
+SELECT ?, ?, v.titolo, v.descrizione, v.fase, v.priorita,
+       DATE_SUB(?, INTERVAL v.giorni_prima DAY), ?, v.nome_template, v.titolo
+FROM VOCE_CHECKLIST v
+JOIN TEMPLATE_CHECKLIST t ON v.nome_template = t.nome
 WHERE t.tipo_cerimonia = ?;
 
 -- OP-04: Inserimento fornitore e collaborazione
-INSERT INTO FORNITORE (partita_iva, ragione_sociale, email, telefono, zona_operativa, nome_categoria)
+INSERT INTO FORNITORE (
+    partita_iva, ragione_sociale, email, telefono,
+    zona_operativa, nome_categoria
+)
 VALUES (?, ?, ?, ?, ?, ?);
-INSERT INTO COLLABORAZIONE (fornitore_piva, data_inizio, stato, valutazione, note)
+INSERT INTO COLLABORAZIONE (
+    fornitore_piva, data_inizio, stato, valutazione, note
+)
 VALUES (?, CURRENT_DATE, 'attiva', ?, ?);
 
 -- OP-05: Richiesta preventivo
-INSERT INTO PREVENTIVO (fornitore_piva, numero, data_emissione, importo, descrizione_servizi, stato, username_coppia, data_evento, dipendente_cf)
+INSERT INTO PREVENTIVO (
+    fornitore_piva, numero, data_emissione, importo, descrizione_servizi,
+    stato, username_coppia, data_evento, dipendente_cf
+)
 VALUES (?, ?, CURRENT_DATE, ?, ?, 'in_attesa', ?, ?, ?);
 
 -- OP-06: Accettazione preventivo e stipula contratto
-UPDATE PREVENTIVO SET stato = 'accettato' WHERE fornitore_piva = ? AND numero = ?;
-INSERT INTO CONTRATTO (fornitore_piva, numero_preventivo, data_firma, importo_definitivo, acconto, saldo, stato_pagamento, commissione_agenzia)
+UPDATE PREVENTIVO SET stato = 'accettato'
+WHERE fornitore_piva = ? AND numero = ?;
+INSERT INTO CONTRATTO (
+    fornitore_piva, numero_preventivo, data_firma, importo_definitivo,
+    acconto, saldo, stato_pagamento, commissione_agenzia
+)
 VALUES (?, ?, CURRENT_DATE, ?, ?, ?, 'acconto', ?);
 
 -- OP-07: Censimento invitato e partecipazione
 INSERT INTO INVITATO (codice_fiscale, fascia_eta) VALUES (?, ?);
-INSERT INTO PARTECIPAZIONE (codice_fiscale, username_coppia, data_evento, stato, relazione_sposi, allergie, preferenza_menu, trasporto)
+INSERT INTO PARTECIPAZIONE (
+    codice_fiscale, username_coppia, data_evento, stato,
+    relazione_sposi, allergie, preferenza_menu, trasporto
+)
 VALUES (?, ?, ?, 'IN_ATTESA', ?, ?, ?, ?);
 
 -- OP-08: Conferma RSVP e assegnazione tavolo
@@ -572,11 +602,17 @@ UPDATE PARTECIPAZIONE SET stato = 'CONFERMATO', tavolo_nome = ?
 WHERE codice_fiscale = ? AND username_coppia = ? AND data_evento = ?;
 
 -- OP-09: Inserimento regalo in lista nozze
-INSERT INTO REGALO (username_coppia, data_evento, nome, descrizione, prezzo, tipologia, link, negozio, stato)
+INSERT INTO REGALO (
+    username_coppia, data_evento, nome, descrizione,
+    prezzo, tipologia, link, negozio, stato
+)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'disponibile');
 
 -- OP-10: Registrazione quota regalo (su regalo o quota libera)
-INSERT INTO QUOTA_REGALO (codice_fiscale, username_coppia, data_evento, data_prenotazione, quota, messaggio_auguri, stato, nome_regalo)
+INSERT INTO QUOTA_REGALO (
+    codice_fiscale, username_coppia, data_evento, data_prenotazione,
+    quota, messaggio_auguri, stato, nome_regalo
+)
 VALUES (?, ?, ?, NOW(), ?, ?, 'confermato', ?);
 
 -- OP-11: Chiusura attivita checklist
@@ -584,12 +620,20 @@ UPDATE ATTIVITA_CHECKLIST SET data_completamento = CURRENT_DATE
 WHERE username_coppia = ? AND data_evento = ? AND titolo = ?;
 
 -- OP-12: Inserimento attivita timeline con responsabile esclusivo
-INSERT INTO ATTIVITA_TIMELINE (username_coppia, data_evento, orario_previsto, titolo, durata_minuti, luogo, stato, dipendente_cf, fornitore_piva)
+INSERT INTO ATTIVITA_TIMELINE (
+    username_coppia, data_evento, orario_previsto, titolo,
+    durata_minuti, luogo, stato, dipendente_cf, fornitore_piva
+)
 VALUES (?, ?, ?, ?, ?, ?, 'pianificata', ?, ?);
 
 -- OP-13: Registrazione recensione e foto portfolio post-evento
-INSERT INTO RECENSIONE (username_coppia, data_evento, voto, testo, data, tag_stile, stagione)
+INSERT INTO RECENSIONE (
+    username_coppia, data_evento, voto, testo, data, tag_stile, stagione
+)
 VALUES (?, ?, ?, ?, CURRENT_DATE, ?, ?);
-INSERT INTO FOTO (username_coppia, data_evento, percorso_file, didascalia, autore, data_scatto)
+INSERT INTO FOTO (
+    username_coppia, data_evento, percorso_file,
+    didascalia, autore, data_scatto
+)
 VALUES (?, ?, ?, ?, ?, ?);
 \end{lstlisting}
