@@ -20,7 +20,7 @@ I sorgenti applicativi sono organizzati nei seguenti package:
     \item \texttt{db\_lab.ui.DesignPreviewPanel}: Pannello di sola consultazione per lo schema E/R interattivo e le tabelle riepilogative di vincoli, volumi, indici e analisi dei costi.
     \item \texttt{db\_lab.data.DAOUtils}: Utility factory per connessioni JDBC e metodo generico \texttt{executeGenericQuery(...)}.
     \item \texttt{db\_lab.data.QueryResult}: Record immutabile Java 21 che trasporta metadati delle colonne, righe di dati, conteggio record e tempo di esecuzione in millisecondi, con serializzazione diretta in vettori compatibili con \texttt{DefaultTableModel}.
-    \item \texttt{db\_lab.dao.StatisticheDAO}: Motore dedicato all'esecuzione e metadati delle 8 query analitiche (\texttt{STAT-01} .. \texttt{STAT-08}).
+    \item \texttt{db\_lab.dao.StatisticheDAO}: Motore dedicato all'esecuzione e metadati delle 8 query analitiche (\texttt{STAT-01}..\texttt{STAT-08}) e delle 6 interrogazioni semplici di consultazione (\texttt{SEL-01}..\texttt{SEL-06}).
     \item \texttt{db\_lab.dao.EventoDAO}: Consultazione anagrafica matrimoni, budget allocato, planner assegnati e totale contratti.
     \item \texttt{db\_lab.dao.TavoliDAO}: Navigazione tavoli della sala, elenco invitati per matrimonio e metodo transazionale di assegnazione posto \texttt{assegnaTavolo(...)}.
     \item \texttt{db\_lab.dao.FornitoreDAO}: Anagrafica fornitori per categoria merceologica e contratti per matrimonio.
@@ -36,12 +36,19 @@ All'avvio dell'applicazione (\texttt{LoginDialog.java}) e in qualsiasi momento t
     \item \textbf{Operatore / Wedding Planner:} autenticato selezionando o inserendo il Codice Fiscale di un dipendente attivo censito nella tabella \texttt{DIPENDENTE} (verificato live su MySQL), abilita tutte le 6 schede operative e di consultazione e precompila automaticamente il proprio Codice Fiscale nelle operazioni transazionali (\texttt{OP-02}, \texttt{OP-03}, \texttt{OP-05}, \texttt{OP-12}), rimuovendo dall'interfaccia le schede riservate (\textbf{Console SQL Interattiva} e \textbf{Gestione Dati}).
 \end{itemize}
 
+\begin{figure}[ht!]
+    \centering
+    \includegraphics[width=0.74\textwidth]{img/app_login.png}
+    \caption{Finestra di autenticazione iniziale (\texttt{LoginDialog}) con scelta del profilo \textit{Amministratore} o \textit{Operatore / Wedding Planner}.}
+    \label{fig:app_login}
+\end{figure}
+
 \section{Descrizione Dettagliata delle Schede dell'Applicazione}
 
-\subsection{Scheda 1: Query \& Operazioni (STAT-01..08 / OP-01..13)}
+\subsection{Scheda 1: Query \& Operazioni (STAT / SEL / OP)}
 Costituisce il cruscotto operativo e direzionale per la direzione e i planner. Consente di:
 \begin{itemize}[noitemsep]
-    \item Selezionare tramite menu a discesa una qualsiasi delle 8 interrogazioni statistiche (\texttt{STAT-01}..\texttt{STAT-08}) oppure delle 13 operazioni transazionali (\texttt{OP-01}..\texttt{OP-13}).
+    \item Selezionare tramite menu a discesa una qualsiasi delle 8 interrogazioni statistiche (\texttt{STAT-01}..\texttt{STAT-08}), delle 6 interrogazioni semplici di consultazione (\texttt{SEL-01}..\texttt{SEL-06}) oppure delle 13 operazioni transazionali (\texttt{OP-01}..\texttt{OP-13}).
     \item Visualizzare il titolo, la descrizione estesa dell'obiettivo aziendale, il codice SQL eseguito e, per le operazioni \texttt{OP-01}..\texttt{OP-13}, il pannello dinamico dei parametri di ingresso.
     \item Premere il pulsante \textbf{«Esegui»} per eseguire la query o la transazione e popolare istantaneamente la tabella risultati.
     \item Ordinare dinamicamente le righe cliccando sulle intestazioni di colonna (\texttt{TableRowSorter}).
@@ -103,7 +110,7 @@ Pannello di sola visualizzazione (\texttt{DesignPreviewPanel}) accessibile ad en
 L'affidabilità del sistema è stata garantita tramite una suite di test automatici scritta con \textbf{JUnit 5} e \textbf{AssertJ} nella classe \texttt{WeddingPlannerTest.java}:
 \begin{itemize}[noitemsep]
     \item \textbf{Test di Connessione e Profili:} Accerta la raggiungibilità del database \texttt{wedding\_planner} su porta 3306 e la verifica dei dipendenti attivi per \texttt{LoginDialog}.
-    \item \textbf{Test Parametrizzato Query Analitiche e Operazioni:} Esegue a rotazione tutte le 8 query analitiche (\texttt{STAT-01} fino a \texttt{STAT-08}) e verifica le operazioni transazionali di \texttt{OperazioniDAO} (\texttt{OP-01}..\texttt{OP-13}), controllando che il set di risultati sia non nullo e coerente con il dataset.
+    \item \textbf{Test Parametrizzato Query Analitiche, Consultazioni e Operazioni:} Esegue a rotazione tutte le 8 query analitiche (\texttt{STAT-01}..\texttt{STAT-08}) e le 6 interrogazioni semplici (\texttt{SEL-01}..\texttt{SEL-06}), oltre alla verifica delle 13 operazioni transazionali di \texttt{OperazioniDAO} (\texttt{OP-01}..\texttt{OP-13}), controllando che il set di risultati sia non nullo e coerente con il dataset.
     \item \textbf{Test dei DAO di Business e Gestione Dati:} Verifica la correttezza delle query e delle operazioni CRUD di \texttt{EventoDAO}, \texttt{TavoliDAO}, \texttt{FornitoreDAO}, \texttt{ListaNozzeDAO} e \texttt{GestioneDatiDAO}.
 \end{itemize}
 
