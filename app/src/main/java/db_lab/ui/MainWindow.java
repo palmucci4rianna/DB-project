@@ -55,6 +55,10 @@ public class MainWindow extends JFrame {
     private LoginDialog.UserSession currentSession;
     private JTabbedPane tabbedPane;
     private JLabel sessionBadgeLabel;
+    private JPanel sqlConsolePanel;
+    private JPanel gestioneDatiPanel;
+    private static final String TAB_SQL_TITLE = "💻 Console SQL Interattiva";
+    private static final String TAB_GESTIONE_TITLE = "🗄️ Gestione Dati (CRUD / Demo / Personalizzati)";
 
     // Statistiche tab components
     private JComboBox<String> statSelector;
@@ -141,8 +145,10 @@ public class MainWindow extends JFrame {
         tabbedPane.addTab("🪑 Table Planner & RSVP", createTavoliTab());
         tabbedPane.addTab("🤝 Fornitori & Contratti", createFornitoriTab());
         tabbedPane.addTab("🎁 Lista Nozze & Donazioni", createListaNozzeTab());
-        tabbedPane.addTab("💻 Console SQL Interattiva", createSqlConsoleTab());
-        tabbedPane.addTab("🗄️ Gestione Dati (CRUD / Demo / Personalizzati)", createGestioneDatiTab());
+        sqlConsolePanel = createSqlConsoleTab();
+        gestioneDatiPanel = createGestioneDatiTab();
+        tabbedPane.addTab(TAB_SQL_TITLE, sqlConsolePanel);
+        tabbedPane.addTab(TAB_GESTIONE_TITLE, gestioneDatiPanel);
         tabbedPane.addTab("📐 Schema E/R & Progettazione", new DesignPreviewPanel());
 
         add(tabbedPane, BorderLayout.CENTER);
@@ -401,12 +407,30 @@ public class MainWindow extends JFrame {
                 sessionBadgeLabel.setForeground(new Color(173, 216, 255));
             }
         }
-        if (tabbedPane != null && tabbedPane.getTabCount() >= 7) {
+        if (tabbedPane != null && sqlConsolePanel != null && gestioneDatiPanel != null) {
             boolean admin = session.isAdmin();
-            tabbedPane.setEnabledAt(5, admin);
-            tabbedPane.setEnabledAt(6, admin);
-            if (!admin && (tabbedPane.getSelectedIndex() == 5 || tabbedPane.getSelectedIndex() == 6)) {
-                tabbedPane.setSelectedIndex(0);
+            if (admin) {
+                if (tabbedPane.indexOfComponent(sqlConsolePanel) == -1) {
+                    tabbedPane.insertTab(TAB_SQL_TITLE, null, sqlConsolePanel, null, Math.min(5, tabbedPane.getTabCount()));
+                }
+                if (tabbedPane.indexOfComponent(gestioneDatiPanel) == -1) {
+                    tabbedPane.insertTab(TAB_GESTIONE_TITLE, null, gestioneDatiPanel, null, Math.min(6, tabbedPane.getTabCount()));
+                }
+            } else {
+                int idxGestione = tabbedPane.indexOfComponent(gestioneDatiPanel);
+                if (idxGestione != -1) {
+                    if (tabbedPane.getSelectedIndex() == idxGestione) {
+                        tabbedPane.setSelectedIndex(0);
+                    }
+                    tabbedPane.removeTabAt(idxGestione);
+                }
+                int idxSql = tabbedPane.indexOfComponent(sqlConsolePanel);
+                if (idxSql != -1) {
+                    if (tabbedPane.getSelectedIndex() == idxSql) {
+                        tabbedPane.setSelectedIndex(0);
+                    }
+                    tabbedPane.removeTabAt(idxSql);
+                }
             }
         }
         updateStatDescription();

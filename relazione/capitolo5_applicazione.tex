@@ -6,7 +6,7 @@ L'applicazione software, denominata \textbf{Wedding Planner Studio Desktop}, è 
 L'architettura del sistema adotta una strutturazione a livelli (\textit{3-Tier Layered Architecture}) basata sul pattern \textbf{Data Access Object (DAO)}:
 
 \begin{enumerate}
-    \item \textbf{Presentation Layer (\texttt{db\_lab.ui}):} Interfaccia grafica desktop sviluppata con la libreria \textbf{Java Swing}, integrata con il Look \& Feel nativo del sistema operativo per un'esperienza d'uso fluida ed ergonomica. La finestra principale (\texttt{MainWindow.java}) è organizzata in un \texttt{JTabbedPane} modulare a 6 schede.
+    \item \textbf{Presentation Layer (\texttt{db\_lab.ui}):} Interfaccia grafica desktop sviluppata con la libreria \textbf{Java Swing}, integrata con il Look \& Feel nativo del sistema operativo per un'esperienza d'uso fluida ed ergonomica. La finestra principale (\texttt{MainWindow.java}) è organizzata in un \texttt{JTabbedPane} modulare a 8 schede (6 per il profilo \textit{Operatore / Wedding Planner}).
     \item \textbf{Data Access Layer (\texttt{db\_lab.dao}):} Modulo responsabile dell'incapsulamento dell'accesso alla base di dati, della composizione dei \texttt{PreparedStatement} per la prevenzione totale da attacchi \textit{SQL Injection} e della conversione dei \texttt{ResultSet} in strutture dati tipizzate.
     \item \textbf{Persistence Layer (MySQL 8.0):} Storage engine InnoDB locale su porta 3306, con gestione transazionale e trigger attivi.
 \end{enumerate}
@@ -15,8 +15,9 @@ L'architettura del sistema adotta una strutturazione a livelli (\textit{3-Tier L
 I sorgenti applicativi sono organizzati nei seguenti package:
 \begin{itemize}[noitemsep]
     \item \texttt{db\_lab.App}: Entry point dell'applicazione; inizializza il Look \& Feel e stabilisce la connessione JDBC tramite credenziali dinamiche.
-    \item \texttt{db\_lab.ui.MainWindow}: Controller e vista unificata della GUI desktop; gestisce eventi, rendering tabellare, cambio profilo e finestre modali.
+    \item \texttt{db\_lab.ui.MainWindow}: Controller e vista unificata della GUI desktop; gestisce eventi, rendering tabellare, cambio profilo, visibilità dinamica delle schede per ruolo e finestre modali.
     \item \texttt{db\_lab.ui.LoginDialog}: Finestra modale di accesso con selezione del profilo (\textbf{Amministratore} o \textbf{Operatore / Wedding Planner} verificato su \texttt{DIPENDENTE}).
+    \item \texttt{db\_lab.ui.DesignPreviewPanel}: Pannello di sola consultazione per lo schema E/R interattivo e le tabelle riepilogative di vincoli, volumi, indici e analisi dei costi.
     \item \texttt{db\_lab.data.DAOUtils}: Utility factory per connessioni JDBC e metodo generico \texttt{executeGenericQuery(...)}.
     \item \texttt{db\_lab.data.QueryResult}: Record immutabile Java 21 che trasporta metadati delle colonne, righe di dati, conteggio record e tempo di esecuzione in millisecondi, con serializzazione diretta in vettori compatibili con \texttt{DefaultTableModel}.
     \item \texttt{db\_lab.dao.StatisticheDAO}: Motore dedicato all'esecuzione e metadati delle 8 query analitiche (\texttt{STAT-01} .. \texttt{STAT-08}).
@@ -24,23 +25,25 @@ I sorgenti applicativi sono organizzati nei seguenti package:
     \item \texttt{db\_lab.dao.TavoliDAO}: Navigazione tavoli della sala, elenco invitati per matrimonio e metodo transazionale di assegnazione posto \texttt{assegnaTavolo(...)}.
     \item \texttt{db\_lab.dao.FornitoreDAO}: Anagrafica fornitori per categoria merceologica e contratti per matrimonio.
     \item \texttt{db\_lab.dao.ListaNozzeDAO}: Lettura coordinate bancarie, regali, quote ricevute e inserimento di nuove donazioni.
+    \item \texttt{db\_lab.dao.OperazioniDAO}: Esecuzione delle 13 operazioni transazionali (\texttt{OP-01}..\texttt{OP-13}) con parametri dinamici e controllo transazionale.
+    \item \texttt{db\_lab.dao.GestioneDatiDAO}: Operazioni CRUD generiche su tutte le tabelle, ricaricamento dati demo, snapshot personalizzati (\texttt{sql/custom-data.sql}) e svuotamento del database.
 \end{itemize}
 
 \section{Controllo degli Accessi e Profili Utente}
 All'avvio dell'applicazione (\texttt{LoginDialog.java}) e in qualsiasi momento tramite il pulsante \textbf{«Cambia Profilo»} nell'intestazione, l'utente seleziona uno dei due profili operativi:
 \begin{itemize}[noitemsep]
     \item \textbf{Amministratore:} autenticato tramite password applicativa (\texttt{admin} in modalità dimostrativa), abilita tutte e 8 le schede, incluse la \textbf{Console SQL Interattiva} e la \textbf{Gestione Dati (CRUD / Demo / Svuota Tutto)}.
-    \item \textbf{Operatore / Wedding Planner:} autenticato selezionando o inserendo il Codice Fiscale di un dipendente attivo censito nella tabella \texttt{DIPENDENTE} (verificato live su MySQL), abilita tutte le schede operative e precompila automaticamente il proprio Codice Fiscale nelle operazioni transazionali (\texttt{OP-02}, \texttt{OP-03}, \texttt{OP-05}, \texttt{OP-12}), disabilitando l'accesso alle funzioni critiche di console SQL libera e svuotamento del database.
+    \item \textbf{Operatore / Wedding Planner:} autenticato selezionando o inserendo il Codice Fiscale di un dipendente attivo censito nella tabella \texttt{DIPENDENTE} (verificato live su MySQL), abilita tutte le 6 schede operative e di consultazione e precompila automaticamente il proprio Codice Fiscale nelle operazioni transazionali (\texttt{OP-02}, \texttt{OP-03}, \texttt{OP-05}, \texttt{OP-12}), rimuovendo dall'interfaccia le schede riservate (\textbf{Console SQL Interattiva} e \textbf{Gestione Dati}).
 \end{itemize}
 
 \section{Descrizione Dettagliata delle Schede dell'Applicazione}
 
-\subsection{Scheda 1: Statistiche Direzionali (STAT-01 .. STAT-08)}
-Costituisce il cruscotto direzionale avanzato per la direzione e i planner. Consente di:
+\subsection{Scheda 1: Query \& Operazioni (STAT-01..08 / OP-01..13)}
+Costituisce il cruscotto operativo e direzionale per la direzione e i planner. Consente di:
 \begin{itemize}[noitemsep]
-    \item Selezionare tramite menu a discesa una qualsiasi delle 8 interrogazioni statistiche previste dalle specifiche.
-    \item Visualizzare il titolo, la descrizione estesa dell'obiettivo aziendale e, opzionalmente, il codice SQL eseguito.
-    \item Premere il pulsante \textbf{«Esegui Statistica»} per popolare istantaneamente la tabella risultati.
+    \item Selezionare tramite menu a discesa una qualsiasi delle 8 interrogazioni statistiche (\texttt{STAT-01}..\texttt{STAT-08}) oppure delle 13 operazioni transazionali (\texttt{OP-01}..\texttt{OP-13}).
+    \item Visualizzare il titolo, la descrizione estesa dell'obiettivo aziendale, il codice SQL eseguito e, per le operazioni \texttt{OP-01}..\texttt{OP-13}, il pannello dinamico dei parametri di ingresso.
+    \item Premere il pulsante \textbf{«Esegui»} per eseguire la query o la transazione e popolare istantaneamente la tabella risultati.
     \item Ordinare dinamicamente le righe cliccando sulle intestazioni di colonna (\texttt{TableRowSorter}).
     \item Monitorare nella status bar inferiore il tempo di esecuzione preciso (tipicamente inferiore a 15 ms) e il numero di tuple restituite.
 \end{itemize}
@@ -85,12 +88,23 @@ Inserita per agevolare le fasi di collaudo e la discussione orale d'esame con i 
     \item Rendering automatico e dinamico della struttura delle colonne e dei dati restituiti.
 \end{itemize}
 
+\subsection{Scheda 7: Gestione Dati (CRUD / Demo / Personalizzati)}
+Riservata al profilo \textit{Amministratore} (nascosta all'interfaccia per il profilo \textit{Operatore / Wedding Planner}), consente di:
+\begin{itemize}[noitemsep]
+    \item Ispezionare i record di tutte le 36 tabelle dello schema relazionale.
+    \item Inserire, modificare ed eliminare tuple nel pieno rispetto dei vincoli di integrità referenziale, \texttt{CHECK} e trigger attivi.
+    \item Svuotare l'intero database, ricaricare i dati dimostrativi da \texttt{sql/dml.sql} oppure salvare e ripristinare snapshot personalizzati in \texttt{sql/custom-data.sql}.
+\end{itemize}
+
+\subsection{Scheda 8: Schema E/R \& Progettazione}
+Pannello di sola visualizzazione (\texttt{DesignPreviewPanel}) accessibile ad entrambi i profili, che consente di scorrere e ingrandire lo schema E/R completo e consultare le tabelle riepilogative di vincoli, volumi, indici e analisi dei costi direttamente all'interno dell'applicazione.
+
 \section{Verifica e Test Automatizzati del Software}
 L'affidabilità del sistema è stata garantita tramite una suite di test automatici scritta con \textbf{JUnit 5} e \textbf{AssertJ} nella classe \texttt{WeddingPlannerTest.java}:
 \begin{itemize}[noitemsep]
-    \item \textbf{Test di Connessione:} Accerta la raggiungibilità del database \texttt{wedding\_planner} su porta 3306.
-    \item \textbf{Test Parametrizzato Query Analitiche:} Esegue a rotazione tutte le 8 query analitiche (\texttt{STAT-01} fino a \texttt{STAT-08}), verificando che il set di risultati sia non nullo, che il numero di tuple restituite sia coerente con il dataset e che i tempi di esecuzione siano nell'ordine dei millisecondi.
-    \item \textbf{Test dei DAO di Business:} Verifica la correttezza delle query di \texttt{EventoDAO}, \texttt{TavoliDAO}, \texttt{FornitoreDAO} e \texttt{ListaNozzeDAO}.
+    \item \textbf{Test di Connessione e Profili:} Accerta la raggiungibilità del database \texttt{wedding\_planner} su porta 3306 e la verifica dei dipendenti attivi per \texttt{LoginDialog}.
+    \item \textbf{Test Parametrizzato Query Analitiche e Operazioni:} Esegue a rotazione tutte le 8 query analitiche (\texttt{STAT-01} fino a \texttt{STAT-08}) e verifica le operazioni transazionali di \texttt{OperazioniDAO} (\texttt{OP-01}..\texttt{OP-13}), controllando che il set di risultati sia non nullo e coerente con il dataset.
+    \item \textbf{Test dei DAO di Business e Gestione Dati:} Verifica la correttezza delle query e delle operazioni CRUD di \texttt{EventoDAO}, \texttt{TavoliDAO}, \texttt{FornitoreDAO}, \texttt{ListaNozzeDAO} e \texttt{GestioneDatiDAO}.
 \end{itemize}
 
 L'esecuzione della suite di collaudo:
@@ -100,7 +114,7 @@ L'esecuzione della suite di collaudo:
 ha registrato il completamento con successo di tutti i test eseguiti con \textbf{zero errori o fallimenti} (\textit{BUILD SUCCESSFUL}).
 
 \section{Guida all'Avvio ed Esecuzione dell'Applicazione}
-Prima di avviare l'applicazione è necessario assicurarsi che l'istanza locale di **MySQL 8.0** sia attiva sulla porta \texttt{3306} e che lo schema e i dati dimostrativi siano stati caricati (\texttt{sql/ddl.sql} e \texttt{sql/dml.sql}). L'avvio può avvenire in due modalità:
+Prima di avviare l'applicazione è necessario assicurarsi che l'istanza locale di \textbf{MySQL 8.0} sia attiva sulla porta \texttt{3306} e che lo schema e i dati dimostrativi siano stati caricati (\texttt{sql/ddl.sql} e \texttt{sql/dml.sql}). L'avvio può avvenire in due modalità:
 
 \begin{itemize}[leftmargin=*,noitemsep]
     \item \textbf{Avvio rapido con doppio click:} nella cartella radice del progetto sono presenti due launcher dedicati:
@@ -153,31 +167,36 @@ Le Figure~\ref{fig:app_v1}--\ref{fig:app_v8b} documentano le principali videate 
 
 \begin{figure}[p]
     \centering
-    \begin{subfigure}[b]{0.48\textwidth}
+    \begin{subfigure}[b]{0.92\textwidth}
         \centering
         \includegraphics[width=\textwidth]{img/app_v3_tavoli_main.png}
         \caption{Selezione ospite confermato e tavolo di destinazione.}
     \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.48\textwidth}
+    \vspace{0.3cm}
+    \begin{subfigure}[b]{0.92\textwidth}
         \centering
         \includegraphics[width=\textwidth]{img/app_v3_tavoli_rimuovi.png}
         \caption{Rimozione/spostamento assegnazione tavolo.}
     \end{subfigure}
-    \vspace{0.25cm}
-    \begin{subfigure}[b]{0.40\textwidth}
+    \caption{Videata 3 (Scheda 3 — Parte 1): Table Planner \& RSVP — selezione ospite, assegnazione e rimozione posto.}
+    \label{fig:app_v3a}
+\end{figure}
+
+\begin{figure}[ht!]
+    \centering
+    \begin{subfigure}[b]{0.42\textwidth}
         \centering
         \includegraphics[width=\textwidth]{img/app_v3_ok.png}
         \caption{Esito positivo su ospite \texttt{CONFERMATO}.}
     \end{subfigure}
     \hfill
-    \begin{subfigure}[b]{0.56\textwidth}
+    \begin{subfigure}[b]{0.54\textwidth}
         \centering
         \includegraphics[width=\textwidth]{img/app_v3_errore.png}
         \caption{Blocco per violazione vincolo su ospite \texttt{RIFIUTATO}.}
     \end{subfigure}
-    \caption{Videata 3 (Scheda 3): Table Planner \& RSVP con flusso completo di assegnazione e controllo dei vincoli.}
-    \label{fig:app_v3}
+    \caption{Videata 3 (Scheda 3 — Parte 2): Conferma e blocco dei vincoli durante l'assegnazione del tavolo.}
+    \label{fig:app_v3b}
 \end{figure}
 
 \begin{figure}[p]
@@ -246,54 +265,55 @@ Le Figure~\ref{fig:app_v1}--\ref{fig:app_v8b} documentano le principali videate 
 
 \begin{figure}[p]
     \centering
-    \begin{subfigure}[b]{0.48\textwidth}
+    \begin{subfigure}[b]{0.78\textwidth}
         \centering
         \includegraphics[width=\textwidth]{img/app_v7_delete.png}
         \caption{Conferma eliminazione record.}
     \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.48\textwidth}
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{0.78\textwidth}
         \centering
         \includegraphics[width=\textwidth]{img/app_v7_demo.png}
         \caption{Conferma ricaricamento dati demo.}
     \end{subfigure}
-    \vspace{0.25cm}
-    \begin{subfigure}[b]{0.48\textwidth}
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{0.78\textwidth}
         \centering
         \includegraphics[width=\textwidth]{img/app_v7_svuota.png}
         \caption{Conferma svuotamento completo del DB.}
     \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.48\textwidth}
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{0.78\textwidth}
         \centering
         \includegraphics[width=\textwidth]{img/app_v7_snapshot.png}
         \caption{Conferma salvataggio snapshot personalizzato.}
     \end{subfigure}
-    \caption{Videata 7 (Scheda 7 — Parte 2): Operazioni di eliminazione, reset completo, ricarica demo e snapshot.}
+    \caption{Videata 7 (Scheda 7 — Parte 2): Operazioni di eliminazione, ricarica demo, reset completo e snapshot.}
     \label{fig:app_v7b}
+\end{figure}
+
+\begin{figure}[ht!]
+    \centering
+    \includegraphics[width=0.95\textwidth]{img/app_v8_er.png}
+    \caption{Videata 8 (Scheda 8 — Parte 1): Anteprima in sola lettura dello Schema E/R (zoom/pan stile DB-MAIN).}
+    \label{fig:app_v8a}
 \end{figure}
 
 \begin{figure}[p]
     \centering
     \begin{subfigure}[b]{0.92\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{img/app_v8_er.png}
-        \caption{Anteprima in sola lettura dello Schema E/R (zoom/pan stile DB-MAIN).}
-    \end{subfigure}
-    \vspace{0.25cm}
-    \begin{subfigure}[b]{0.48\textwidth}
-        \centering
         \includegraphics[width=\textwidth]{img/app_v8_vincoli.png}
         \caption{Matrice sinottica dei 18 vincoli (\texttt{V-01..18}).}
     \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.48\textwidth}
+    \vspace{0.3cm}
+    \begin{subfigure}[b]{0.92\textwidth}
         \centering
         \includegraphics[width=\textwidth]{img/app_v8_volumi.png}
         \caption{Tavola della stima dei volumi.}
     \end{subfigure}
-    \caption{Videata 8 (Scheda 8 — Parte 1): Anteprima Schema E/R, Vincoli e Volumi.}
-    \label{fig:app_v8a}
+    \caption{Videata 8 (Scheda 8 — Parte 2): Matrice dei vincoli inespressi e tavola della stima dei volumi.}
+    \label{fig:app_v8b}
 \end{figure}
 
 \begin{figure}[p]
@@ -309,6 +329,6 @@ Le Figure~\ref{fig:app_v1}--\ref{fig:app_v8b} documentano le principali videate 
         \includegraphics[width=\textwidth]{img/app_v8_ridondanze.png}
         \caption{Analisi comparativa di ridondanze e costi.}
     \end{subfigure}
-    \caption{Videata 8 (Scheda 8 — Parte 2): Frequenze Operazioni e Analisi Ridondanze.}
-    \label{fig:app_v8b}
+    \caption{Videata 8 (Scheda 8 — Parte 3): Frequenze Operazioni e Analisi Ridondanze.}
+    \label{fig:app_v8c}
 \end{figure}
