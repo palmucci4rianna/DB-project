@@ -111,48 +111,196 @@ gradlew.bat run
 \end{itemize}
 
 \section{Schermate Principali dell'Applicazione}
-Le Figure~\ref{fig:app_query}--\ref{fig:app_schema} mostrano le principali viste operative dell'applicazione desktop \textbf{Wedding Planner Studio}.
+Le Figure~\ref{fig:app_v1}--\ref{fig:app_v8b} documentano le principali videate operative di \textbf{Wedding Planner Studio}, evidenziando i flussi di interrogazione, gestione transazionale e validazione dei vincoli.
 
-\begin{figure}[h!]
+\begin{figure}[p]
     \centering
-    \IfFileExists{img/app_tab1_query.png}{%
-        \includegraphics[width=0.92\textwidth]{img/app_tab1_query.png}%
-    }{%
-        \fbox{\parbox{0.88\textwidth}{\centering\vspace{1.0cm}\textit{[Inserire screenshot Scheda 1 (STAT-01..08 / OP-01..13): \texttt{relazione/img/app\_tab1\_query.png}]}\vspace{1.0cm}}}%
-    }
-    \caption{Scheda 1: Cruscotto Query Analitiche (\texttt{STAT-01..08}) e Operazioni (\texttt{OP-01..13}).}
-    \label{fig:app_query}
+    \begin{subfigure}[b]{0.94\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v1_stat.png}
+        \caption{Esecuzione della query analitica \texttt{STAT-01}.}
+    \end{subfigure}
+    \vspace{0.25cm}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v1_dropdown.png}
+        \caption{Selettore unificato \texttt{STAT-01..08} e \texttt{OP-01..13}.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v1_op.png}
+        \caption{Operazione \texttt{OP-02} con SQL e parametri compilabili prima di premere \textbf{«Esegui»}.}
+    \end{subfigure}
+    \caption{Videata 1 (Scheda 1): Query Analitiche (\texttt{STAT-01..08}) e Operazioni Transazionali (\texttt{OP-01..13}).}
+    \label{fig:app_v1}
 \end{figure}
 
-\begin{figure}[h!]
+\begin{figure}[ht!]
     \centering
-    \IfFileExists{img/app_tab3_tavoli.png}{%
-        \includegraphics[width=0.92\textwidth]{img/app_tab3_tavoli.png}%
-    }{%
-        \fbox{\parbox{0.88\textwidth}{\centering\vspace{1.0cm}\textit{[Inserire screenshot Scheda 3 (Table Planner \& RSVP): \texttt{relazione/img/app\_tab3\_tavoli.png}]}\vspace{1.0cm}}}%
-    }
-    \caption{Scheda 3: Table Planner, gestione RSVP e assegnazione posti ai tavoli.}
-    \label{fig:app_tavoli}
+    \includegraphics[width=0.92\textwidth]{img/app_v2_eventi.png}
+    \caption{Videata 2 (Scheda 2): Panoramica Eventi \& Matrimoni.}
+    \label{fig:app_v2}
 \end{figure}
 
-\begin{figure}[h!]
+\begin{figure}[p]
     \centering
-    \IfFileExists{img/app_tab7_crud.png}{%
-        \includegraphics[width=0.92\textwidth]{img/app_tab7_crud.png}%
-    }{%
-        \fbox{\parbox{0.88\textwidth}{\centering\vspace{1.0cm}\textit{[Inserire screenshot Scheda 7 (Gestione Dati CRUD / Demo): \texttt{relazione/img/app\_tab7\_crud.png}]}\vspace{1.0cm}}}%
-    }
-    \caption{Scheda 7: Gestione Dati (CRUD su 36 tabelle, ricarica Demo e Snapshot Personalizzati).}
-    \label{fig:app_crud}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v3_tavoli_main.png}
+        \caption{Selezione ospite confermato e tavolo di destinazione.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v3_tavoli_rimuovi.png}
+        \caption{Rimozione/spostamento assegnazione tavolo.}
+    \end{subfigure}
+    \vspace{0.25cm}
+    \begin{subfigure}[b]{0.40\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v3_ok.png}
+        \caption{Esito positivo su ospite \texttt{CONFERMATO}.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.56\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v3_errore.png}
+        \caption{Blocco per violazione vincolo su ospite \texttt{RIFIUTATO}.}
+    \end{subfigure}
+    \caption{Videata 3 (Scheda 3): Table Planner \& RSVP con flusso completo di assegnazione e controllo dei vincoli.}
+    \label{fig:app_v3}
 \end{figure}
 
-\begin{figure}[h!]
+\begin{figure}[p]
     \centering
-    \IfFileExists{img/app_tab8_schema.png}{%
-        \includegraphics[width=0.92\textwidth]{img/app_tab8_schema.png}%
-    }{%
-        \fbox{\parbox{0.88\textwidth}{\centering\vspace{1.0cm}\textit{[Inserire screenshot Scheda 8 (Anteprima Schema E/R): \texttt{relazione/img/app\_tab8\_schema.png}]}\vspace{1.0cm}}}%
-    }
-    \caption{Scheda 8: Anteprima in sola lettura dello Schema E/R e delle tabelle progettuali.}
-    \label{fig:app_schema}
+    \begin{subfigure}[b]{0.92\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v4_fornitori.png}
+        \caption{Catalogo fornitori e dettaglio contratti per evento.}
+    \end{subfigure}
+    \vspace{0.25cm}
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v4_cat_dropdown.png}
+        \caption{Filtro per categoria merceologica.}
+    \end{subfigure}
+    \caption{Videata 4 (Scheda 4): Fornitori \& Contratti.}
+    \label{fig:app_v4}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \begin{subfigure}[b]{0.92\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v5_nozze.png}
+        \caption{Riepilogo lista nozze, articoli desiderati e storico quote.}
+    \end{subfigure}
+    \vspace{0.25cm}
+    \begin{subfigure}[b]{0.62\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v5_quota_dialog.png}
+        \caption{Finestra modale per l'inserimento di una nuova quota (su regalo o quota libera).}
+    \end{subfigure}
+    \caption{Videata 5 (Scheda 5): Lista Nozze \& Donazioni.}
+    \label{fig:app_v5}
+\end{figure}
+
+\begin{figure}[ht!]
+    \centering
+    \includegraphics[width=0.92\textwidth]{img/app_v6_console.png}
+    \caption{Videata 6 (Scheda 6): Console SQL Interattiva.}
+    \label{fig:app_v6}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \begin{subfigure}[b]{0.92\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v7_crud.png}
+        \caption{Editor tabellare CRUD, gestione Dati Demo e Snapshot Personalizzati.}
+    \end{subfigure}
+    \vspace{0.25cm}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v7_insert.png}
+        \caption{Finestra dinamica di inserimento record.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v7_edit.png}
+        \caption{Finestra dinamica di modifica record.}
+    \end{subfigure}
+    \caption{Videata 7 (Scheda 7 — Parte 1): Gestione Dati CRUD su tutte le 36 tabelle.}
+    \label{fig:app_v7a}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v7_delete.png}
+        \caption{Conferma eliminazione record.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v7_demo.png}
+        \caption{Conferma ricaricamento dati demo.}
+    \end{subfigure}
+    \vspace{0.25cm}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v7_svuota.png}
+        \caption{Conferma svuotamento completo del DB.}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v7_snapshot.png}
+        \caption{Conferma salvataggio snapshot personalizzato.}
+    \end{subfigure}
+    \caption{Videata 7 (Scheda 7 — Parte 2): Operazioni di eliminazione, reset completo, ricarica demo e snapshot.}
+    \label{fig:app_v7b}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \begin{subfigure}[b]{0.92\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v8_er.png}
+        \caption{Anteprima in sola lettura dello Schema E/R (zoom/pan stile DB-MAIN).}
+    \end{subfigure}
+    \vspace{0.25cm}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v8_vincoli.png}
+        \caption{Matrice sinottica dei 18 vincoli (\texttt{V-01..18}).}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v8_volumi.png}
+        \caption{Tavola della stima dei volumi.}
+    \end{subfigure}
+    \caption{Videata 8 (Scheda 8 — Parte 1): Anteprima Schema E/R, Vincoli e Volumi.}
+    \label{fig:app_v8a}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \begin{subfigure}[b]{0.90\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v8_freq.png}
+        \caption{Frequenze stimate delle operazioni (\texttt{OP-01..13} e \texttt{STAT-01..08}).}
+    \end{subfigure}
+    \vspace{0.25cm}
+    \begin{subfigure}[b]{0.90\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{img/app_v8_ridondanze.png}
+        \caption{Analisi comparativa di ridondanze e costi.}
+    \end{subfigure}
+    \caption{Videata 8 (Scheda 8 — Parte 2): Frequenze Operazioni e Analisi Ridondanze.}
+    \label{fig:app_v8b}
 \end{figure}

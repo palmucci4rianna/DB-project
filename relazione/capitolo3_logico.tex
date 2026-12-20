@@ -29,7 +29,7 @@ Si assume uno scenario operativo realistico per un'agenzia attiva da \textbf{5 a
 \endhead
 \bottomrule
 \endlastfoot
-\texttt{PERSONA} & Entità (Radice) & 26.000 & 500 Coniugi, 10 Dipendenti, 25.490 Invitati unici. \\
+\texttt{PERSONA} & Entità (Radice) & 25.510 & 500 Coniugi, 10 Dipendenti, 25.000 Invitati unici. \\
 \texttt{CONIUGE} & Sottotipo & 500 & 250 coppie registrate (2 coniugi per coppia). \\
 \texttt{DIPENDENTE} & Sottotipo & 10 & Staff interno (planner, assistenti, coordinatori). \\
 \texttt{INVITATO} & Sottotipo & 25.000 & Anagrafica globale degli ospiti invitati. \\
@@ -69,7 +69,10 @@ Si assume uno scenario operativo realistico per un'agenzia attiva da \textbf{5 a
 \end{longtable}
 }
 
-\section{Tabella delle Operazioni e Frequenze}
+\section{Analisi del Carico: Operazioni e Tabelle degli Accessi}
+\setcounter{secnumdepth}{3}
+
+\subsection{Tabella delle Operazioni e Frequenze}
 Le operazioni sono suddivise in \textbf{Interattive (I)} per la gestione operativa quotidiana (OLTP) e \textbf{Batch (B)} per le analisi direzionali (OLAP) (Tabella~\ref{tab:operazioni}).
 
 \begin{table}[h!]
@@ -96,10 +99,10 @@ Le operazioni sono suddivise in \textbf{Interattive (I)} per la gestione operati
 \texttt{STAT-01}& Fornitori maggiormente contrattualizzati per categoria e spesa media & B & 12 / anno \\
 \texttt{STAT-02}& Monitoraggio scostamento budget (Variance Analysis) su eventi attivi & B & 48 / anno \\
 \texttt{STAT-03}& Tasso di conversione commerciale (preventivi $\rightarrow$ contratti) per fornitore & B & 12 / anno \\
-\texttt{STAT-04}& Analisi saturazione e capienza tavoli per ricevimento & B & 48 / anno \\
-\texttt{STAT-05}& Avanzamento checklist operativa e tassi di ritardo per fase temporale & B & 48 / anno \\
-\texttt{STAT-06}& Distribuzione regali e avanzamento raccolta fondi lista nozze & B & 24 / anno \\
-\texttt{STAT-07}& Profilassi allergenica e statistiche menù speciali per catering & B & 48 / anno \\
+\texttt{STAT-04}& Carico di lavoro e produttività dei Wedding Planner & B & 12 / anno \\
+\texttt{STAT-05}& Benchmark di budget, invitati confermati e soddisfazione per tipo cerimonia & B & 2 / anno \\
+\texttt{STAT-06}& Frequenza d'uso, capienza massima e canone medio delle Location & B & 4 / anno \\
+\texttt{STAT-07}& Monitoraggio criticità e percentuale attività checklist in ritardo & B & 48 / anno \\
 \texttt{STAT-08}& Tracciamento ospiti ricorrenti e totale quote donate nelle liste nozze & B & 24 / anno \\
 \bottomrule
 \end{tabularx}
@@ -107,10 +110,10 @@ Le operazioni sono suddivise in \textbf{Interattive (I)} per la gestione operati
 \label{tab:operazioni}
 \end{table}
 
-\section{Schemi di Navigazione e Tabelle degli Accessi}
-Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo unitario \textbf{1} e ogni accesso in Scrittura ($S$) ha costo unitario \textbf{2}.
+\subsection{Schemi di Navigazione e Tabelle degli Accessi}
+Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo unitario \textbf{1} e ogni accesso in Scrittura ($S$) ha costo unitario \textbf{2}. Trattandosi di 21 operazioni complessive, si riportano in dettaglio le operazioni più rappresentative e quelle direttamente coinvolte nell'analisi delle ridondanze (\texttt{OP-08}, \texttt{OP-10}) insieme alle interrogazioni analitiche multi-tabella a maggiore carico (\texttt{STAT-02}, \texttt{STAT-08}), omettendo le operazioni elementari di solo inserimento o aggiornamento puntuale.
 
-\subsection{Operazione OP-08: Conferma RSVP e Assegnazione Tavolo}
+\subsubsection{Operazione OP-08: Conferma RSVP e Assegnazione Tavolo}
 \textbf{Descrizione:} Dato un invitato e un evento, si verifica la partecipazione, si controlla la capienza residua del tavolo prescelto e si aggiorna lo stato su \texttt{'CONFERMATO'} assegnando il tavolo ($F = 1.200 \text{ volte/anno}$).
 
 \textbf{Schema di Navigazione:}
@@ -146,7 +149,7 @@ Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo un
 \caption{Tabella degli accessi per l'operazione \texttt{OP-08}.}
 \end{table}
 
-\subsection{Operazione OP-10: Registrazione Quota Regalo da Invitato}
+\subsubsection{Operazione OP-10: Registrazione Quota Regalo da Invitato}
 \textbf{Descrizione:} Un invitato (anche con RSVP \texttt{RIFIUTATO} o \texttt{IN\_ATTESA}) versa una quota per la lista nozze; se destinata a un regalo specifico, si verifica il plafond residuo ($F = 1.800 \text{ volte/anno}$).
 
 \textbf{Schema di Navigazione:}
@@ -182,7 +185,7 @@ Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo un
 \caption{Tabella degli accessi per l'operazione \texttt{OP-10}.}
 \end{table}
 
-\subsection{Operazione STAT-02: Monitoraggio Scostamento Budget (Variance Analysis)}
+\subsubsection{Operazione STAT-02: Monitoraggio Scostamento Budget (Variance Analysis)}
 \textbf{Descrizione:} Elaborazione settimanale ($F = 48 \text{ volte/anno}$) che confronta per i 40 eventi attivi il budget approvato con la somma dei contratti fornitore e dei canoni location.
 
 \textbf{Schema di Navigazione:}
@@ -215,7 +218,7 @@ Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo un
 \caption{Tabella degli accessi per l'operazione \texttt{STAT-02}.}
 \end{table}
 
-\subsection{Operazione STAT-08: Tracciamento Ospiti Ricorrenti e Generosità Quote}
+\subsubsection{Operazione STAT-08: Tracciamento Ospiti Ricorrenti e Generosità Quote}
 \textbf{Descrizione:} Elaborazione bimensile ($F = 24 \text{ volte/anno}$) che individua gli invitati presenti in più di un matrimonio dell'agenzia, calcolando partecipazioni e totale quote donate.
 
 \textbf{Schema di Navigazione:}
@@ -287,7 +290,7 @@ Sono stati valutati quantitativamente quattro attributi candidati di ridondanza,
 \midrule
 \texttt{totale\_raccolto} & \texttt{LISTA\_NOZZE} & 273.600 & 14.400 & \textbf{ACCETTATA:} $-94.7\%$ accessi in visualizzazione lista. \\
 \texttt{n\_invitati\_confermati} & \texttt{EVENTO} & 307.200 & 8.400 & \textbf{ACCETTATA:} $-97.3\%$ accessi in dashboard evento. \\
-\texttt{totale\_versato} & \texttt{INCARICO} & 1.200 & 2.500 & \textbf{SCARTATA:} Media di sole 2.5 rate per incarico. \\
+\texttt{totale\_versato} & \texttt{INCARICO} & 2.200 & 2.900 & \textbf{SCARTATA:} Media di sole 2.5 rate per incarico. \\
 \texttt{posti\_occupati} & \texttt{TAVOLO} & 14.400 & 10.800 & \textbf{SCARTATA:} Evita lock concorrenti durante il seating. \\
 \bottomrule
 \end{tabularx}
