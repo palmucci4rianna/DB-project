@@ -26,69 +26,7 @@ Partendo dallo schema scheletro centrato sui concetti portanti (\texttt{PERSONA}
     \item \textbf{Lista Nozze flessibile (\texttt{QUOTA\_REGALO}):} Trasformazione dell'associazione tra invitato e regalo in entità \texttt{QUOTA\_REGALO} collegata $(1,1)$ a \texttt{PARTECIPAZIONE} (ammettendo donazioni anche da invitati assenti) e $(0,1)$ a \texttt{REGALO} (ammettendo quote monetarie libere).
 \end{itemize}
 
-La Figura~\ref{fig:er_completo} mostra la vista d'insieme dello schema concettuale realizzato in \textbf{DB-MAIN}, mentre le Figure~\ref{fig:er_aree_1}--\ref{fig:er_aree_3} ne evidenziano le aree di dettaglio.
-
-\begin{figure}[h!]
-    \centering
-    \IfFileExists{img/er-completo.png}{%
-        \includegraphics[width=\textwidth]{img/er-completo.png}%
-    }{%
-        \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.2cm}\textit{[Inserire qui l'immagine dello schema ER completo: \texttt{relazione/img/er-completo.png}]}\vspace{1.2cm}}}%
-    }
-    \caption{Schema Concettuale E/R completo in DB-MAIN (34 entità, 45 associazioni).}
-    \label{fig:er_completo}
-\end{figure}
-
-\begin{figure}[p]
-    \centering
-    \begin{subfigure}[b]{0.95\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{img/er_area1_staff_coppia.png}
-        \caption{Staff, Assenze, Persona, Coniuge e Coppia.}
-    \end{subfigure}
-    \vspace{0.5cm}
-    \begin{subfigure}[b]{0.95\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{img/er_area2_invitati_nozze.png}
-        \caption{Invitati, Partecipazione, Tavoli e Lista Nozze.}
-    \end{subfigure}
-    \caption{Dettaglio delle aree concettuali (Parte 1: Staff, Coppia, Ospiti e Lista Nozze).}
-    \label{fig:er_aree_1}
-\end{figure}
-
-\begin{figure}[p]
-    \centering
-    \begin{subfigure}[b]{0.95\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{img/er_area3_fornitori_preventivi.png}
-        \caption{Assegnazione, Fornitori, Preventivi e Contratti.}
-    \end{subfigure}
-    \vspace{0.5cm}
-    \begin{subfigure}[b]{0.95\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{img/er_area4_evento_location.png}
-        \caption{Evento, Location, Recensione e Portfolio Foto.}
-    \end{subfigure}
-    \caption{Dettaglio delle aree concettuali (Parte 2: Fornitori, Preventivi, Evento e Location).}
-    \label{fig:er_aree_2}
-\end{figure}
-
-\begin{figure}[p]
-    \centering
-    \begin{subfigure}[b]{0.95\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{img/er_area5_pacchetti_checklist.png}
-        \caption{Pacchetti, Incarichi, Pagamenti e Checklist.}
-    \end{subfigure}
-    \vspace{0.5cm}
-    \begin{subfigure}[b]{0.95\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{img/er_area6_timeline_cerimonia.png}
-        \caption{Template Checklist, Tipo Cerimonia e Timeline.}
-    \end{subfigure}
-    \caption{Dettaglio delle aree concettuali (Parte 3: Contratti Agenzia, Checklist e Timeline).}
-    \label{fig:er_aree_3}
-\end{figure}
+La rappresentazione grafica completa dello schema concettuale realizzato in \textbf{DB-MAIN} e il dettaglio delle sue sei macro-aree sono riportati nella Sezione~\ref{sec:er_grafica} (Figure~\ref{fig:er_completo}--\ref{fig:er_aree_3}), al termine dei dizionari e dei vincoli.
 
 \section{Dizionario Completo delle Entità (34 Entità)}
 La Tabella~\ref{tab:dizionario_entita} riporta il dizionario completo di tutte le 34 entità dello schema concettuale.
@@ -97,12 +35,12 @@ La Tabella~\ref{tab:dizionario_entita} riporta il dizionario completo di tutte l
 \begin{longtable}{L{2.9cm} L{3.8cm} L{2.9cm} L{4.5cm}}
 \caption{Dizionario completo delle 34 entità dello schema concettuale.} \label{tab:dizionario_entita} \\
 \toprule
-\textbf{Entità} & \textbf{Descrizione Semantica} & \textbf{Identificatore} & \textbf{Attributi Principali} \\
+\textbf{Entità} & \textbf{Descrizione Semantica} & \textbf{Identificatore} & \textbf{Attributi} \\
 \midrule
 \endfirsthead
 \multicolumn{4}{c}{\tablename\ \thetable\ -- \textit{Continua dalla pagina precedente}} \\
 \toprule
-\textbf{Entità} & \textbf{Descrizione Semantica} & \textbf{Identificatore} & \textbf{Attributi Principali} \\
+\textbf{Entità} & \textbf{Descrizione Semantica} & \textbf{Identificatore} & \textbf{Attributi} \\
 \midrule
 \endhead
 \midrule
@@ -110,39 +48,72 @@ La Tabella~\ref{tab:dizionario_entita} riporta il dizionario completo di tutte l
 \endfoot
 \bottomrule
 \endlastfoot
-\texttt{PERSONA} & Generalizzazione $(t, o)$ che unifica dipendenti, coniugi e invitati. & \texttt{CF} & \texttt{nome}, \texttt{cognome}, \texttt{email[0-1]}, \texttt{telefono[0-1]}. \\
+\texttt{PERSONA} & Generalizzazione $(t, o)$ che unifica dipendenti, coniugi e invitati. & \texttt{CF} & \texttt{CF}, \texttt{nome}, \texttt{cognome}, \texttt{email[0-1]}, \texttt{telefono[0-1]}. \\
+\midrule
 \texttt{DIPENDENTE} & Sottotipo: membro dello staff interno dell'agenzia. & \texttt{CF} (da \texttt{PERSONA}) & \texttt{data\_assunzione}, \texttt{data\_fine\_rapporto[0-1]}. \\
+\midrule
 \texttt{CONIUGE} & Sottotipo neutro: componente di una coppia committente. & \texttt{CF} (da \texttt{PERSONA}) & Nessun attributo proprio (eredita da \texttt{PERSONA}). \\
+\midrule
 \texttt{INVITATO} & Sottotipo: ospite censito per almeno un matrimonio. & \texttt{CF} (da \texttt{PERSONA}) & \texttt{fascia\_eta}. \\
-\texttt{RUOLO} & Mansione operativa aziendale con soglia di carico. & \texttt{nome} & \texttt{descrizione[0-1]}, \texttt{max\_eventi\_contemporanei}. \\
-\texttt{MOTIVO\_ASSENZA} & Causale codificata di indisponibilità del personale. & \texttt{categoria} & \texttt{descrizione[0-1]}, \texttt{remunerata}. \\
+\midrule
+\texttt{RUOLO} & Mansione operativa aziendale con soglia di carico. & \texttt{nome} & \texttt{nome}, \texttt{descrizione[0-1]}, \texttt{max\_eventi\_contemporanei}. \\
+\midrule
+\texttt{MOTIVO\_ASSENZA} & Causale codificata di indisponibilità del personale. & \texttt{categoria} & \texttt{categoria}, \texttt{descrizione[0-1]}, \texttt{remunerata}. \\
+\midrule
 \texttt{ASSENZA} & Periodo di indisponibilità registrato da un dipendente. & \texttt{(DIPENDENTE, data\_inizio)} & \texttt{data\_inizio}, \texttt{data\_fine}, \texttt{note[0-1]}. \\
+\midrule
 \texttt{ASSEGNAZIONE} & Storico assegnazione dipendente-evento con ruolo ricoperto. & \texttt{(DIPENDENTE, EVENTO, data\_inizio)} & \texttt{data\_inizio}, \texttt{data\_fine[0-1]}, \texttt{motivo\_cambio[0-1]}. \\
-\texttt{COPPIA} & Soggetto committente formato da due coniugi distinti. & \texttt{(coniuge\_1, coniuge\_2)} & \texttt{data\_registrazione}, \texttt{data\_prevista[0-1]}, \texttt{budget\_indicativo[0-1]}. \\
+\midrule
+\texttt{COPPIA} & Soggetto committente formato da due coniugi distinti. & \texttt{(coniuge\_1, coniuge\_2)} & \texttt{username}, \texttt{data\_registrazione}, \texttt{data\_prevista[0-1]}, \texttt{budget\_indicativo[0-1]}. \\
+\midrule
 \texttt{COMUNICAZIONE} & Messaggio formale scambiato tra coppia e planner. & \texttt{(COPPIA, data\_ora)} & \texttt{data\_ora}, \texttt{direzione}, \texttt{oggetto}, \texttt{contenuto}, \texttt{argomento}, \texttt{allegati[0-1][N]}. \\
+\midrule
 \texttt{APPUNTAMENTO} & Incontro di consulenza in sede o da remoto con la coppia. & \texttt{(COPPIA, data\_ora)} & \texttt{data\_ora}, \texttt{modalita}, \texttt{luogo[0-1]}, \texttt{durata\_minuti}, \texttt{resoconto[0-1]}. \\
-\texttt{TIPO\_CERIMONIA} & Tipologia di rito (civile, religioso, simbolico, ecc.). & \texttt{nome} & \texttt{descrizione[0-1]}. \\
+\midrule
+\texttt{TIPO\_CERIMONIA} & Tipologia di rito (civile, religioso, simbolico, ecc.). & \texttt{nome} & \texttt{nome}, \texttt{descrizione[0-1]}. \\
+\midrule
 \texttt{EVENTO} & Progetto nuziale o evento correlato organizzato per la coppia. & \texttt{(COPPIA, data)} & \texttt{data}, \texttt{tipologia}, \texttt{budget\_approvato}, \texttt{n\_invitati\_previsti}, \texttt{n\_invitati\_confermati}, \texttt{stato}. \\
-\texttt{LOCATION} & Struttura ricettiva o sede fisica convenzionata. & \texttt{nome} & \texttt{indirizzo} (composto), \texttt{capienza\_max}, \texttt{prezzo\_affitto}, \texttt{servizi\_inclusi[0-1][N]}. \\
+\midrule
+\texttt{LOCATION} & Struttura ricettiva o sede fisica convenzionata. & \texttt{nome} & \texttt{nome}, \texttt{indirizzo (via, civico, citta, cap)}, \texttt{capienza\_max}, \texttt{prezzo\_affitto}, \texttt{servizi\_inclusi[0-1][N]}. \\
+\midrule
 \texttt{TAVOLO} & Tavolo della sala ricevimento associato all'evento. & \texttt{(EVENTO, nome)} & \texttt{nome}, \texttt{capienza}, \texttt{posizione[0-1]}. \\
-\texttt{PACCHETTO} & Servizio standard dell'agenzia (es. Full, Partial, Day-of). & \texttt{nome} & \texttt{descrizione[0-1]}, \texttt{prezzo\_base}. \\
+\midrule
+\texttt{PACCHETTO} & Servizio standard dell'agenzia (es. Full, Partial, Day-of). & \texttt{nome} & \texttt{nome}, \texttt{descrizione[0-1]}, \texttt{prezzo\_base}. \\
+\midrule
 \texttt{INCARICO} & Contratto di mandato tra coppia e agenzia per un evento. & \texttt{EVENTO} (1:1) & \texttt{data\_firma}, \texttt{compenso\_pattuito}, \texttt{stato}. \\
+\midrule
 \texttt{PAGAMENTO} & Versamento effettuato dalla coppia per saldare l'incarico. & \texttt{(INCARICO, data)} & \texttt{data}, \texttt{importo}, \texttt{tipo}, \texttt{metodo}. \\
-\texttt{CATEGORIA\_FORN.} & Settore merceologico dei fornitori (Catering, Foto, ecc.). & \texttt{nome} & \texttt{descrizione[0-1]}. \\
-\texttt{FORNITORE} & Impresa partner esterna per servizi nuziali. & \texttt{partita\_iva} & \texttt{ragione\_sociale}, \texttt{email}, \texttt{telefono}, \texttt{zona\_operativa}, \texttt{valutazione\_interna[0-1]}. \\
+\midrule
+\texttt{CATEGORIA\_FORN.} & Settore merceologico dei fornitori (Catering, Foto, ecc.). & \texttt{nome} & \texttt{nome}, \texttt{descrizione[0-1]}. \\
+\midrule
+\texttt{FORNITORE} & Impresa partner esterna per servizi nuziali. & \texttt{partita\_iva} & \texttt{partita\_iva}, \texttt{ragione\_sociale}, \texttt{email}, \texttt{telefono}, \texttt{zona\_operativa}, \texttt{valutazione\_interna[0-1]}. \\
+\midrule
 \texttt{COLLABORAZIONE} & Storico convenzioni contrattuali tra agenzia e fornitore. & \texttt{(FORNITORE, data\_inizio)} & \texttt{data\_inizio}, \texttt{data\_fine[0-1]}, \texttt{stato}, \texttt{valutazione[0-1]}, \texttt{note[0-1]}. \\
+\midrule
 \texttt{PREVENTIVO} & Offerta economica proposta da un fornitore per un evento. & \texttt{(FORNITORE, numero)} & \texttt{numero}, \texttt{data\_emissione}, \texttt{importo}, \texttt{descrizione\_servizi}, \texttt{stato}. \\
+\midrule
 \texttt{CONTRATTO} & Accordo vincolante generato da un preventivo accettato. & \texttt{PREVENTIVO} (1:1) & \texttt{data\_firma}, \texttt{importo\_definitivo}, \texttt{acconto}, \texttt{saldo}, \texttt{stato\_pagamento}, \texttt{penali[0-1]}, \texttt{commissione\_agenzia[0-1]}. \\
-\texttt{TEMPLATE\_CHECK.} & Modello di pianificazione associato a un tipo di cerimonia. & \texttt{nome} & \texttt{descrizione[0-1]}. \\
+\midrule
+\texttt{TEMPLATE\_CHECK.} & Modello di pianificazione associato a un tipo di cerimonia. & \texttt{nome} & \texttt{nome}, \texttt{descrizione[0-1]}. \\
+\midrule
 \texttt{VOCE\_CHECKLIST} & Attività standard di template con anticipo in giorni. & \texttt{(TEMPLATE\_CHECK., titolo)} & \texttt{titolo}, \texttt{descrizione[0-1]}, \texttt{fase}, \texttt{priorita}, \texttt{giorni\_prima}. \\
+\midrule
 \texttt{ATTIVITA\_CHECK.} & Compito operativo dell'evento con scadenza e completamento. & \texttt{(EVENTO, titolo)} & \texttt{titolo}, \texttt{descrizione[0-1]}, \texttt{fase}, \texttt{priorita}, \texttt{scadenza}, \texttt{data\_completamento[0-1]}. \\
+\midrule
 \texttt{ATTIVITA\_TIME.} & Momento della scaletta oraria del giorno dell'evento. & \texttt{(EVENTO, orario\_previsto, titolo)} & \texttt{titolo}, \texttt{orario\_previsto}, \texttt{durata\_minuti}, \texttt{luogo[0-1]}, \texttt{stato}, \texttt{nota\_staff[0-1]}, \texttt{nota\_coppia[0-1]}. \\
-\texttt{BOMBONIERA} & Tipologia di omaggio previsto per gli invitati. & \texttt{tipologia} & \texttt{descrizione[0-1]}, \texttt{target}. \\
+\midrule
+\texttt{BOMBONIERA} & Tipologia di omaggio previsto per gli invitati. & \texttt{tipologia} & \texttt{tipologia}, \texttt{descrizione[0-1]}, \texttt{target}. \\
+\midrule
 \texttt{PARTECIPAZIONE} & Invito e stato di presenza di un ospite ad un evento. & \texttt{(INVITATO, EVENTO)} & \texttt{stato}, \texttt{relazione\_sposi}, \texttt{allergie[0-1][N]}, \texttt{preferenza\_menu[0-1]}, \texttt{trasporto}, \texttt{presente[0-1]}, \texttt{note[0-1]}. \\
+\midrule
 \texttt{LISTA\_NOZZE} & Registro doni e riepilogo raccolta fondi dell'evento. & \texttt{EVENTO} (1:1) & \texttt{totale\_desiderato}, \texttt{totale\_raccolto}, \texttt{note[0-1]}. \\
+\midrule
 \texttt{REGALO} & Singolo articolo o voce desiderata nella lista nozze. & \texttt{(LISTA\_NOZZE, nome)} & \texttt{nome}, \texttt{descrizione[0-1]}, \texttt{prezzo}, \texttt{tipologia}, \texttt{link[0-1]}, \texttt{negozio[0-1]}, \texttt{stato}. \\
+\midrule
 \texttt{QUOTA\_REGALO} & Contributo economico versato da un invitato (su regalo o libero). & \texttt{(PARTECIPAZIONE, data\_prenotazione)} & \texttt{quota}, \texttt{messaggio\_auguri[0-1]}, \texttt{data\_prenotazione}, \texttt{stato}. \\
+\midrule
 \texttt{RECENSIONE} & Valutazione rilasciata dalla coppia a evento completato. & \texttt{EVENTO} (1:1) & \texttt{voto}, \texttt{testo[0-1]}, \texttt{data}, \texttt{tag\_stile[0-1][N]}, \texttt{stagione}. \\
+\midrule
 \texttt{FOTO} & Scatto fotografico ufficiale archiviato nel portfolio evento. & \texttt{(EVENTO, percorso\_file)} & \texttt{percorso\_file}, \texttt{didascalia[0-1]}, \texttt{autore[0-1]}, \texttt{data\_scatto[0-1]}. \\
 \end{longtable}
 }
@@ -168,49 +139,93 @@ La Tabella~\ref{tab:dizionario_associazioni} documenta tutte le 45 associazioni 
 \bottomrule
 \endlastfoot
 \texttt{coniuge\_1} & \texttt{CONIUGE} $(0, N)$ & \texttt{COPPIA} $(1, 1)$ & Primo coniuge componente della coppia. \\
+\midrule
 \texttt{coniuge\_2} & \texttt{CONIUGE} $(0, N)$ & \texttt{COPPIA} $(1, 1)$ & Secondo coniuge componente della coppia. \\
+\midrule
 \texttt{ricopre} & \texttt{DIPENDENTE} $(1, N)$ & \texttt{RUOLO} $(0, N)$ & Abilitazione del dipendente ai ruoli aziendali. \\
+\midrule
 \texttt{registra} & \texttt{DIPENDENTE} $(0, N)$ & \texttt{ASSENZA} $(1, 1)$ & Associazione identificante delle assenze del dipendente. \\
+\midrule
 \texttt{motivata\_da} & \texttt{ASSENZA} $(1, 1)$ & \texttt{MOTIVO\_ASSENZA} $(0, N)$ & Causale associata al periodo di assenza. \\
+\midrule
 \texttt{seguito\_da} & \texttt{EVENTO} $(1, N)$ & \texttt{ASSEGNAZIONE} $(1, 1)$ & Evento seguito tramite assegnazione di staff. \\
+\midrule
 \texttt{incaricato} & \texttt{DIPENDENTE} $(0, N)$ & \texttt{ASSEGNAZIONE} $(1, 1)$ & Dipendente incaricato nell'assegnazione. \\
+\midrule
 \texttt{in\_ruolo} & \texttt{ASSEGNAZIONE} $(1, 1)$ & \texttt{RUOLO} $(0, N)$ & Ruolo specifico svolto dal dipendente nell'evento. \\
+\midrule
 \texttt{corrispondenza} & \texttt{COPPIA} $(0, N)$ & \texttt{COMUNICAZIONE} $(1, 1)$ & Comunicazione afferente alla coppia (identificante). \\
+\midrule
 \texttt{gestisce} & \texttt{DIPENDENTE} $(0, N)$ & \texttt{COMUNICAZIONE} $(1, 1)$ & Planner che gestisce il messaggio. \\
+\midrule
 \texttt{incontra} & \texttt{COPPIA} $(0, N)$ & \texttt{APPUNTAMENTO} $(1, 1)$ & Appuntamento fissato con la coppia (identificante). \\
+\midrule
 \texttt{conduce} & \texttt{DIPENDENTE} $(0, N)$ & \texttt{APPUNTAMENTO} $(1, 1)$ & Dipendente che conduce la consulenza. \\
+\midrule
 \texttt{organizza} & \texttt{COPPIA} $(1, N)$ & \texttt{EVENTO} $(1, 1)$ & Identifica gli eventi organizzati dalla coppia. \\
+\midrule
 \texttt{di\_tipo} & \texttt{EVENTO} $(0, 1)$ & \texttt{TIPO\_CERIMONIA} $(0, N)$ & Rito associato all'evento (civile, religioso, ecc.). \\
-\texttt{si\_svolge} & \texttt{EVENTO} $(1, N)$ & \texttt{LOCATION} $(0, N)$ & Sedi dell'evento con attributi \texttt{ora\_inizio}, \texttt{ora\_fine}, \texttt{note[0-1]}. \\
+\midrule
+\texttt{si\_svolge} & \texttt{EVENTO} $(1, N)$ & \texttt{LOCATION} $(0, N)$ & Sedi in cui si svolge l'evento.\newline \textbf{Attributi:} \texttt{ora\_inizio}, \texttt{ora\_fine} (fascia oraria di occupazione) e \texttt{uso} (modalità di utilizzo, es. cerimonia o ricevimento). \\
+\midrule
 \texttt{disposizione} & \texttt{EVENTO} $(0, N)$ & \texttt{TAVOLO} $(1, 1)$ & Tavoli allestiti per l'evento (identificante). \\
+\midrule
 \texttt{include} & \texttt{PACCHETTO} $(0, N)$ & \texttt{CATEGORIA\_FORN.} $(0, N)$ & Categorie di fornitori comprese nel pacchetto agenzia. \\
+\midrule
 \texttt{affidato} & \texttt{EVENTO} $(0, 1)$ & \texttt{INCARICO} $(1, 1)$ & Incarico formale agenzia-coppia sull'evento. \\
+\midrule
 \texttt{secondo} & \texttt{INCARICO} $(1, 1)$ & \texttt{PACCHETTO} $(0, N)$ & Pacchetto commerciale scelto per l'incarico. \\
+\midrule
 \texttt{saldato\_con} & \texttt{INCARICO} $(0, N)$ & \texttt{PAGAMENTO} $(1, 1)$ & Pagamenti effettuati a saldo dell'incarico. \\
+\midrule
 \texttt{appartiene} & \texttt{FORNITORE} $(1, 1)$ & \texttt{CATEGORIA\_FORN.} $(0, N)$ & Settore merceologico di appartenenza del fornitore. \\
+\midrule
 \texttt{storico} & \texttt{FORNITORE} $(1, N)$ & \texttt{COLLABORAZIONE} $(1, 1)$ & Convenzioni storiche del fornitore (identificante). \\
+\midrule
 \texttt{emette} & \texttt{FORNITORE} $(0, N)$ & \texttt{PREVENTIVO} $(1, 1)$ & Fornitore emittente del preventivo (identificante). \\
+\midrule
 \texttt{per\_evento} & \texttt{EVENTO} $(0, N)$ & \texttt{PREVENTIVO} $(1, 1)$ & Evento cui si riferisce la proposta economica. \\
+\midrule
 \texttt{richiede} & \texttt{DIPENDENTE} $(0, N)$ & \texttt{PREVENTIVO} $(1, 1)$ & Planner che ha sollecitato il preventivo. \\
+\midrule
 \texttt{genera} & \texttt{PREVENTIVO} $(0, 1)$ & \texttt{CONTRATTO} $(1, 1)$ & Formalizzazione del contratto da preventivo accettato. \\
+\midrule
 \texttt{checklist\_per} & \texttt{TEMPLATE\_CHECK.} $(1, 1)$ & \texttt{TIPO\_CERIMONIA} $(0, N)$ & Template checklist associato al tipo di rito. \\
+\midrule
 \texttt{composto\_da} & \texttt{TEMPLATE\_CHECK.} $(1, N)$ & \texttt{VOCE\_CHECKLIST} $(1, 1)$ & Voci standard che compongono il template. \\
+\midrule
 \texttt{checklist} & \texttt{EVENTO} $(0, N)$ & \texttt{ATTIVITA\_CHECK.} $(1, 1)$ & Attività operative nella checklist dell'evento. \\
+\midrule
 \texttt{generata\_da} & \texttt{VOCE\_CHECKLIST} $(0, N)$ & \texttt{ATTIVITA\_CHECK.} $(0, 1)$ & Tracciamento opzionale della voce template sorgente. \\
+\midrule
 \texttt{responsabile} & \texttt{DIPENDENTE} $(0, N)$ & \texttt{ATTIVITA\_CHECK.} $(1, 1)$ & Dipendente responsabile della scadenza checklist. \\
+\midrule
 \texttt{coinvolge} & \texttt{FORNITORE} $(0, N)$ & \texttt{ATTIVITA\_CHECK.} $(0, 1)$ & Eventuale fornitore coinvolto nell'attività. \\
+\midrule
 \texttt{timeline} & \texttt{EVENTO} $(0, N)$ & \texttt{ATTIVITA\_TIME.} $(1, 1)$ & Voci della regia oraria del giorno dell'evento. \\
+\midrule
 \texttt{gestita\_da} & \texttt{DIPENDENTE} $(0, N)$ & \texttt{ATTIVITA\_TIME.} $(0, 1)$ & Dipendente supervisore (gruppo esclusivo \texttt{exact-1}). \\
+\midrule
 \texttt{svolta\_da} & \texttt{FORNITORE} $(0, N)$ & \texttt{ATTIVITA\_TIME.} $(0, 1)$ & Fornitore esecutore (gruppo esclusivo \texttt{exact-1}). \\
+\midrule
 \texttt{invitato\_a} & \texttt{INVITATO} $(1, N)$ & \texttt{PARTECIPAZIONE} $(1, 1)$ & Persona fisica invitata all'evento. \\
+\midrule
 \texttt{lista\_invitati} & \texttt{EVENTO} $(0, N)$ & \texttt{PARTECIPAZIONE} $(1, 1)$ & Lista degli invitati dell'evento. \\
+\midrule
 \texttt{siede} & \texttt{PARTECIPAZIONE} $(0, 1)$ & \texttt{TAVOLO} $(0, N)$ & Assegnazione del partecipante al tavolo. \\
+\midrule
 \texttt{riceve} & \texttt{PARTECIPAZIONE} $(0, 1)$ & \texttt{BOMBONIERA} $(0, N)$ & Tipologia di bomboniera assegnata all'ospite. \\
+\midrule
 \texttt{ha\_lista} & \texttt{EVENTO} $(0, 1)$ & \texttt{LISTA\_NOZZE} $(1, 1)$ & Lista nozze associata al matrimonio. \\
+\midrule
 \texttt{contiene} & \texttt{LISTA\_NOZZE} $(0, N)$ & \texttt{REGALO} $(1, 1)$ & Articoli inseriti nella lista nozze. \\
+\midrule
 \texttt{versa\_quota} & \texttt{PARTECIPAZIONE} $(0, N)$ & \texttt{QUOTA\_REGALO} $(1, 1)$ & Quota versata da un invitato (anche se assente). \\
+\midrule
 \texttt{destinata\_a} & \texttt{REGALO} $(0, N)$ & \texttt{QUOTA\_REGALO} $(0, 1)$ & Regalo destinatario (assente per quote libere). \\
+\midrule
 \texttt{valutato} & \texttt{EVENTO} $(0, 1)$ & \texttt{RECENSIONE} $(1, 1)$ & Recensione rilasciata dalla coppia post-evento. \\
+\midrule
 \texttt{galleria} & \texttt{EVENTO} $(0, N)$ & \texttt{FOTO} $(1, 1)$ & Raccolta fotografica ufficiale dell'evento. \\
 \end{longtable}
 }
@@ -254,8 +269,8 @@ Tutti i vincoli aziendali non catturabili dalle sole cardinalità $(min, max)$ n
 
     \item \textbf{Coerenza Temporale Utilizzo Location:} Per ciascuna sede utilizzata (\texttt{si\_svolge}), l'orario di inizio deve precedere l'orario di fine e non possono esservi sovrapposizioni sulla stessa \texttt{LOCATION} nella medesima data:
     \begin{multline*}
-    \forall s_1, s_2 \in \text{si\_svolge} : (s_1.\text{LOCATION} = s_2.\text{LOCATION} \\
-    \land s_1.\text{EVENTO}.\text{data} = s_2.\text{EVENTO}.\text{data}) \\
+    \forall s_1, s_2 \in \text{si\_svolge} : (s_1.\text{ora\_inizio} < s_1.\text{ora\_fine}) \land \\
+    (s_1 \neq s_2 \land s_1.\text{LOCATION} = s_2.\text{LOCATION} \land s_1.\text{EVENTO}.\text{data} = s_2.\text{EVENTO}.\text{data}) \\
     \implies (s_1.\text{ora\_fine} \le s_2.\text{ora\_inizio} \lor s_2.\text{ora\_fine} \le s_1.\text{ora\_inizio})
     \end{multline*}
 
@@ -270,7 +285,7 @@ Tutti i vincoli aziendali non catturabili dalle sole cardinalità $(min, max)$ n
     \item \textbf{Stato Collaborazione Fornitore per Nuovi Contratti:} È possibile stipulare un nuovo \texttt{CONTRATTO} solo con un fornitore avente almeno una \texttt{COLLABORAZIONE} attiva alla data di firma del contratto:
     \begin{multline*}
     \forall c \in \text{CONTRATTO} \implies \exists k \in \text{COLLABORAZIONE}(c.\text{FORNITORE}) : \\
-    k.\text{stato} = \text{'attiva'} \land k.\text{data\_inizio} \le c.\text{data\_firma}
+    k.\text{stato} = \text{'attiva'} \land k.\text{data\_inizio} \le c.\text{data\_firma} \land (k.\text{data\_fine} = \emptyset \lor k.\text{data\_fine} \ge c.\text{data\_firma})
     \end{multline*}
 
     \item \textbf{Coerenza Economica e Temporale del Contratto:} La firma di un contratto richiede che il preventivo associato sia in stato \texttt{'accettato'}, avvenga prima o al giorno dell'evento ($c.\text{data\_firma} \le e.\text{data}$) e rispetti $\text{acconto} + \text{saldo} = \text{importo\_definitivo}$.
@@ -289,3 +304,70 @@ Tutti i vincoli aziendali non catturabili dalle sole cardinalità $(min, max)$ n
 
     \item \textbf{Coerenza Stato Evento e Consuntivazione:} La chiusura di un evento (\texttt{stato = 'completato'}) richiede che non vi siano pagamenti dell'incarico in sospeso o attività critiche aperte oltre la data dell'evento.
 \end{enumerate}
+
+\clearpage
+\section{Rappresentazione Grafica dello Schema E/R Finale}\label{sec:er_grafica}
+Di seguito vengono riportate le viste grafiche dello schema concettuale realizzato in \textbf{DB-MAIN} (34 entità e 45 associazioni). Per garantire la massima leggibilità di attributi, identificatori e cardinalità, la vista d'insieme (Figura~\ref{fig:er_completo}) è affiancata da sei viste di dettaglio per macro-area funzionale (Figure~\ref{fig:er_aree_1}--\ref{fig:er_aree_3}).
+
+\begin{figure}[ht!]
+    \centering
+    \IfFileExists{img/er-completo.png}{%
+        \makebox[\textwidth][c]{\includegraphics[width=\dimexpr\paperwidth-1.2cm\relax,height=0.72\textheight,keepaspectratio]{img/er-completo.png}}%
+    }{%
+        \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.2cm}\textit{[Inserire qui l'immagine dello schema ER completo: \texttt{relazione/img/er-completo.png}]}\vspace{1.2cm}}}%
+    }
+    \caption{Schema Concettuale E/R completo in DB-MAIN (34 entità, 45 associazioni).}
+    \label{fig:er_completo}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \makebox[\textwidth][c]{\includegraphics[width=\dimexpr\paperwidth-1.2cm\relax,height=0.39\textheight,keepaspectratio]{img/er_area1_staff_coppia.png}}
+        \caption{Staff, Assenze, Persona, Coniuge e Coppia.}
+    \end{subfigure}
+    \vspace{0.4cm}
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \makebox[\textwidth][c]{\includegraphics[width=\dimexpr\paperwidth-1.2cm\relax,height=0.39\textheight,keepaspectratio]{img/er_area2_invitati_nozze.png}}
+        \caption{Invitati, Partecipazione, Tavoli e Lista Nozze.}
+    \end{subfigure}
+    \caption{Dettaglio delle aree concettuali (Parte 1: Staff, Coppia, Ospiti e Lista Nozze).}
+    \label{fig:er_aree_1}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \makebox[\textwidth][c]{\includegraphics[width=\dimexpr\paperwidth-1.2cm\relax,height=0.39\textheight,keepaspectratio]{img/er_area3_fornitori_preventivi.png}}
+        \caption{Assegnazione, Fornitori, Preventivi e Contratti.}
+    \end{subfigure}
+    \vspace{0.4cm}
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \makebox[\textwidth][c]{\includegraphics[width=\dimexpr\paperwidth-1.2cm\relax,height=0.39\textheight,keepaspectratio]{img/er_area4_evento_location.png}}
+        \caption{Evento, Location, Recensione e Portfolio Foto.}
+    \end{subfigure}
+    \caption{Dettaglio delle aree concettuali (Parte 2: Fornitori, Preventivi, Evento e Location).}
+    \label{fig:er_aree_2}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \makebox[\textwidth][c]{\includegraphics[width=\dimexpr\paperwidth-1.2cm\relax,height=0.39\textheight,keepaspectratio]{img/er_area5_pacchetti_checklist.png}}
+        \caption{Pacchetti, Incarichi, Pagamenti e Checklist.}
+    \end{subfigure}
+    \vspace{0.4cm}
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \makebox[\textwidth][c]{\includegraphics[width=\dimexpr\paperwidth-1.2cm\relax,height=0.39\textheight,keepaspectratio]{img/er_area6_timeline_cerimonia.png}}
+        \caption{Template Checklist, Tipo Cerimonia e Timeline.}
+    \end{subfigure}
+    \caption{Dettaglio delle aree concettuali (Parte 3: Contratti Agenzia, Checklist e Timeline).}
+    \label{fig:er_aree_3}
+\end{figure}
+\clearpage

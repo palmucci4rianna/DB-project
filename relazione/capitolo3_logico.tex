@@ -29,7 +29,7 @@ Si assume uno scenario operativo realistico per un'agenzia attiva da \textbf{5 a
 \endhead
 \bottomrule
 \endlastfoot
-\texttt{PERSONA} & Entità (Radice) & 26.000 & 500 Coniugi, 10 Dipendenti, 25.490 Invitati unici. \\
+\texttt{PERSONA} & Entità (Radice) & 25.510 & 500 Coniugi, 10 Dipendenti, 25.000 Invitati unici. \\
 \texttt{CONIUGE} & Sottotipo & 500 & 250 coppie registrate (2 coniugi per coppia). \\
 \texttt{DIPENDENTE} & Sottotipo & 10 & Staff interno (planner, assistenti, coordinatori). \\
 \texttt{INVITATO} & Sottotipo & 25.000 & Anagrafica globale degli ospiti invitati. \\
@@ -69,7 +69,10 @@ Si assume uno scenario operativo realistico per un'agenzia attiva da \textbf{5 a
 \end{longtable}
 }
 
-\section{Tabella delle Operazioni e Frequenze}
+\section{Analisi del Carico: Operazioni e Tabelle degli Accessi}
+\setcounter{secnumdepth}{3}
+
+\subsection{Tabella delle Operazioni e Frequenze}
 Le operazioni sono suddivise in \textbf{Interattive (I)} per la gestione operativa quotidiana (OLTP) e \textbf{Batch (B)} per le analisi direzionali (OLAP) (Tabella~\ref{tab:operazioni}).
 
 \begin{table}[h!]
@@ -96,21 +99,22 @@ Le operazioni sono suddivise in \textbf{Interattive (I)} per la gestione operati
 \texttt{STAT-01}& Fornitori maggiormente contrattualizzati per categoria e spesa media & B & 12 / anno \\
 \texttt{STAT-02}& Monitoraggio scostamento budget (Variance Analysis) su eventi attivi & B & 48 / anno \\
 \texttt{STAT-03}& Tasso di conversione commerciale (preventivi $\rightarrow$ contratti) per fornitore & B & 12 / anno \\
-\texttt{STAT-04}& Analisi saturazione e capienza tavoli per ricevimento & B & 48 / anno \\
-\texttt{STAT-05}& Avanzamento checklist operativa e tassi di ritardo per fase temporale & B & 48 / anno \\
-\texttt{STAT-06}& Distribuzione regali e avanzamento raccolta fondi lista nozze & B & 24 / anno \\
-\texttt{STAT-07}& Profilassi allergenica e statistiche menù speciali per catering & B & 48 / anno \\
+\texttt{STAT-04}& Carico di lavoro e produttività dei Wedding Planner & B & 12 / anno \\
+\texttt{STAT-05}& Benchmark di budget, invitati confermati e soddisfazione per tipo cerimonia & B & 2 / anno \\
+\texttt{STAT-06}& Frequenza d'uso, capienza massima e canone medio delle Location & B & 4 / anno \\
+\texttt{STAT-07}& Monitoraggio criticità e percentuale attività checklist in ritardo & B & 48 / anno \\
 \texttt{STAT-08}& Tracciamento ospiti ricorrenti e totale quote donate nelle liste nozze & B & 24 / anno \\
 \bottomrule
 \end{tabularx}
 \caption{Tavola delle operazioni principali e relative frequenze annue stimate.}
 \label{tab:operazioni}
 \end{table}
+\clearpage
 
-\section{Schemi di Navigazione e Tabelle degli Accessi}
-Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo unitario \textbf{1} e ogni accesso in Scrittura ($S$) ha costo unitario \textbf{2}.
+\subsection{Schemi di Navigazione e Tabelle degli Accessi}
+Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo unitario \textbf{1} e ogni accesso in Scrittura ($S$) ha costo unitario \textbf{2}. Trattandosi di 21 operazioni complessive, si riportano in dettaglio le operazioni più rappresentative e quelle direttamente coinvolte nell'analisi delle ridondanze (\texttt{OP-08}, \texttt{OP-10}) insieme alle interrogazioni analitiche multi-tabella a maggiore carico (\texttt{STAT-02}, \texttt{STAT-08}), omettendo le operazioni elementari di solo inserimento o aggiornamento puntuale.
 
-\subsection{Operazione OP-08: Conferma RSVP e Assegnazione Tavolo}
+\subsubsection{Operazione OP-08: Conferma RSVP e Assegnazione Tavolo}
 \textbf{Descrizione:} Dato un invitato e un evento, si verifica la partecipazione, si controlla la capienza residua del tavolo prescelto e si aggiorna lo stato su \texttt{'CONFERMATO'} assegnando il tavolo ($F = 1.200 \text{ volte/anno}$).
 
 \textbf{Schema di Navigazione:}
@@ -146,7 +150,7 @@ Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo un
 \caption{Tabella degli accessi per l'operazione \texttt{OP-08}.}
 \end{table}
 
-\subsection{Operazione OP-10: Registrazione Quota Regalo da Invitato}
+\subsubsection{Operazione OP-10: Registrazione Quota Regalo da Invitato}
 \textbf{Descrizione:} Un invitato (anche con RSVP \texttt{RIFIUTATO} o \texttt{IN\_ATTESA}) versa una quota per la lista nozze; se destinata a un regalo specifico, si verifica il plafond residuo ($F = 1.800 \text{ volte/anno}$).
 
 \textbf{Schema di Navigazione:}
@@ -182,7 +186,7 @@ Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo un
 \caption{Tabella degli accessi per l'operazione \texttt{OP-10}.}
 \end{table}
 
-\subsection{Operazione STAT-02: Monitoraggio Scostamento Budget (Variance Analysis)}
+\subsubsection{Operazione STAT-02: Monitoraggio Scostamento Budget (Variance Analysis)}
 \textbf{Descrizione:} Elaborazione settimanale ($F = 48 \text{ volte/anno}$) che confronta per i 40 eventi attivi il budget approvato con la somma dei contratti fornitore e dei canoni location.
 
 \textbf{Schema di Navigazione:}
@@ -215,7 +219,7 @@ Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo un
 \caption{Tabella degli accessi per l'operazione \texttt{STAT-02}.}
 \end{table}
 
-\subsection{Operazione STAT-08: Tracciamento Ospiti Ricorrenti e Generosità Quote}
+\subsubsection{Operazione STAT-08: Tracciamento Ospiti Ricorrenti e Generosità Quote}
 \textbf{Descrizione:} Elaborazione bimensile ($F = 24 \text{ volte/anno}$) che individua gli invitati presenti in più di un matrimonio dell'agenzia, calcolando partecipazioni e totale quote donate.
 
 \textbf{Schema di Navigazione:}
@@ -287,7 +291,7 @@ Sono stati valutati quantitativamente quattro attributi candidati di ridondanza,
 \midrule
 \texttt{totale\_raccolto} & \texttt{LISTA\_NOZZE} & 273.600 & 14.400 & \textbf{ACCETTATA:} $-94.7\%$ accessi in visualizzazione lista. \\
 \texttt{n\_invitati\_confermati} & \texttt{EVENTO} & 307.200 & 8.400 & \textbf{ACCETTATA:} $-97.3\%$ accessi in dashboard evento. \\
-\texttt{totale\_versato} & \texttt{INCARICO} & 1.200 & 2.500 & \textbf{SCARTATA:} Media di sole 2.5 rate per incarico. \\
+\texttt{totale\_versato} & \texttt{INCARICO} & 2.200 & 2.900 & \textbf{SCARTATA:} Media di sole 2.5 rate per incarico. \\
 \texttt{posti\_occupati} & \texttt{TAVOLO} & 14.400 & 10.800 & \textbf{SCARTATA:} Evita lock concorrenti durante il seating. \\
 \bottomrule
 \end{tabularx}
@@ -344,7 +348,7 @@ Di seguito lo schema logico relazionale completo (chiavi primarie sottolineate, 
     \item \texttt{EVENTO}(\underline{\texttt{username\_coppia}}*, \underline{\texttt{data}}, \texttt{tipologia}, \texttt{budget\_approvato}, \texttt{n\_invitati\_previsti}, \texttt{n\_invitati\_confermati}$^{\text{RID}}$, \texttt{stato}, \texttt{tipo\_cerimonia}*)
     \item \texttt{ASSEGNAZIONE}(\underline{\texttt{username\_coppia}}*, \underline{\texttt{data\_evento}}*, \underline{\texttt{dipendente\_cf}}*, \underline{\texttt{data\_inizio}}, \texttt{data\_fine}, \texttt{motivo\_cambio}, \texttt{nome\_ruolo}*)
     \item \texttt{LOCATION}(\underline{\texttt{nome}}, \texttt{indirizzo}, \texttt{capienza\_max}, \texttt{prezzo\_affitto}, \texttt{servizi\_inclusi})
-    \item \texttt{SI\_SVOLGE}(\underline{\texttt{username\_coppia}}*, \underline{\texttt{data\_evento}}*, \underline{\texttt{nome\_location}}*, \texttt{ora\_inizio}, \texttt{ora\_fine}, \texttt{note})
+    \item \texttt{SI\_SVOLGE}(\underline{\texttt{username\_coppia}}*, \underline{\texttt{data\_evento}}*, \underline{\texttt{nome\_location}}*, \texttt{ora\_inizio}, \texttt{ora\_fine}, \texttt{uso})
     \item \texttt{TAVOLO}(\underline{\texttt{username\_coppia}}*, \underline{\texttt{data\_evento}}*, \underline{\texttt{nome}}, \texttt{capienza}, \texttt{posizione})
     \item \texttt{PACCHETTO}(\underline{\texttt{nome}}, \texttt{descrizione}, \texttt{prezzo\_base})
     \item \texttt{CATEGORIA\_FORNITORE}(\underline{\texttt{nome}}, \texttt{descrizione})
@@ -357,7 +361,7 @@ Di seguito lo schema logico relazionale completo (chiavi primarie sottolineate, 
     \item \texttt{CONTRATTO}(\underline{\texttt{fornitore\_piva}}*, \underline{\texttt{numero\_preventivo}}*, \texttt{data\_firma}, \texttt{importo\_definitivo}, \texttt{acconto}, \texttt{saldo}, \texttt{stato\_pagamento}, \texttt{penali}, \texttt{commissione\_agenzia})
     \item \texttt{TEMPLATE\_CHECKLIST}(\underline{\texttt{nome}}, \texttt{descrizione}, \texttt{tipo\_cerimonia}*)
     \item \texttt{VOCE\_CHECKLIST}(\underline{\texttt{nome\_template}}*, \underline{\texttt{titolo}}, \texttt{descrizione}, \texttt{fase}, \texttt{priorita}, \texttt{giorni\_prima})
-    \item \texttt{ATTIVITA\_CHECKLIST}(\underline{\texttt{username\_coppia}}*, \underline{\texttt{data\_evento}}*, \underline{\texttt{titolo}}, \texttt{descrizione}, \texttt{fase}, \texttt{priorita}, \texttt{scadenza}, \texttt{data\_completamento}, \texttt{dipendente\_cf}*, \texttt{fornitore\_piva}*, \texttt{voce\_template\_titolo}*)
+    \item \texttt{ATTIVITA\_CHECKLIST}(\underline{\texttt{username\_coppia}}*, \underline{\texttt{data\_evento}}*, \underline{\texttt{titolo}}, \texttt{descrizione}, \texttt{fase}, \texttt{priorita}, \texttt{scadenza}, \texttt{data\_completamento}, \texttt{dipendente\_cf}*, \texttt{fornitore\_piva}*, \texttt{voce\_template\_nome}*, \texttt{voce\_template\_titolo}*)
     \item \texttt{ATTIVITA\_TIMELINE}(\underline{\texttt{username\_coppia}}*, \underline{\texttt{data\_evento}}*, \underline{\texttt{orario\_previsto}}, \underline{\texttt{titolo}}, \texttt{durata\_minuti}, \texttt{luogo}, \texttt{stato}, \texttt{nota\_staff}, \texttt{nota\_coppia}, \texttt{dipendente\_cf}*, \texttt{fornitore\_piva}*)
     \item \texttt{BOMBONIERA}(\underline{\texttt{tipologia}}, \texttt{descrizione}, \texttt{target})
     \item \texttt{PARTECIPAZIONE}(\underline{\texttt{codice\_fiscale}}*, \underline{\texttt{username\_coppia}}*, \underline{\texttt{data\_evento}}*, \texttt{stato}, \texttt{relazione\_sposi}, \texttt{allergie}, \texttt{preferenza\_menu}, \texttt{trasporto}, \texttt{presente}, \texttt{note}, \texttt{tavolo\_nome}*, \texttt{bomboniera\_tipologia}*)
@@ -507,16 +511,73 @@ SELECT
     p.nome AS Nome,
     p.cognome AS Cognome,
     COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) AS MatrimoniPartecipati,
-    COALESCE(SUM(qr.quota), 0) AS TotaleQuoteVersate
+    COALESCE(SUM(qr.TotaleQuote), 0) AS TotaleQuoteVersate
 FROM PERSONA p
 JOIN INVITATO i ON p.codice_fiscale = i.codice_fiscale
 JOIN PARTECIPAZIONE part ON i.codice_fiscale = part.codice_fiscale
-LEFT JOIN QUOTA_REGALO qr ON part.codice_fiscale = qr.codice_fiscale
+LEFT JOIN (
+    SELECT codice_fiscale, username_coppia, data_evento, SUM(quota) AS TotaleQuote
+    FROM QUOTA_REGALO
+    WHERE stato = 'confermato'
+    GROUP BY codice_fiscale, username_coppia, data_evento
+) qr ON part.codice_fiscale = qr.codice_fiscale
     AND part.username_coppia = qr.username_coppia
     AND part.data_evento = qr.data_evento
 GROUP BY p.codice_fiscale, p.nome, p.cognome
 HAVING COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) > 1
 ORDER BY TotaleQuoteVersate DESC, MatrimoniPartecipati DESC;
+\end{lstlisting}
+
+\subsection{Interrogazioni Semplici di Consultazione (SEL-01 .. SEL-06)}
+Accanto alle 8 interrogazioni statistiche direzionali, il sistema esegue quotidianamente interrogazioni \texttt{SELECT} operative di consultazione puntuale (utilizzate dalle schede dell'applicazione desktop):
+\begin{lstlisting}
+-- SEL-01: Elenco matrimoni con wedding planner assegnato
+SELECT e.username_coppia, e.data, e.stato, e.budget_approvato,
+       e.n_invitati_previsti, e.n_invitati_confermati,
+       CONCAT(p.nome, ' ', p.cognome) AS LeadPlanner
+FROM EVENTO e
+LEFT JOIN ASSEGNAZIONE a ON e.username_coppia = a.username_coppia
+    AND e.data = a.data_evento AND a.data_fine IS NULL
+LEFT JOIN PERSONA p ON a.dipendente_cf = p.codice_fiscale
+ORDER BY e.data ASC;
+
+-- SEL-02: Elenco invitati con RSVP, menu, allergie e tavolo
+SELECT pa.codice_fiscale, p.cognome, p.nome, pa.stato,
+       pa.tavolo_nome, pa.preferenza_menu, pa.allergie
+FROM PARTECIPAZIONE pa
+JOIN PERSONA p ON pa.codice_fiscale = p.codice_fiscale
+WHERE pa.username_coppia = ? AND pa.data_evento = ?
+ORDER BY p.cognome, p.nome;
+
+-- SEL-03: Tavoli della sala e posti occupati per evento
+SELECT t.nome, t.capienza, COUNT(pa.codice_fiscale) AS PostiOccupati,
+       (t.capienza - COUNT(pa.codice_fiscale)) AS PostiLiberi
+FROM TAVOLO t
+LEFT JOIN PARTECIPAZIONE pa ON t.username_coppia = pa.username_coppia
+    AND t.data_evento = pa.data_evento AND t.nome = pa.tavolo_nome
+WHERE t.username_coppia = ? AND t.data_evento = ?
+GROUP BY t.nome, t.capienza
+ORDER BY t.nome;
+
+-- SEL-04: Catalogo fornitori filtrato per categoria merceologica
+SELECT partita_iva, ragione_sociale, nome_categoria,
+       telefono, email, zona_operativa
+FROM FORNITORE
+WHERE nome_categoria = ?
+ORDER BY ragione_sociale;
+
+-- SEL-05: Attivita checklist aperte e scadenze per evento
+SELECT titolo, fase, priorita, scadenza, data_completamento
+FROM ATTIVITA_CHECKLIST
+WHERE username_coppia = ? AND data_evento = ?
+ORDER BY scadenza ASC;
+
+-- SEL-06: Timeline oraria della giornata dell'evento
+SELECT orario_previsto, titolo, durata_minuti, luogo,
+       stato, dipendente_cf, fornitore_piva
+FROM ATTIVITA_TIMELINE
+WHERE username_coppia = ? AND data_evento = ?
+ORDER BY orario_previsto ASC;
 \end{lstlisting}
 
 \subsection{Operazioni Interattive Semplici in SQL Parametrico (OP-01 .. OP-13)}
@@ -525,41 +586,71 @@ Oltre alle 8 interrogazioni analitiche aggregate, si riporta la traduzione SQL p
 -- OP-01: Registrazione nuova coppia
 INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono)
 VALUES (?, ?, ?, ?, ?);
-INSERT INTO COPPIA (username, cf_coniuge1, cf_coniuge2, data_registrazione, data_prevista, budget_indicativo)
+INSERT INTO COPPIA (
+    username, cf_coniuge1, cf_coniuge2,
+    data_registrazione, data_prevista, budget_indicativo
+)
 VALUES (?, ?, ?, CURRENT_DATE, ?, ?);
 
 -- OP-02: Creazione evento, assegnazione staff e location
-INSERT INTO EVENTO (username_coppia, data, tipologia, budget_approvato, n_invitati_previsti, n_invitati_confermati, stato, tipo_cerimonia)
+INSERT INTO EVENTO (
+    username_coppia, data, tipologia, budget_approvato,
+    n_invitati_previsti, n_invitati_confermati, stato, tipo_cerimonia
+)
 VALUES (?, ?, ?, ?, ?, 0, 'in_pianificazione', ?);
-INSERT INTO ASSEGNAZIONE (username_coppia, data_evento, dipendente_cf, data_inizio, nome_ruolo)
+INSERT INTO ASSEGNAZIONE (
+    username_coppia, data_evento, dipendente_cf, data_inizio, nome_ruolo
+)
 VALUES (?, ?, ?, CURRENT_DATE, ?);
-INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, ora_inizio, ora_fine, note)
+INSERT INTO SI_SVOLGE (
+    username_coppia, data_evento, nome_location, ora_inizio, ora_fine, uso
+)
 VALUES (?, ?, ?, ?, ?, ?);
 
 -- OP-03: Istanziazione checklist da template
-INSERT INTO ATTIVITA_CHECKLIST (username_coppia, data_evento, titolo, descrizione, fase, priorita, scadenza, dipendente_cf, voce_template_titolo)
-SELECT ?, ?, v.titolo, v.descrizione, v.fase, v.priorita, DATE_SUB(?, INTERVAL v.giorni_prima DAY), ?, v.titolo
-FROM VOCE_CHECKLIST v JOIN TEMPLATE_CHECKLIST t ON v.nome_template = t.nome
+INSERT INTO ATTIVITA_CHECKLIST (
+    username_coppia, data_evento, titolo, descrizione, fase,
+    priorita, scadenza, dipendente_cf, voce_template_nome, voce_template_titolo
+)
+SELECT ?, ?, v.titolo, v.descrizione, v.fase, v.priorita,
+       DATE_SUB(?, INTERVAL v.giorni_prima DAY), ?, v.nome_template, v.titolo
+FROM VOCE_CHECKLIST v
+JOIN TEMPLATE_CHECKLIST t ON v.nome_template = t.nome
 WHERE t.tipo_cerimonia = ?;
 
 -- OP-04: Inserimento fornitore e collaborazione
-INSERT INTO FORNITORE (partita_iva, ragione_sociale, email, telefono, zona_operativa, nome_categoria)
+INSERT INTO FORNITORE (
+    partita_iva, ragione_sociale, email, telefono,
+    zona_operativa, nome_categoria
+)
 VALUES (?, ?, ?, ?, ?, ?);
-INSERT INTO COLLABORAZIONE (fornitore_piva, data_inizio, stato, valutazione, note)
+INSERT INTO COLLABORAZIONE (
+    fornitore_piva, data_inizio, stato, valutazione, note
+)
 VALUES (?, CURRENT_DATE, 'attiva', ?, ?);
 
 -- OP-05: Richiesta preventivo
-INSERT INTO PREVENTIVO (fornitore_piva, numero, data_emissione, importo, descrizione_servizi, stato, username_coppia, data_evento, dipendente_cf)
+INSERT INTO PREVENTIVO (
+    fornitore_piva, numero, data_emissione, importo, descrizione_servizi,
+    stato, username_coppia, data_evento, dipendente_cf
+)
 VALUES (?, ?, CURRENT_DATE, ?, ?, 'in_attesa', ?, ?, ?);
 
 -- OP-06: Accettazione preventivo e stipula contratto
-UPDATE PREVENTIVO SET stato = 'accettato' WHERE fornitore_piva = ? AND numero = ?;
-INSERT INTO CONTRATTO (fornitore_piva, numero_preventivo, data_firma, importo_definitivo, acconto, saldo, stato_pagamento, commissione_agenzia)
+UPDATE PREVENTIVO SET stato = 'accettato'
+WHERE fornitore_piva = ? AND numero = ?;
+INSERT INTO CONTRATTO (
+    fornitore_piva, numero_preventivo, data_firma, importo_definitivo,
+    acconto, saldo, stato_pagamento, commissione_agenzia
+)
 VALUES (?, ?, CURRENT_DATE, ?, ?, ?, 'acconto', ?);
 
 -- OP-07: Censimento invitato e partecipazione
 INSERT INTO INVITATO (codice_fiscale, fascia_eta) VALUES (?, ?);
-INSERT INTO PARTECIPAZIONE (codice_fiscale, username_coppia, data_evento, stato, relazione_sposi, allergie, preferenza_menu, trasporto)
+INSERT INTO PARTECIPAZIONE (
+    codice_fiscale, username_coppia, data_evento, stato,
+    relazione_sposi, allergie, preferenza_menu, trasporto
+)
 VALUES (?, ?, ?, 'IN_ATTESA', ?, ?, ?, ?);
 
 -- OP-08: Conferma RSVP e assegnazione tavolo
@@ -567,11 +658,17 @@ UPDATE PARTECIPAZIONE SET stato = 'CONFERMATO', tavolo_nome = ?
 WHERE codice_fiscale = ? AND username_coppia = ? AND data_evento = ?;
 
 -- OP-09: Inserimento regalo in lista nozze
-INSERT INTO REGALO (username_coppia, data_evento, nome, descrizione, prezzo, tipologia, link, negozio, stato)
+INSERT INTO REGALO (
+    username_coppia, data_evento, nome, descrizione,
+    prezzo, tipologia, link, negozio, stato
+)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'disponibile');
 
 -- OP-10: Registrazione quota regalo (su regalo o quota libera)
-INSERT INTO QUOTA_REGALO (codice_fiscale, username_coppia, data_evento, data_prenotazione, quota, messaggio_auguri, stato, nome_regalo)
+INSERT INTO QUOTA_REGALO (
+    codice_fiscale, username_coppia, data_evento, data_prenotazione,
+    quota, messaggio_auguri, stato, nome_regalo
+)
 VALUES (?, ?, ?, NOW(), ?, ?, 'confermato', ?);
 
 -- OP-11: Chiusura attivita checklist
@@ -579,12 +676,20 @@ UPDATE ATTIVITA_CHECKLIST SET data_completamento = CURRENT_DATE
 WHERE username_coppia = ? AND data_evento = ? AND titolo = ?;
 
 -- OP-12: Inserimento attivita timeline con responsabile esclusivo
-INSERT INTO ATTIVITA_TIMELINE (username_coppia, data_evento, orario_previsto, titolo, durata_minuti, luogo, stato, dipendente_cf, fornitore_piva)
+INSERT INTO ATTIVITA_TIMELINE (
+    username_coppia, data_evento, orario_previsto, titolo,
+    durata_minuti, luogo, stato, dipendente_cf, fornitore_piva
+)
 VALUES (?, ?, ?, ?, ?, ?, 'pianificata', ?, ?);
 
 -- OP-13: Registrazione recensione e foto portfolio post-evento
-INSERT INTO RECENSIONE (username_coppia, data_evento, voto, testo, data, tag_stile, stagione)
+INSERT INTO RECENSIONE (
+    username_coppia, data_evento, voto, testo, data, tag_stile, stagione
+)
 VALUES (?, ?, ?, ?, CURRENT_DATE, ?, ?);
-INSERT INTO FOTO (username_coppia, data_evento, percorso_file, didascalia, autore, data_scatto)
+INSERT INTO FOTO (
+    username_coppia, data_evento, percorso_file,
+    didascalia, autore, data_scatto
+)
 VALUES (?, ?, ?, ?, ?, ?);
 \end{lstlisting}

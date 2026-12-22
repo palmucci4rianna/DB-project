@@ -1,6 +1,7 @@
 package db_lab;
 
 import db_lab.data.DAOUtils;
+import db_lab.ui.LoginDialog;
 import db_lab.ui.MainWindow;
 import java.sql.Connection;
 import javax.swing.JOptionPane;
@@ -39,7 +40,15 @@ public final class App {
 
         final Connection finalConn = connection;
         SwingUtilities.invokeLater(() -> {
-            var window = new MainWindow(finalConn);
+            LoginDialog.UserSession session = LoginDialog.showLogin(null, finalConn);
+            if (session == null) {
+                try {
+                    finalConn.close();
+                } catch (Exception ignored) {
+                }
+                return;
+            }
+            var window = new MainWindow(finalConn, session);
             window.setVisible(true);
         });
     }

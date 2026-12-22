@@ -5,19 +5,11 @@ Il progetto svolto ha consentito di completare con successo l'intero ciclo di vi
 
 \begin{enumerate}
     \item \textbf{Analisi Rigorosa dei Requisiti:} Conversione puntuale delle specifiche discorsive in linguaggio naturale non ambiguo, con glossario formale ed estrazione delle entità e operazioni.
-    \item \textbf{Modellazione Concettuale Completa:} Definizione di un modello E/R esteso composto da \textbf{33 entità} e \textbf{42 associazioni}, arricchito da \textbf{18 vincoli inespressi} formalizzati in logica dei predicati.
-    \item \textbf{Progettazione Logica Metodologica:} Stima coerente dei volumi quinquennali, quantificazione formale dei costi mediante schemi di navigazione e \textbf{tabelle degli accessi} (ponderazione $L=1, S=2$), ed una approfondita \textbf{analisi quantitativa delle ridondanze} (su 4 candidati, con 2 accettati e 2 motivatamente scartati).
+    \item \textbf{Modellazione Concettuale Completa:} Definizione di un modello E/R esteso composto da \textbf{34 entità} e \textbf{45 associazioni}, arricchito da \textbf{18 vincoli inespressi} formalizzati in logica dei predicati.
+    \item \textbf{Progettazione Logica Metodologica:} Stima coerente dei volumi quinquennali, traduzione in \textbf{36 tabelle relazionali}, quantificazione formale dei costi mediante schemi di navigazione e \textbf{tabelle degli accessi} (ponderazione $L=1, S=2$), ed una approfondita \textbf{analisi quantitativa delle ridondanze} (su 4 candidati, con 2 accettati e 2 motivatamente scartati).
     \item \textbf{Implementazione Fisica Robusta:} Mappatura ottimale dei tipi di dato su MySQL 8.0 InnoDB, implementazione di indici B-Tree secondari mirati e stesura di Trigger procedurali per la salvaguardia dei vincoli aziendali con messaggi d'errore personalizzati (\texttt{SIGNAL SQLSTATE '45000'}).
-    \item \textbf{Applicazione Desktop Funzionante:} Realizzazione dell'interfaccia grafica modulare a 6 schede in Java 21 e Swing (\texttt{MainWindow.java}), collegata al database reale locale, con esecuzione live di tutte le 8 query analitiche (\texttt{STAT-01} .. \texttt{STAT-08}), table planner interattivo e suite di collaudo con 17 test superati al 100\%.
+    \item \textbf{Applicazione Desktop Funzionante:} Realizzazione dell'interfaccia grafica modulare in Java 21 e Swing (\texttt{MainWindow.java}) a \textbf{8 schede} (6 per il profilo \textit{Operatore / Wedding Planner}) con autenticazione per ruolo (\texttt{LoginDialog.java}), collegata al database reale locale, con esecuzione live di tutte le 8 query analitiche (\texttt{STAT-01}..\texttt{STAT-08}), delle 6 interrogazioni semplici (\texttt{SEL-01}..\texttt{SEL-06}) e delle 13 operazioni transazionali (\texttt{OP-01}..\texttt{OP-13}), table planner interattivo, gestione dati CRUD su tutte le 36 tabelle (con dati demo e snapshot personalizzati), anteprima in-app dello schema E/R e suite di collaudo JUnit 5 (22 verifiche automatizzate) superata al 100\%.
 \end{enumerate}
-
-\section{Considerazioni Prestazionali}
-I test prestazionali condotti a regime sul dataset di prova (popolato con centinaia di record realistici) hanno confermato l'efficacia delle scelte di progettazione:
-\begin{itemize}[noitemsep]
-    \item Le query analitiche aggregate con costrutti di partizione e ranking su finestre temporali (\texttt{DENSE\_RANK() OVER (PARTITION BY ...)}) vengono eseguite in tempi medi compresi tra \textbf{4 e 18 millisecondi}.
-    \item Il mantenimento della ridondanza sull'accumulatore \texttt{totale\_raccolto} ha confermato nei fatti l'abbattimento del 94.7\% dei costi di accesso in lettura, consentendo il caricamento immediato delle dashboard sposi.
-    \item La separazione dei vincoli e l'uso di indici secondari hanno azzerato i rischi di table-scan sulle operazioni frequenti di seating planning e conferma RSVP.
-\end{itemize}
 
 \section{Possibili Sviluppi Futuri}
 A partire dalla solida base architetturale e relazionale sviluppata, si individuano le seguenti direttrici di evoluzione futura del sistema:

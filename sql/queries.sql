@@ -140,15 +140,24 @@ SELECT
     p.email AS Email,
     COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) AS MatrimoniCuiRisultaInvitato,
     SUM(CASE WHEN part.stato = 'CONFERMATO' THEN 1 ELSE 0 END) AS MatrimoniConPresenzaConfermata,
-    COUNT(qr.data_prenotazione) AS NumeroDonazioniEffettuate,
-    COALESCE(SUM(qr.quota), 0.00) AS TotaleQuoteRegaloVersate
+    COALESCE(SUM(qr.NumeroDonazioni), 0) AS NumeroDonazioniEffettuate,
+    COALESCE(SUM(qr.TotaleQuote), 0.00) AS TotaleQuoteRegaloVersate
 FROM PERSONA p
 JOIN INVITATO i ON p.codice_fiscale = i.codice_fiscale
 JOIN PARTECIPAZIONE part ON i.codice_fiscale = part.codice_fiscale
-LEFT JOIN QUOTA_REGALO qr ON part.codice_fiscale = qr.codice_fiscale
+LEFT JOIN (
+    SELECT 
+        codice_fiscale,
+        username_coppia,
+        data_evento,
+        COUNT(*) AS NumeroDonazioni,
+        SUM(quota) AS TotaleQuote
+    FROM QUOTA_REGALO
+    WHERE stato = 'confermato'
+    GROUP BY codice_fiscale, username_coppia, data_evento
+) qr ON part.codice_fiscale = qr.codice_fiscale
     AND part.username_coppia = qr.username_coppia
     AND part.data_evento = qr.data_evento
-    AND qr.stato = 'confermato'
 GROUP BY p.codice_fiscale, p.nome, p.cognome, p.email
 HAVING COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) > 1
 ORDER BY TotaleQuoteRegaloVersate DESC, MatrimoniCuiRisultaInvitato DESC;
@@ -205,3 +214,52 @@ ORDER BY TotaleQuoteRegaloVersate DESC, MatrimoniCuiRisultaInvitato DESC;
 -- [OP-13] Registrazione recensione e foto portfolio post-evento
 -- INSERT INTO RECENSIONE (username_coppia, data_evento, voto, testo, data, tag_stile, stagione) VALUES (?, ?, ?, ?, CURRENT_DATE, ?, ?);
 -- INSERT INTO FOTO (username_coppia, data_evento, percorso_file, didascalia, autore, data_scatto) VALUES (?, ?, ?, ?, ?, ?);
+
+-- =============================================================================
+-- INTERROGAZIONI SEMPLICI DI CONSULTAZIONE (SEL-01..06)
+-- =============================================================================
+
+-- [SEL-01] Elenco matrimoni con wedding planner assegnato
+SELECT e.username_coppia, e.data, e.stato, e.budget_approvato,
+       e.n_invitati_previsti, e.n_invitati_confermati,
+       CONCAT(p.nome, ' ', p.cognome) AS LeadPlanner
+FROM EVENTO e
+LEFT JOIN ASSEGNAZIONE a ON e.username_coppia = a.username_coppia
+    AND e.data = a.data_evento AND a.data_fine IS NULL
+LEFT JOIN PERSONA p ON a.dipendente_cf = p.codice_fiscale
+ORDER BY e.data ASC;
+
+-- [SEL-02] Elenco invitati per evento (esempio: marco_elena)
+SELECT pa.codice_fiscale, p.cognome, p.nome, pa.stato,
+       pa.tavolo_nome, pa.preferenza_menu, pa.allergie
+FROM PARTECIPAZIONE pa
+JOIN PERSONA p ON pa.codice_fiscale = p.codice_fiscale
+WHERE pa.username_coppia = 'marco_elena' AND pa.data_evento = '2025-06-14'
+ORDER BY p.cognome, p.nome;
+
+-- [SEL-03] Tavoli della sala e posti occupati (esempio: marco_elena)
+SELECT t.nome, t.capienza, COUNT(pa.codice_fiscale) AS PostiOccupati,
+       (t.capienza - COUNT(pa.codice_fiscale)) AS PostiLiberi
+FROM TAVOLO t
+LEFT JOIN PARTECIPAZIONE pa ON t.username_coppia = pa.username_coppia
+    AND t.data_evento = pa.data_evento AND t.nome = pa.tavolo_nome
+WHERE t.username_coppia = 'marco_elena' AND t.data_evento = '2025-06-14'
+GROUP BY t.nome, t.capienza
+ORDER BY t.nome;
+
+-- [SEL-04] Catalogo fornitori filtrato per categoria
+SELECT partita_iva, ragione_sociale, nome_categoria,
+       telefono, email, zona_operativa
+FROM FORNITORE
+WHERE nome_categoria = 'Catering & Banqueting'
+ORDER BY ragione_sociale;
+
+-- [SEL-05] Attivita checklist per evento
+SELECT username_coppia, data_evento, titolo, fase, priorita, scadenza, data_completamento
+FROM ATTIVITA_CHECKLIST
+ORDER BY scadenza ASC;
+
+-- [SEL-06] Timeline oraria della giornata dell'evento
+SELECT username_coppia, data_evento, orario_previsto, titolo, durata_minuti, luogo, stato
+FROM ATTIVITA_TIMELINE
+ORDER BY data_evento, orario_previsto ASC;

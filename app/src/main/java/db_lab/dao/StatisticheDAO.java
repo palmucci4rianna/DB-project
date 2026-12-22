@@ -23,19 +23,15 @@ public final class StatisticheDAO {
                 f.partita_iva AS PartitaIVA,
                 f.ragione_sociale AS Fornitore,
                 COUNT(c.numero_preventivo) AS NumeroContrattiStipulati,
-                COALESCE(SUM(c.importo_concordato), 0.00) AS TotaleFatturato,
-                ROUND(COALESCE(AVG(c.importo_concordato), 0.00), 2) AS SpesaMediaPerContratto,
+                COALESCE(SUM(c.importo_definitivo), 0.00) AS TotaleFatturato,
+                ROUND(COALESCE(AVG(c.importo_definitivo), 0.00), 2) AS SpesaMediaPerContratto,
                 DENSE_RANK() OVER (
-                    PARTITION BY f.nome_categoria 
-                    ORDER BY COUNT(c.numero_preventivo) DESC, SUM(c.importo_concordato) DESC
+                    PARTITION BY f.nome_categoria
+                    ORDER BY COUNT(c.numero_preventivo) DESC, COALESCE(SUM(c.importo_definitivo), 0.00) DESC
                 ) AS PosizioneClassifica
             FROM FORNITORE f
-            LEFT JOIN PREVENTIVO p 
-                ON f.partita_iva = p.fornitore_piva
-            LEFT JOIN CONTRATTO c 
-                ON p.numero_preventivo = c.numero_preventivo 
-               AND p.fornitore_piva = c.fornitore_piva
-            WHERE f.attivo = 'S'
+            LEFT JOIN PREVENTIVO p ON f.partita_iva = p.fornitore_piva
+            LEFT JOIN CONTRATTO c ON p.fornitore_piva = c.fornitore_piva AND p.numero = c.numero_preventivo
             GROUP BY f.nome_categoria, f.partita_iva, f.ragione_sociale
             ORDER BY f.nome_categoria, PosizioneClassifica;
             """
@@ -44,35 +40,32 @@ public final class StatisticheDAO {
         QUERIES.put("STAT-02", new StatQueryInfo(
             "STAT-02",
             "Monitoraggio Scostamento Budget (Variance Analysis) per Eventi Attivi",
-            "Confronta il budget allocato agli eventi con gli impegni contrattuali assunti (contratti + canoni location), evidenziando margini residui o sforamenti.",
+            "Confronta il budget approvato agli eventi con gli impegni contrattuali assunti (contratti fornitori + canoni location), evidenziando margini residui o sforamenti.",
             """
             SELECT 
                 e.username_coppia AS Coppia,
                 e.data AS DataEvento,
                 e.stato AS StatoEvento,
-                e.budget_effettivo AS BudgetAllocato,
-                COALESCE(SUM(DISTINCT l.costo_affitto), 0.00) AS CostoTotaleLocation,
-                COALESCE(SUM(c.importo_concordato), 0.00) AS CostoTotaleFornitori,
-                (COALESCE(SUM(DISTINCT l.costo_affitto), 0.00) + COALESCE(SUM(c.importo_concordato), 0.00)) AS CostoTotaleImpegnato,
-                (e.budget_effettivo - (COALESCE(SUM(DISTINCT l.costo_affitto), 0.00) + COALESCE(SUM(c.importo_concordato), 0.00))) AS ResiduoMargine,
-                ROUND(
-                    ((COALESCE(SUM(DISTINCT l.costo_affitto), 0.00) + COALESCE(SUM(c.importo_concordato), 0.00)) / e.budget_effettivo) * 100, 
-                    2
-                ) AS PercentualeBudgetConsumato
+                e.budget_approvato AS BudgetAllocato,
+                COALESCE(loc.CostoLocation, 0.00) AS CostoTotaleLocation,
+                COALESCE(ctr.CostoFornitori, 0.00) AS CostoTotaleFornitori,
+                (COALESCE(loc.CostoLocation, 0.00) + COALESCE(ctr.CostoFornitori, 0.00)) AS CostoTotaleImpegnato,
+                (e.budget_approvato - (COALESCE(loc.CostoLocation, 0.00) + COALESCE(ctr.CostoFornitori, 0.00))) AS ResiduoMargine,
+                ROUND(((COALESCE(loc.CostoLocation, 0.00) + COALESCE(ctr.CostoFornitori, 0.00)) / e.budget_approvato) * 100, 2) AS PercentualeBudgetConsumato
             FROM EVENTO e
-            LEFT JOIN SVOLGIMENTO_EVENTO se 
-                ON e.username_coppia = se.username_coppia 
-               AND e.data = se.data_evento
-            LEFT JOIN LOCATION l 
-                ON se.nome_location = l.nome_location
-            LEFT JOIN PREVENTIVO p 
-                ON e.username_coppia = p.username_coppia 
-               AND e.data = p.data_evento
-            LEFT JOIN CONTRATTO c 
-                ON p.numero_preventivo = c.numero_preventivo 
-               AND p.fornitore_piva = c.fornitore_piva
+            LEFT JOIN (
+                SELECT ss.username_coppia, ss.data_evento, SUM(l.prezzo_affitto) AS CostoLocation
+                FROM SI_SVOLGE ss
+                JOIN LOCATION l ON ss.nome_location = l.nome
+                GROUP BY ss.username_coppia, ss.data_evento
+            ) loc ON e.username_coppia = loc.username_coppia AND e.data = loc.data_evento
+            LEFT JOIN (
+                SELECT p.username_coppia, p.data_evento, SUM(c.importo_definitivo) AS CostoFornitori
+                FROM PREVENTIVO p
+                JOIN CONTRATTO c ON p.fornitore_piva = c.fornitore_piva AND p.numero = c.numero_preventivo
+                GROUP BY p.username_coppia, p.data_evento
+            ) ctr ON e.username_coppia = ctr.username_coppia AND e.data = ctr.data_evento
             WHERE e.stato IN ('in_pianificazione', 'confermato', 'completato')
-            GROUP BY e.username_coppia, e.data, e.stato, e.budget_effettivo
             ORDER BY e.data ASC;
             """
         ));
@@ -86,176 +79,219 @@ public final class StatisticheDAO {
                 f.partita_iva AS PartitaIVA,
                 f.ragione_sociale AS Fornitore,
                 f.nome_categoria AS Categoria,
-                COUNT(p.numero_preventivo) AS PreventiviEmessi,
+                COUNT(p.numero) AS PreventiviEmessi,
                 COUNT(c.numero_preventivo) AS ContrattiFinalizzati,
                 ROUND(
-                    CASE 
-                        WHEN COUNT(p.numero_preventivo) > 0 
-                        THEN (COUNT(c.numero_preventivo) / COUNT(p.numero_preventivo)) * 100 
-                        ELSE 0.00 
-                    END, 
-                    2
+                    CASE WHEN COUNT(p.numero) > 0
+                         THEN (COUNT(c.numero_preventivo) * 100.0) / COUNT(p.numero)
+                         ELSE 0.00
+                    END, 2
                 ) AS TassoConversionePercentuale
             FROM FORNITORE f
-            JOIN PREVENTIVO p 
-                ON f.partita_iva = p.fornitore_piva
-            LEFT JOIN CONTRATTO c 
-                ON p.numero_preventivo = c.numero_preventivo 
-               AND p.fornitore_piva = c.fornitore_piva
+            JOIN PREVENTIVO p ON f.partita_iva = p.fornitore_piva
+            LEFT JOIN CONTRATTO c ON p.fornitore_piva = c.fornitore_piva AND p.numero = c.numero_preventivo
             GROUP BY f.partita_iva, f.ragione_sociale, f.nome_categoria
-            HAVING COUNT(p.numero_preventivo) >= 1
             ORDER BY TassoConversionePercentuale DESC, ContrattiFinalizzati DESC;
             """
         ));
 
         QUERIES.put("STAT-04", new StatQueryInfo(
             "STAT-04",
-            "Produttività e Gradimento Wedding Planner",
-            "Analizza il numero di eventi completati con successo e la media delle recensioni (servizio e indice stress-free) per ciascun planner.",
+            "Carico di Lavoro e Produttività dei Wedding Planner",
+            "Analizza gli eventi seguiti e completati da ciascun membro dello staff e la valutazione media ricevuta a portfolio.",
             """
             SELECT 
                 d.codice_fiscale AS CodiceFiscale,
-                CONCAT(p.nome, ' ', p.cognome) AS WeddingPlanner,
-                COUNT(DISTINCT e.username_coppia) AS EventiCompletati,
-                ROUND(COALESCE(AVG(r.voto_complessivo), 0.00), 2) AS MediaVotoGlobale,
-                ROUND(COALESCE(AVG(r.valutazione_servizio), 0.00), 2) AS MediaValutazioneServizio,
-                ROUND(COALESCE(AVG(r.valutazione_stress_free), 0.00), 2) AS IndiceStressFree,
-                COUNT(r.voto_complessivo) AS NumeroRecensioniRicevute
+                CONCAT(p.nome, ' ', p.cognome) AS Dipendente,
+                COUNT(DISTINCT CONCAT(e.username_coppia, e.data)) AS EventiSeguiti,
+                SUM(CASE WHEN e.stato = 'completato' THEN 1 ELSE 0 END) AS EventiCompletati,
+                ROUND(AVG(r.voto), 2) AS ValutazioneMediaPortfolio
             FROM DIPENDENTE d
-            JOIN PERSONA p 
-                ON d.codice_fiscale = p.codice_fiscale
-            JOIN ASSEGNAZIONE_DIPENDENTE ad 
-                ON d.codice_fiscale = ad.dipendente_cf
-            JOIN EVENTO e 
-                ON ad.username_coppia = e.username_coppia
-            LEFT JOIN RECENSIONE r 
-                ON e.username_coppia = r.username_coppia 
-               AND e.data = r.data_evento
-            WHERE e.stato = 'completato'
+            JOIN PERSONA p ON d.codice_fiscale = p.codice_fiscale
+            JOIN ASSEGNAZIONE a ON d.codice_fiscale = a.dipendente_cf
+            JOIN EVENTO e ON a.username_coppia = e.username_coppia AND a.data_evento = e.data
+            LEFT JOIN RECENSIONE r ON e.username_coppia = r.username_coppia AND e.data = r.data_evento
             GROUP BY d.codice_fiscale, p.nome, p.cognome
-            ORDER BY MediaVotoGlobale DESC, EventiCompletati DESC;
+            ORDER BY EventiCompletati DESC, EventiSeguiti DESC;
             """
         ));
 
         QUERIES.put("STAT-05", new StatQueryInfo(
             "STAT-05",
-            "Benchmark di Costo, Invitati e Soddisfazione per Tipo Cerimonia",
-            "Confronto tra cerimonie Civili, Religiose e Simboliche per budget medio, invitati effettivi e soddisfazione coppie.",
+            "Benchmark di Budget, Invitati e Soddisfazione per Tipo di Cerimonia",
+            "Confronta budget medio, invitati confermati medi e voto medio per ciascuna tipologia di rito.",
             """
             SELECT 
-                e.tipo_cerimonia AS TipologiaCerimonia,
-                COUNT(DISTINCT e.username_coppia) AS TotaleEventiCensiti,
-                ROUND(AVG(e.budget_effettivo), 2) AS BudgetMedioAllocato,
-                ROUND(AVG(e.n_invitati_previsti), 1) AS MediaInvitatiPrevisti,
-                ROUND(
-                    AVG(e.budget_effettivo / e.n_invitati_previsti), 
-                    2
-                ) AS CostoMedioTeoricoPerInvitato,
-                ROUND(COALESCE(AVG(r.voto_complessivo), 0.00), 2) AS LivelloGradimentoMedio
+                e.tipo_cerimonia AS TipoCerimonia,
+                COUNT(e.data) AS NumeroEventi,
+                ROUND(AVG(e.budget_approvato), 2) AS BudgetMedio,
+                ROUND(AVG(e.n_invitati_confermati), 1) AS MediaInvitatiConfermati,
+                ROUND(AVG(r.voto), 2) AS ValutazioneMedia
             FROM EVENTO e
-            LEFT JOIN RECENSIONE r 
-                ON e.username_coppia = r.username_coppia 
-               AND e.data = r.data_evento
+            LEFT JOIN RECENSIONE r ON e.username_coppia = r.username_coppia AND e.data = r.data_evento
             GROUP BY e.tipo_cerimonia
-            ORDER BY TotaleEventiCensiti DESC;
+            ORDER BY NumeroEventi DESC;
             """
         ));
 
         QUERIES.put("STAT-06", new StatQueryInfo(
             "STAT-06",
-            "Frequenza d'Uso, Saturazione e Ricavi per Location Partner",
-            "Rileva il tasso di occupazione medio, il numero di utilizzi e il fatturato canoni generato da castelli, ville e agriturismi convenzionati.",
+            "Frequenza d'Uso, Capienza e Canone Medio delle Location",
+            "Classifica le location convenzionate per numero di matrimoni ospitati, capienza e media ospiti confermati.",
             """
             SELECT 
-                l.nome_location AS Struttura,
-                l.tipologia AS TipologiaSede,
-                l.citta AS Citta,
-                l.capienza_massima AS CapienzaMassima,
-                l.costo_affitto AS CanoneBase,
-                COUNT(se.username_coppia) AS NumeroUtilizzi,
-                ROUND(COALESCE(AVG(e.n_invitati_previsti), 0), 0) AS MediaInvitatiOspitati,
-                ROUND(
-                    (COALESCE(AVG(e.n_invitati_previsti), 0) / l.capienza_massima) * 100, 
-                    2
-                ) AS TassoOccupazioneMedioPercentuale,
-                SUM(l.costo_affitto) AS FatturatoTotaleAffitti
+                l.nome AS Location,
+                l.capienza_max AS CapienzaMassima,
+                l.prezzo_affitto AS CanoneAffitto,
+                COUNT(DISTINCT CONCAT(ss.username_coppia, ss.data_evento)) AS EventiOspitati,
+                ROUND(COALESCE(AVG(e.n_invitati_confermati), 0), 1) AS MediaInvitatiConfermati
             FROM LOCATION l
-            LEFT JOIN SVOLGIMENTO_EVENTO se 
-                ON l.nome_location = se.nome_location
-            LEFT JOIN EVENTO e 
-                ON se.username_coppia = e.username_coppia 
-               AND se.data_evento = e.data
-            GROUP BY l.nome_location, l.tipologia, l.citta, l.capienza_massima, l.costo_affitto
-            ORDER BY NumeroUtilizzi DESC, FatturatoTotaleAffitti DESC;
+            LEFT JOIN SI_SVOLGE ss ON l.nome = ss.nome_location
+            LEFT JOIN EVENTO e ON ss.username_coppia = e.username_coppia AND ss.data_evento = e.data
+            GROUP BY l.nome, l.capienza_max, l.prezzo_affitto
+            ORDER BY EventiOspitati DESC, l.prezzo_affitto DESC;
             """
         ));
 
         QUERIES.put("STAT-07", new StatQueryInfo(
             "STAT-07",
-            "Monitoraggio Criticità e Percentuale Attività in Ritardo nella Checklist",
-            "Calcola il tasso di compiti completati dopo la scadenza deterministica (o scaduti e non chiusi) per fase temporale e modello di checklist.",
+            "Monitoraggio Criticità e Percentuale Attività Checklist in Ritardo",
+            "Calcola il tasso di ritardo operativo delle attività di checklist per tipologia di cerimonia e fase organizzativa.",
             """
             SELECT 
-                tc.nome_template AS ModelloChecklist,
-                ac.fase_temporale AS FaseOperativa,
-                COUNT(ac.codice_attivita) AS TotaleAttivitaFase,
-                SUM(
-                    CASE 
-                        WHEN (ac.data_completamento IS NOT NULL AND ac.data_completamento > ac.scadenza)
-                          OR (ac.stato <> 'completata' AND ac.scadenza < '2025-06-25') 
-                        THEN 1 
-                        ELSE 0 
-                    END
-                ) AS NumeroAttivitaInRitardo,
-                ROUND(
-                    (SUM(
-                        CASE 
-                            WHEN (ac.data_completamento IS NOT NULL AND ac.data_completamento > ac.scadenza)
-                              OR (ac.stato <> 'completata' AND ac.scadenza < '2025-06-25') 
-                            THEN 1 
-                            ELSE 0 
-                        END
-                    ) / COUNT(ac.codice_attivita)) * 100, 
-                    2
-                ) AS PercentualeRitardo
-            FROM ATTIVITA_CHECKLIST ac
-            JOIN CHECKLIST c 
-                ON ac.username_coppia = c.username_coppia 
-               AND ac.data_evento = c.data_evento
-            JOIN TEMPLATE_CHECKLIST tc 
-                ON c.id_template = tc.id_template
-            GROUP BY tc.nome_template, ac.fase_temporale
-            ORDER BY PercentualeRitardo DESC, TotaleAttivitaFase DESC;
+                e.tipo_cerimonia AS TipoCerimonia,
+                ac.fase AS FaseOrganizzativa,
+                COUNT(ac.titolo) AS TotaleAttivita,
+                SUM(CASE
+                    WHEN (ac.data_completamento IS NOT NULL AND ac.data_completamento > ac.scadenza)
+                      OR (ac.data_completamento IS NULL AND CURRENT_DATE > ac.scadenza) THEN 1
+                    ELSE 0
+                END) AS AttivitaInRitardo,
+                ROUND((SUM(CASE
+                    WHEN (ac.data_completamento IS NOT NULL AND ac.data_completamento > ac.scadenza)
+                      OR (ac.data_completamento IS NULL AND CURRENT_DATE > ac.scadenza) THEN 1
+                    ELSE 0
+                END) * 100.0) / COUNT(ac.titolo), 2) AS PercentualeRitardi
+            FROM EVENTO e
+            JOIN ATTIVITA_CHECKLIST ac ON e.username_coppia = ac.username_coppia AND e.data = ac.data_evento
+            GROUP BY e.tipo_cerimonia, ac.fase
+            ORDER BY PercentualeRitardi DESC, TotaleAttivita DESC;
             """
         ));
 
         QUERIES.put("STAT-08", new StatQueryInfo(
             "STAT-08",
-            "Tracciamento Ospiti Ricorrenti e Totale Quote Donate",
-            "Individua le persone invitate a 2 o più matrimoni dell'agenzia, con conteggio delle presenze e somma complessiva delle donazioni effettuate.",
+            "Tracciamento Ospiti Ricorrenti (> 1 Evento) e Totale Quote Donate",
+            "Individua gli invitati presenti a più matrimoni dell'agenzia con il totale complessivo delle quote regalo versate.",
             """
             SELECT 
                 p.codice_fiscale AS CodiceFiscale,
-                CONCAT(p.nome, ' ', p.cognome) AS NominativoOspite,
+                CONCAT(p.nome, ' ', p.cognome) AS Invitato,
                 p.email AS Email,
-                COUNT(DISTINCT part.username_coppia) AS MatrimoniCuiRisultaInvitato,
+                COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) AS MatrimoniCuiRisultaInvitato,
                 SUM(CASE WHEN part.stato = 'CONFERMATO' THEN 1 ELSE 0 END) AS MatrimoniConPresenzaConfermata,
-                COUNT(qr.data_ora) AS NumeroDonazioniEffettuate,
-                COALESCE(SUM(qr.importo), 0.00) AS TotaleQuoteRegaloVersate,
-                ROUND(COALESCE(AVG(qr.importo), 0.00), 2) AS DonazioneMediaPerEvento
+                COALESCE(SUM(qr.NumeroDonazioni), 0) AS NumeroDonazioniEffettuate,
+                COALESCE(SUM(qr.TotaleQuote), 0.00) AS TotaleQuoteRegaloVersate
             FROM PERSONA p
-            JOIN INVITATO i 
-                ON p.codice_fiscale = i.codice_fiscale
-            JOIN PARTECIPAZIONE part 
-                ON i.codice_fiscale = part.codice_fiscale
-            LEFT JOIN QUOTA_REGALO qr 
-                ON part.codice_fiscale = qr.codice_fiscale 
-               AND part.username_coppia = qr.username_coppia 
-               AND part.data_evento = qr.data_evento
-               AND qr.stato = 'confermato'
+            JOIN INVITATO i ON p.codice_fiscale = i.codice_fiscale
+            JOIN PARTECIPAZIONE part ON i.codice_fiscale = part.codice_fiscale
+            LEFT JOIN (
+                SELECT 
+                    codice_fiscale,
+                    username_coppia,
+                    data_evento,
+                    COUNT(*) AS NumeroDonazioni,
+                    SUM(quota) AS TotaleQuote
+                FROM QUOTA_REGALO
+                WHERE stato = 'confermato'
+                GROUP BY codice_fiscale, username_coppia, data_evento
+            ) qr ON part.codice_fiscale = qr.codice_fiscale
+                AND part.username_coppia = qr.username_coppia
+                AND part.data_evento = qr.data_evento
             GROUP BY p.codice_fiscale, p.nome, p.cognome, p.email
-            HAVING COUNT(DISTINCT part.username_coppia) > 1
+            HAVING COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) > 1
             ORDER BY TotaleQuoteRegaloVersate DESC, MatrimoniCuiRisultaInvitato DESC;
+            """
+        ));
+
+        QUERIES.put("SEL-01", new StatQueryInfo(
+            "SEL-01",
+            "Elenco Matrimoni con Wedding Planner Assegnato",
+            "Consultazione operativa dei matrimoni registrati con stato, budget, invitati previsti/confermati e Lead Planner attualmente assegnato.",
+            """
+            SELECT e.username_coppia, e.data, e.stato, e.budget_approvato,
+                   e.n_invitati_previsti, e.n_invitati_confermati,
+                   CONCAT(p.nome, ' ', p.cognome) AS LeadPlanner
+            FROM EVENTO e
+            LEFT JOIN ASSEGNAZIONE a ON e.username_coppia = a.username_coppia
+                AND e.data = a.data_evento AND a.data_fine IS NULL
+            LEFT JOIN PERSONA p ON a.dipendente_cf = p.codice_fiscale
+            ORDER BY e.data ASC;
+            """
+        ));
+
+        QUERIES.put("SEL-02", new StatQueryInfo(
+            "SEL-02",
+            "Elenco Invitati con Stato RSVP, Menù, Allergie e Tavolo (marco_elena)",
+            "Elenco completo degli invitati per l'evento marco_elena (2025-06-14) con stato di partecipazione, tavolo assegnato, menù e allergie.",
+            """
+            SELECT pa.codice_fiscale, p.cognome, p.nome, pa.stato,
+                   pa.tavolo_nome, pa.preferenza_menu, pa.allergie
+            FROM PARTECIPAZIONE pa
+            JOIN PERSONA p ON pa.codice_fiscale = p.codice_fiscale
+            WHERE pa.username_coppia = 'marco_elena' AND pa.data_evento = '2025-06-14'
+            ORDER BY p.cognome, p.nome;
+            """
+        ));
+
+        QUERIES.put("SEL-03", new StatQueryInfo(
+            "SEL-03",
+            "Tavoli della Sala e Calcolo Posti Occupati / Liberi (marco_elena)",
+            "Situazione dei tavoli della sala per l'evento marco_elena (2025-06-14) con capienza, posti occupati e posti ancora disponibili.",
+            """
+            SELECT t.nome, t.capienza, COUNT(pa.codice_fiscale) AS PostiOccupati,
+                   (t.capienza - COUNT(pa.codice_fiscale)) AS PostiLiberi
+            FROM TAVOLO t
+            LEFT JOIN PARTECIPAZIONE pa ON t.username_coppia = pa.username_coppia
+                AND t.data_evento = pa.data_evento AND t.nome = pa.tavolo_nome
+            WHERE t.username_coppia = 'marco_elena' AND t.data_evento = '2025-06-14'
+            GROUP BY t.nome, t.capienza
+            ORDER BY t.nome;
+            """
+        ));
+
+        QUERIES.put("SEL-04", new StatQueryInfo(
+            "SEL-04",
+            "Catalogo Fornitori Filtrato per Categoria Merceologica",
+            "Elenco dei fornitori appartenenti alla categoria 'Catering & Banqueting' con recapiti e zona operativa.",
+            """
+            SELECT partita_iva, ragione_sociale, nome_categoria,
+                   telefono, email, zona_operativa
+            FROM FORNITORE
+            WHERE nome_categoria = 'Catering & Banqueting'
+            ORDER BY ragione_sociale;
+            """
+        ));
+
+        QUERIES.put("SEL-05", new StatQueryInfo(
+            "SEL-05",
+            "Attività Checklist e Scadenze per Evento",
+            "Elenco ordinato per scadenza delle attività operative della checklist con fase, priorità ed eventuale data di completamento.",
+            """
+            SELECT username_coppia, data_evento, titolo, fase, priorita, scadenza, data_completamento
+            FROM ATTIVITA_CHECKLIST
+            ORDER BY scadenza ASC;
+            """
+        ));
+
+        QUERIES.put("SEL-06", new StatQueryInfo(
+            "SEL-06",
+            "Timeline Oraria della Giornata dell'Evento",
+            "Scaletta cronologica delle attività pianificate nella timeline dei matrimoni con orario previsto, durata, luogo e stato.",
+            """
+            SELECT username_coppia, data_evento, orario_previsto, titolo, durata_minuti, luogo, stato
+            FROM ATTIVITA_TIMELINE
+            ORDER BY data_evento, orario_previsto ASC;
             """
         ));
     }

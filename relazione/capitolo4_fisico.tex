@@ -17,31 +17,34 @@ Tutti i tipi di dato concettuali sono stati mappati sui tipi fisici ottimali:
     \item \textbf{Date e Orari:} Utilizzo di \texttt{DATE} per scadenze e date evento, \texttt{TIME} per le fasce orarie e la regia, e \texttt{DATETIME} per timestamp di comunicazioni e quote regalo.
     \item \textbf{Codici Fiscali e Partite IVA:} Tipizzati rispettivamente come \texttt{VARCHAR(16)} e \texttt{VARCHAR(20)}.
     \item \textbf{Stati Enumerati e Flag:} Implementati con stringhe vincolate da clausole \texttt{CHECK (stato IN (...))} e flag \texttt{CHAR(1) CHECK (flag IN ('S', 'N'))}.
-    \item \textbf{Compatibilità MySQL 8 (\texttt{CHECK} + \texttt{FOREIGN KEY}):} In MySQL 8.0 le colonne coinvolte in un vincolo \texttt{CHECK} non possono appartenere a una chiave esterna con \texttt{ON UPDATE CASCADE} (errore 3823). Su tali chiavi (\texttt{COPPIA.cf\_coniuge1/2}, \texttt{PARTECIPAZIONE.tavolo\_nome}, \texttt{ATTIVITA\_TIMELINE}, \texttt{ATTIVITA\_CHECKLIST}, \texttt{INCARICO}) si adotta \texttt{ON UPDATE RESTRICT}, preservando integralmente tutti i \texttt{CHECK} dichiarativi e mantenendo \texttt{ON DELETE CASCADE}.
+    \item \textbf{Compatibilità MySQL 8 (\texttt{CHECK} + \texttt{FOREIGN KEY}):} {\sloppy In MySQL 8.0 le colonne coinvolte in un vincolo \texttt{CHECK} non possono appartenere a una chiave esterna con \texttt{ON UPDATE CASCADE} (errore 3823). Su tutte le 8 chiavi esterne interessate (\texttt{COPPIA.\allowbreak fk\_coppia\_coniuge1}, \texttt{COPPIA.\allowbreak fk\_coppia\_coniuge2}, \texttt{INCARICO.\allowbreak fk\_inc\_evento}, \texttt{ATTIVITA\_CHECKLIST.\allowbreak fk\_ac\_evento}, \texttt{ATTIVITA\_TIMELINE.\allowbreak fk\_at\_dip}, \texttt{ATTIVITA\_TIMELINE.\allowbreak fk\_at\_forn}, \texttt{PARTECIPAZIONE.\allowbreak fk\_part\_evento}, \texttt{PARTECIPAZIONE.\allowbreak fk\_part\_tavolo}) si adotta \texttt{ON UPDATE RESTRICT}, preservando tutti i \texttt{CHECK} dichiarativi e mantenendo \texttt{ON DELETE CASCADE}. \textit{Limite operativo noto:} se un matrimonio viene rinviato dopo che sono già stati registrati incarico, attività di checklist o partecipazioni, la data dell'evento non può essere modificata tramite un semplice \texttt{UPDATE} in place su \texttt{EVENTO.data}, ma richiede l'inserimento della nuova data e la migrazione controllata dei record figli.}
 \end{itemize}
 
 \section{Strategia di Indicizzazione (Indici Secondari B-Tree)}
 Oltre agli indici automatici associati alle Primary Key (\textit{clustered}), sono stati creati sei indici secondari non-clusterizzati B-Tree mirati ad ottimizzare i piani d'accesso delle operazioni più critiche:
 \begin{lstlisting}
 -- Ottimizzazione JOIN tra Preventivo ed Evento (STAT-02)
-CREATE INDEX idx_prev_evento ON PREVENTIVO (username_coppia, data_evento);
+CREATE INDEX idx_prev_evento
+    ON PREVENTIVO (username_coppia, data_evento);
 
--- Ottimizzazione Seating Planning e controllo capienza tavoli (OP-08, V-11)
+-- Ottimizzazione Seating Planning e controllo capienza tavoli (OP-08)
 CREATE INDEX idx_part_tavolo
     ON PARTECIPAZIONE (username_coppia, data_evento, tavolo_nome);
 
--- Ottimizzazione calcolo aggregato donazioni lista nozze (OP-10, V-03)
+-- Ottimizzazione calcolo aggregato donazioni lista nozze (OP-10)
 CREATE INDEX idx_quota_regalo_evento
     ON QUOTA_REGALO (username_coppia, data_evento, nome_regalo);
 
--- Ottimizzazione interrogazioni per categoria merceologica fornitori (STAT-01)
+-- Ottimizzazione interrogazioni per categoria fornitori (STAT-01)
 CREATE INDEX idx_forn_cat ON FORNITORE (nome_categoria);
 
--- Ottimizzazione controllo carico contemporaneo e produttivita (V-06, STAT-04)
-CREATE INDEX idx_ass_dip_attive ON ASSEGNAZIONE (dipendente_cf, data_fine);
+-- Ottimizzazione controllo carico e produttivita (V-06, STAT-04)
+CREATE INDEX idx_ass_dip_attive
+    ON ASSEGNAZIONE (dipendente_cf, data_fine);
 
--- Ottimizzazione monitoraggio scadenze e ritardi checklist (STAT-07, OP-11)
-CREATE INDEX idx_ac_scadenza ON ATTIVITA_CHECKLIST (scadenza, data_completamento);
+-- Ottimizzazione monitoraggio scadenze checklist (STAT-07, OP-11)
+CREATE INDEX idx_ac_scadenza
+    ON ATTIVITA_CHECKLIST (scadenza, data_completamento);
 \end{lstlisting}
 
 \section{Implementazione dei Trigger Procedurali per Vincoli Inespressi}
@@ -64,13 +67,14 @@ BEGIN
 
     IF v_coll_attive = 0 THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = '[V-12] Nessuna collaborazione attiva per il fornitore.';
+        SET MESSAGE_TEXT =
+            '[V-12] Nessuna collaborazione attiva per il fornitore.';
     END IF;
 END //
 DELIMITER ;
 \end{lstlisting}
 
-\subsection{Manutenzione Atomica delle Ridondanze (\texttt{totale\_raccolto} e \texttt{n\_invitati\_confermati})}
+\subsection[Manutenzione Atomica delle Ridondanze]{Manutenzione Atomica delle Ridondanze\\(\texttt{totale\_raccolto} e \texttt{n\_invitati\_confermati})}
 \begin{lstlisting}
 DELIMITER //
 CREATE TRIGGER trg_quota_regalo_after_insert

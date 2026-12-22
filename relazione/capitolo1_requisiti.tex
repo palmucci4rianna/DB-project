@@ -1,30 +1,30 @@
 \chapter{Analisi dei Requisiti}
 
 \section{Introduzione e Scenario di Dominio}
-Il presente progetto ha come obiettivo la progettazione e lo sviluppo di un sistema informativo integrato per una prestigiosa agenzia di \textit{Wedding Planning \& Event Design} (denominata convenzionalmente \textbf{Wedding Planner Studio}). 
+Il presente progetto ha come obiettivo la progettazione e lo sviluppo di un sistema informativo integrato per un'agenzia di \textit{Wedding Planning \& Event Design} (denominata convenzionalmente \textbf{Wedding Planner Studio}). Di seguito viene introdotto lo scenario applicativo in \textbf{linguaggio naturale}; i termini chiave che daranno origine alle principali entità e concetti del sistema sono evidenziati in grassetto.
 
-L'organizzazione di un matrimonio rappresenta un processo ad elevatissima complessità gestionale, logistica ed economica. L'agenzia coordina simultaneamente decine di matrimoni in diverse fasi di avanzamento, gestendo le relazioni con le coppie committenti, un ampio catalogo di fornitori partner convenzionati (catering, floral designer, fotografi, musicisti, atelier), la contrattualistica, il piano finanziario con monitoraggio degli scostamenti di budget, la regia oraria dell'evento (timeline), le checklist operative standardizzate e la disposizione degli ospiti ai tavoli (table planner con gestione delle profilassi alimentari). A completare il dominio vi sono la gestione della lista nozze digitale con quote regalo monetarie e la raccolta di recensioni e portfolio fotografico a conclusione dell'evento.
+L'organizzazione di un \textbf{evento} matrimoniale rappresenta un processo ad elevatissima complessità gestionale, logistica ed economica. L'agenzia coordina simultaneamente decine di matrimoni tramite i propri \textbf{dipendenti} (con diversi \textbf{ruoli} e \textbf{assegnazioni} storicizzate), gestendo le relazioni con le \textbf{coppie} committenti (formate da due \textbf{coniugi}) attraverso \textbf{comunicazioni} e \textbf{appuntamenti}. Per ogni cerimonia vengono definiti \textbf{incarico}, \textbf{pacchetti}, \textbf{pagamenti}, \textbf{location} e un ampio catalogo di \textbf{fornitori} partner suddivisi per \textbf{categoria}, con relativi \textbf{preventivi}, \textbf{contratti} e \textbf{collaborazioni}. La gestione operativa comprende inoltre la regia oraria (\textbf{timeline}), le \textbf{checklist} standardizzate per \textbf{tipo di cerimonia} e la disposizione degli \textbf{invitati} (\textbf{partecipazione}) ai \textbf{tavoli} con assegnazione delle \textbf{bomboniere}. A completare il dominio vi sono la gestione della \textbf{lista nozze} digitale con \textbf{regali} e \textbf{quote regalo} monetarie, nonché la raccolta di \textbf{recensioni} e \textbf{foto} di portfolio a conclusione dell'evento.
 
 \section{Intervista con il Committente}
 Di seguito si riporta la trascrizione del colloquio preliminare intercorso con la titolare e Lead Planner dell'agenzia:
 
 \begin{quote}
 \small
-\textbf{[Riga 1]} \textit{«Gestiamo la pianificazione completa di matrimoni di alto profilo. Quando una coppia si rivolge a noi, raccogliamo i dati di entrambi i futuri sposi, la data indicativa desiderata e un budget di massima. Ad ogni coppia assegniamo un wedding planner del nostro staff interno che li seguirà dall'inizio alla fine, anche se nel corso dei mesi può capitare di dover sostituire il planner assegnato per ferie, maternità o cambi di carico di lavoro; vogliamo quindi tenere traccia di chi ha seguito la coppia e quando.}
+\textbf{1. Coppia e Staff:} \textit{«Gestiamo la pianificazione completa di matrimoni di alto profilo. Quando una coppia si rivolge a noi, raccogliamo i dati di entrambi i futuri sposi, la data indicativa desiderata e un budget di massima. Ad ogni coppia assegniamo un wedding planner del nostro staff interno che li seguirà dall'inizio alla fine, anche se nel corso dei mesi può capitare di dover sostituire il planner assegnato per ferie, maternità o cambi di carico di lavoro; vogliamo quindi tenere traccia di chi ha seguito la coppia e quando.}
 
-\textbf{[Riga 7]} \textit{All'apertura ufficiale del matrimonio definiamo il budget effettivo stanziato, il numero stimato di invitati, il rito (religioso, civile o simbolico) e il tema scenografico. Un matrimonio può tenersi in una o più location (ad esempio cerimonia in pieve antica e ricevimento serale in una villa d'epoca), specificando la fascia oraria di utilizzo.}
+\textbf{2. Evento e Location:} \textit{All'apertura ufficiale del matrimonio definiamo il budget effettivo stanziato, il numero stimato di invitati, il rito (religioso, civile o simbolico) e la tipologia dell'evento. Un matrimonio può tenersi in una o più location (ad esempio cerimonia in chiesa e ricevimento serale in una villa d'epoca), specificando la fascia oraria e la modalità di utilizzo.}
 
-\textbf{[Riga 12]} \textit{Durante l'anno richiediamo vari preventivi ai nostri fornitori di fiducia, suddivisi per settore (catering, foto, musica, fiori, abiti). Quando gli sposi scelgono una proposta, il preventivo viene approvato e stipuliamo un contratto vincolante con importo concordato, acconto versato e scadenze di pagamento. Dobbiamo sempre monitorare che la somma dei contratti fornitore e dei canoni delle location non sfori il budget stabilito.}
+\textbf{3. Fornitori, Preventivi e Contratti:} \textit{Durante l'anno richiediamo vari preventivi ai nostri fornitori di fiducia, suddivisi per settore (catering, foto, musica, fiori, abiti). Quando gli sposi scelgono una proposta, il preventivo viene approvato e stipuliamo un contratto vincolante con importo concordato, acconto versato e scadenze di pagamento. Dobbiamo sempre monitorare che la somma dei contratti fornitore e dei canoni delle location non sfori il budget stabilito.}
 
-\textbf{[Riga 17]} \textit{Per non dimenticare nulla, all'apertura del matrimonio generiamo automaticamente una checklist operativa calcolata sul tipo di cerimonia scelta: ogni compito ha una scadenza calcolata a ritroso rispetto alla data delle nozze (es. 180 giorni prima la prova abito, 30 giorni prima la stampa dei libretti messa) e vogliamo registrare quando ciascuna voce viene effettivamente completata per analizzare eventuali ritardi.}
+\textbf{4. Checklist Operativa:} \textit{Per non dimenticare nulla, all'apertura del matrimonio generiamo automaticamente una checklist operativa calcolata sul tipo di cerimonia scelta: ogni compito ha una scadenza calcolata a ritroso rispetto alla data delle nozze (es. 180 giorni prima la prova abito, 30 giorni prima la stampa dei libretti messa) e vogliamo registrare quando ciascuna voce viene effettivamente completata per analizzare eventuali ritardi.}
 
-\textbf{[Riga 22]} \textit{Nel giorno delle nozze, il coordinatore sul campo segue una regia oraria minuto per minuto: dalla preparazione degli sposi al taglio della torta e open bar, associando a ciascun momento il fornitore o il membro dello staff incaricato.}
+\textbf{5. Regia Oraria (Timeline):} \textit{Nel giorno delle nozze, il coordinatore sul campo segue una regia oraria minuto per minuto: dalla preparazione degli sposi al taglio della torta e open bar, associando a ciascun momento il fornitore oppure il membro dello staff incaricato.}
 
-\textbf{[Riga 26]} \textit{Un aspetto delicatissimo è la gestione degli invitati e della sala. Riceviamo le conferme di presenza (RSVP) e dobbiamo registrare con precisione intolleranze, allergie alimentari e menù speciali (vegano, celiaco, bambini). I tavoli della sala hanno una capienza massima e una disposizione specifica: nessun invitato che non abbia confermato la presenza può occupare un posto al tavolo.}
+\textbf{6. Invitati e Table Planner:} \textit{Un aspetto delicatissimo è la gestione degli invitati e della sala. Riceviamo le conferme di presenza (RSVP) e dobbiamo registrare con precisione intolleranze, allergie alimentari e menù speciali (vegano, celiaco, bambini). I tavoli della sala hanno una capienza massima e una disposizione specifica: nessun invitato che non abbia confermato la presenza può occupare un posto al tavolo.}
 
-\textbf{[Riga 31]} \textit{Offriamo inoltre una lista nozze online: la coppia può inserire regali specifici (interi o frazionabili in quote libere) oppure richiedere semplicemente quote libere destinate al viaggio di nozze con bonifico su un IBAN dedicato. Soltanto gli invitati del matrimonio possono effettuare donazioni e lasciare un messaggio di auguri.}
+\textbf{7. Lista Nozze e Donazioni:} \textit{Offriamo inoltre una lista nozze online: la coppia può inserire regali specifici (interi o frazionabili in quote libere) oppure richiedere semplicemente quote libere destinate al viaggio di nozze. Soltanto gli invitati del matrimonio possono effettuare donazioni e lasciare un messaggio di auguri.}
 
-\textbf{[Riga 36]} \textit{Infine, a matrimonio concluso, raccogliamo il giudizio e la recensione degli sposi con una valutazione numerica e archiviamo le fotografie ufficiali più significative per arricchire il nostro portfolio aziendale.»}
+\textbf{8. Recensioni e Portfolio:} \textit{Infine, a matrimonio concluso, raccogliamo il giudizio e la recensione degli sposi con una valutazione numerica e archiviamo le fotografie ufficiali più significative per arricchire il nostro portfolio aziendale.»}
 \end{quote}
 
 \section{Rilevamento delle Ambiguità e Normalizzazione}
@@ -35,21 +35,21 @@ L'analisi del testo dell'intervista ha evidenziato diverse ambiguità terminolog
 \footnotesize
 \begin{tabularx}{\textwidth}{l L{2.8cm} L{4.6cm} Y}
 \toprule
-\textbf{Riga} & \textbf{Termine Originale} & \textbf{Ambiguità / Criticità Riscontrata} & \textbf{Decisione e Termine Normalizzato} \\
+\textbf{Sezione} & \textbf{Espressione Intervista} & \textbf{Ambiguità / Criticità Riscontrata} & \textbf{Decisione e Termine Normalizzato} \\
 \midrule
-R. 1 & \textit{Coppia / Futuri sposi} & Ambiguità sull'identificazione: due persone fisiche distinte ma un unico soggetto contrattuale. & Entità \texttt{COPPIA} con identificatore naturale sintetico (\texttt{username}) legata a due entità \texttt{PERSONA} tramite FK distinte. \\
+1. Coppia & \textit{Coppia / Futuri sposi} & Ambiguità sull'identificazione: due persone fisiche distinte ma un unico soggetto contrattuale. & Entità \texttt{COPPIA} (identificatore sintetico \texttt{username}) collegata a due entità \texttt{CONIUGE} (specializzazione di \texttt{PERSONA}). \\
 \addlinespace
-R. 4 & \textit{Sostituire il planner} & Rischio di sovrascrittura: la perdita dello storico impedirebbe statistiche sulla produttività. & Reificazione $N:M$ tramite entità \texttt{ASSEGNAZIONE\_DIPENDENTE} con date inizio/fine e flag \texttt{attiva}. \\
+1. Staff & \textit{Sostituire il planner} & Rischio di sovrascrittura: la perdita dello storico impedirebbe statistiche sulla produttività. & Reificazione $N:M$ tramite entità \texttt{ASSEGNAZIONE} con \texttt{data\_inizio}, \texttt{data\_fine} (\texttt{NULL} se attiva) e \texttt{motivo\_cambio}. \\
 \addlinespace
-R. 8 & \textit{Location multiple} & Cardinalità tra evento e location: un evento può occupare più sedi in fasce orarie distinte. & Relazione $N:M$ reificata in \texttt{SVOLGIMENTO\_EVENTO} con attributi \texttt{fascia\_oraria} e \texttt{tipo\_utilizzo}. \\
+2. Location & \textit{Location multiple} & Cardinalità tra evento e location: un evento può occupare più sedi in fasce orarie distinte. & Relazione $N:M$ reificata in \texttt{SI\_SVOLGE} con attributi \texttt{ora\_inizio}, \texttt{ora\_fine} e \texttt{uso}. \\
 \addlinespace
-R. 12 & \textit{Preventivo e Contratto} & Sovrapposizione semantica tra proposta economica e vincolo legale formalizzato. & Entità distinte: \texttt{PREVENTIVO} debole da Fornitore (1:N verso Evento) e \texttt{CONTRATTO} 1:1 dal preventivo accettato. \\
+3. Fornitori & \textit{Preventivo e Contratto} & Sovrapposizione semantica tra proposta economica e vincolo legale formalizzato. & Entità distinte: \texttt{PREVENTIVO} debole da Fornitore ($1:N$ verso Evento) e \texttt{CONTRATTO} $1:1$ dal preventivo accettato. \\
 \addlinespace
-R. 18 & \textit{Checklist da cerimonia} & Rischio di duplicazione statica di task standard per ogni singolo matrimonio. & Pattern a 3 livelli: \texttt{TEMPLATE\_CHECKLIST} $\rightarrow$ \texttt{VOCE\_TEMPLATE} $\rightarrow$ \texttt{ATTIVITA\_CHECKLIST} istanziata. \\
+4. Checklist & \textit{Checklist da cerimonia} & Rischio di duplicazione statica di task standard per ogni singolo matrimonio. & Pattern a 3 livelli: \texttt{TEMPLATE\_CHECKLIST} $\rightarrow$ \texttt{VOCE\_CHECKLIST} $\rightarrow$ \texttt{ATTIVITA\_CHECKLIST} istanziata. \\
 \addlinespace
-R. 27 & \textit{Conferma e Posto tavolo} & Incoerenza logica: assegnare un posto al tavolo a chi non ha ancora confermato la partecipazione. & Vincolo di integrità: lo stato RSVP risiede in \texttt{PARTECIPAZIONE}; assegnazione tavolo vincolata a \texttt{stato='CONFERMATO'}. \\
+6. Tavoli & \textit{Conferma e Posto tavolo} & Incoerenza logica: assegnare un posto al tavolo a chi non ha ancora confermato la partecipazione. & Vincolo di integrità: lo stato RSVP risiede in \texttt{PARTECIPAZIONE}; assegnazione tavolo vincolata a \texttt{stato='CONFERMATO'}. \\
 \addlinespace
-R. 32 & \textit{Lista nozze e Donazioni} & Accoppiamento rigido: impossibilità di donare quote monetarie generiche senza scegliere un regalo. & Entità \texttt{QUOTA\_REGALO} vincolata a \texttt{PARTECIPAZIONE} con \texttt{descrizione\_regalo} facoltativa (quota libera ammessa). \\
+7. Donazioni & \textit{Lista nozze e Donazioni} & Accoppiamento rigido: impossibilità di donare quote monetarie generiche senza scegliere un regalo. & Entità \texttt{QUOTA\_REGALO} vincolata a \texttt{PARTECIPAZIONE} con \texttt{nome\_regalo} facoltativo (quota libera ammessa). \\
 \bottomrule
 \end{tabularx}
 \caption{Tabella di risoluzione delle ambiguità e normalizzazione dei termini.}
@@ -58,29 +58,65 @@ R. 32 & \textit{Lista nozze e Donazioni} & Accoppiamento rigido: impossibilità 
 
 \section{Glossario dei Termini}
 \begin{itemize}[leftmargin=*,noitemsep]
-    \item \textbf{COPPIA:} Soggetto contrattuale committente, identificato univocamente da uno username condiviso, collegato a due persone fisiche distinte (\texttt{cf\_coniuge1}, \texttt{cf\_coniuge2}).
-    \item \textbf{EVENTO:} Il progetto nuziale specifico, identificato dalla coppia committente e dalla data fissata per le nozze.
-    \item \textbf{DIPENDENTE:} Membro dello staff aziendale (wedding planner, assistente, coordinatore) specializzazione di Persona.
-    \item \textbf{PREVENTIVO:} Proposta economica emessa da un fornitore convenzionato per un determinato matrimonio.
-    \item \textbf{CONTRATTO:} Accordo formale vincolante stipulato a seguito dell'accettazione del preventivo, contenente importo concordato e acconto.
-    \item \textbf{TIMELINE:} Sequenza cronologica oraria dei momenti chiave del giorno del matrimonio (regia on-site).
-    \item \textbf{PARTECIPAZIONE:} Relazione tra persona invitata e specifico matrimonio, tracciante stato RSVP, allergie alimentari e tavolo assegnato.
-    \item \textbf{QUOTA\_REGALO:} Transazione monetaria di contributo alla lista nozze effettuata da un invitato all'evento.
+    \item \textbf{COPPIA:} Soggetto contrattuale committente, identificato univocamente da uno \texttt{username} condiviso e collegato a due istanze distinte di \texttt{CONIUGE} (specializzazione di \texttt{PERSONA}).
+    \item \textbf{EVENTO:} Il progetto nuziale specifico, identificato dalla coppia committente e dalla data fissata per le nozze, caratterizzato da budget approvato, tipologia di cerimonia e stato di avanzamento.
+    \item \textbf{DIPENDENTE:} Membro dello staff aziendale (wedding planner, assistente, coordinatore, amministrativo), specializzazione di \texttt{PERSONA} con ruoli abilitati e storico assenze.
+    \item \textbf{ASSEGNAZIONE:} Storico dell'affidamento di un evento a un dipendente in un dato ruolo, comprensivo di date di inizio/fine e motivo dell'eventuale cambio.
+    \item \textbf{LOCATION:} Struttura ricettiva o sede convenzionata (villa, chiesa, sala comunale) in cui si svolgono le fasi dell'evento (\texttt{SI\_SVOLGE}) in specifiche fasce orarie.
+    \item \textbf{INCARICO e PAGAMENTO:} Mandato contrattuale stipulato tra coppia e agenzia (eventualmente legato a un \texttt{PACCHETTO}) e relative rate di pagamento versate.
+    \item \textbf{FORNITORE:} Partner esterno convenzionato appartenente a una categoria merceologica (\texttt{CATEGORIA\_FORNITORE}), che gestisce collaborazioni, preventivi e contratti.
+    \item \textbf{PREVENTIVO:} Proposta economica emessa da un fornitore per un determinato matrimonio.
+    \item \textbf{CONTRATTO:} Accordo formale vincolante stipulato a seguito dell'accettazione del preventivo, contenente importo concordato, acconto, saldo e commissione.
+    \item \textbf{CHECKLIST (Template e Attività):} Piano operativo dei compiti pre-matrimonio istanziato dal template della cerimonia (\texttt{TEMPLATE\_CHECKLIST} $\rightarrow$ \texttt{VOCE\_CHECKLIST} $\rightarrow$ \texttt{ATTIVITA\_CHECKLIST}) con scadenza calcolata a ritroso.
+    \item \textbf{TIMELINE:} Sequenza cronologica oraria dei momenti chiave del giorno del matrimonio (\texttt{ATTIVITA\_TIMELINE}), ciascuno affidato in modo esclusivo a un dipendente o a un fornitore.
+    \item \textbf{INVITATO e TAVOLO:} Ospite censito (specializzazione di \texttt{PERSONA}) e tavolo del ricevimento con capienza massima assegnabile ai soli partecipanti confermati.
+    \item \textbf{PARTECIPAZIONE:} Relazione tra invitato e specifico matrimonio, tracciante stato RSVP, allergie alimentari, menù, trasporto, bomboniera e tavolo assegnato.
+    \item \textbf{LISTA\_NOZZE e REGALO:} Registro doni associato $1:1$ all'evento e singoli articoli desiderati dalla coppia (acquistabili per intero o frazionabili in quote).
+    \item \textbf{QUOTA\_REGALO:} Transazione monetaria di contributo alla lista nozze effettuata da un invitato dell'evento (su un regalo specifico oppure come quota libera con \texttt{nome\_regalo} nullo).
+    \item \textbf{RECENSIONE e FOTO:} Valutazione post-evento rilasciata dalla coppia a matrimonio completato e fotografie selezionate per il portfolio dell'agenzia.
 \end{itemize}
 
+\section{Estrazione dei Concetti Fondamentali e Specifiche Ristrutturate}
+A partire dai termini normalizzati del glossario, le specifiche vengono riorganizzate per macro-area concettuale in modo non ambiguo:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Persone, Coppie e Staff Aziendale:} L'entità \texttt{PERSONA} centralizza i dati anagrafici (codice fiscale, nome, cognome, recapiti). \texttt{CONIUGE}, \texttt{DIPENDENTE} e \texttt{INVITATO} ne sono specializzazioni. Ogni \texttt{COPPIA} (identificata da \texttt{username}) associa due coniugi distinti e indica data prevista e budget indicativo. I dipendenti ricoprono uno o più \texttt{RUOLO} (ciascuno con limite massimo di eventi contemporanei), registrano eventuali \texttt{ASSENZA} motivate (\texttt{MOTIVO\_ASSENZA}) e vengono affidati agli eventi tramite \texttt{ASSEGNAZIONE} storicizzata.
+    \item \textbf{Evento, Location e Pacchetti:} Ogni \texttt{EVENTO} (identificato da coppia e data) ha un \texttt{TIPO\_CERIMONIA}, un budget approvato, contatori di invitati previsti/confermati e stato operativo. L'evento si svolge in una o più \texttt{LOCATION} (\texttt{SI\_SVOLGE} con fascia oraria e utilizzo) ed è formalizzato da un \texttt{INCARICO} (legato a un \texttt{PACCHETTO} di categorie) saldato tramite \texttt{PAGAMENTO}.
+    \item \textbf{Fornitori, Preventivi e Contratti:} I \texttt{FORNITORE} sono classificati per \texttt{CATEGORIA\_FORNITORE} e tracciati nello storico \texttt{COLLABORAZIONE}. Per ogni evento i planner richiedono \texttt{PREVENTIVO} ($1:N$ rispetto all'evento); l'accettazione di un preventivo genera un \texttt{CONTRATTO} ($1:1$) con acconto, saldo e commissione.
+    \item \textbf{Ospiti, Partecipazioni, Tavoli e Bomboniere:} L'invito a un matrimonio è modellato da \texttt{PARTECIPAZIONE} (stato RSVP, relazione, allergie, menù, trasporto, \texttt{BOMBONIERA}). L'assegnazione a un \texttt{TAVOLO} è consentita solo con stato \texttt{CONFERMATO} e nel rispetto della capienza.
+    \item \textbf{Checklist Operativa e Timeline:} All'apertura dell'evento, le \texttt{ATTIVITA\_CHECKLIST} sono generate dalle \texttt{VOCE\_CHECKLIST} del \texttt{TEMPLATE\_CHECKLIST} associato al rito, calcolando $\text{scadenza} = \text{data\_evento} - \text{giorni\_prima}$ e tracciando \texttt{data\_completamento}. La regia del giorno delle nozze è descritta in \texttt{ATTIVITA\_TIMELINE} con responsabile esclusivo (\texttt{exact-1}) tra dipendente e fornitore.
+    \item \textbf{Lista Nozze, Regali e Quote:} Ogni evento dispone di una \texttt{LISTA\_NOZZE} ($1:1$) con \texttt{totale\_desiderato} e \texttt{totale\_raccolto}. La lista contiene \texttt{REGALO} (\texttt{INTERO}, \texttt{QUOTE\_LIBERE}, \texttt{QUOTE\_FISSE}). Gli invitati censiti in \texttt{PARTECIPAZIONE} (anche se assenti) versano \texttt{QUOTA\_REGALO} verso un regalo specifico o come quota libera (\texttt{nome\_regalo = NULL}).
+    \item \textbf{Comunicazioni, Appuntamenti e Portfolio:} Il sistema archivia \texttt{COMUNICAZIONE} e \texttt{APPUNTAMENTO} con la coppia, e ad evento \texttt{completato} consente l'inserimento di \texttt{RECENSIONE} e \texttt{FOTO} di portfolio.
+\end{enumerate}
+
 \section{Specifiche Funzionali e Operazioni di Sistema}
-Il sistema informativo supporta due tipologie di transazioni:
+Il sistema informativo supporta due tipologie di operazioni:
 \begin{enumerate}
-    \item \textbf{Operazioni Interattive (OLTP):} Registrazione anagrafica coppie, inserimento eventi, istanziazione checklist, stipula contratti fornitori, seating planning e assegnazione tavoli con vincoli di capienza, inserimento quote regalo.
-    \item \textbf{Interrogazioni Direzionali e Analitiche (OLAP):}
+    \item \textbf{Operazioni Interattive (OLTP — \texttt{OP-01..OP-13}):}
+    \begin{itemize}[noitemsep]
+        \item \textbf{OP-01:} Registrazione di una nuova coppia con i due coniugi distinti.
+        \item \textbf{OP-02:} Creazione dell'evento, assegnazione iniziale dello staff con ruolo e prenotazione location.
+        \item \textbf{OP-03:} Istanziazione automatica della checklist operativa dal template del tipo di cerimonia.
+        \item \textbf{OP-04:} Inserimento di un nuovo fornitore partner e avvio della collaborazione attiva.
+        \item \textbf{OP-05:} Richiesta di preventivo a un fornitore per uno specifico evento.
+        \item \textbf{OP-06:} Accettazione di un preventivo e stipula del relativo contratto fornitore.
+        \item \textbf{OP-07:} Censimento di un invitato e registrazione della sua partecipazione all'evento.
+        \item \textbf{OP-08:} Conferma RSVP dell'invitato e assegnazione del posto al tavolo.
+        \item \textbf{OP-09:} Inserimento di una nuova voce regalo nella lista nozze.
+        \item \textbf{OP-10:} Registrazione di una quota regalo (associata a un regalo o quota libera).
+        \item \textbf{OP-11:} Chiusura di un'attività della checklist con registrazione della data di completamento.
+        \item \textbf{OP-12:} Inserimento di un'attività nella timeline con responsabile esclusivo (\texttt{exact-1}).
+        \item \textbf{OP-13:} Registrazione della recensione degli sposi e delle foto di portfolio post-evento.
+    \end{itemize}
+    \item \textbf{Interrogazioni Direzionali e Analitiche (OLAP — \texttt{STAT-01..STAT-08}):}
     \begin{itemize}[noitemsep]
         \item \textbf{STAT-01:} Fornitori maggiormente contrattualizzati per categoria merceologica e spesa media.
         \item \textbf{STAT-02:} Monitoraggio scostamento budget (Variance Analysis) su tutti i matrimoni attivi.
         \item \textbf{STAT-03:} Tasso di conversione commerciale dei preventivi in contratti per fornitore.
-        \item \textbf{STAT-04:} Analisi saturazione e capienza dei tavoli del ricevimento.
-        \item \textbf{STAT-05:} Monitoraggio avanzamento checklist operativa e tassi di ritardo per fase temporale.
-        \item \textbf{STAT-06:} Distribuzione regali e stato di progressione economica della lista nozze.
-        \item \textbf{STAT-07:} Profilassi allergenica e statistiche preferenze menù speciali per catering.
+        \item \textbf{STAT-04:} Carico di lavoro e produttività dei Wedding Planner (eventi seguiti, completati e valutazione media).
+        \item \textbf{STAT-05:} Benchmark di budget, numero invitati confermati e soddisfazione per tipologia di cerimonia.
+        \item \textbf{STAT-06:} Frequenza d'uso, capienza massima e canone medio delle Location.
+        \item \textbf{STAT-07:} Monitoraggio criticità e percentuale attività checklist in ritardo per tipo di cerimonia e fase.
         \item \textbf{STAT-08:} Tracciamento ospiti ricorrenti e generosità complessiva delle donazioni effettuate.
     \end{itemize}
 \end{enumerate}

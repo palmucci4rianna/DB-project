@@ -4,11 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import db_lab.dao.EventoDAO;
 import db_lab.dao.FornitoreDAO;
+import db_lab.dao.GestioneDatiDAO;
 import db_lab.dao.ListaNozzeDAO;
+import db_lab.dao.OperazioniDAO;
 import db_lab.dao.StatisticheDAO;
 import db_lab.dao.TavoliDAO;
 import db_lab.data.DAOUtils;
 import db_lab.data.QueryResult;
+import db_lab.ui.LoginDialog;
 import java.sql.Connection;
 import java.sql.SQLException;
 import org.junit.jupiter.api.AfterAll;
@@ -49,9 +52,11 @@ public class WeddingPlannerTest {
     @ParameterizedTest(name = "Esecuzione query {0}")
     @ValueSource(strings = {
         "STAT-01", "STAT-02", "STAT-03", "STAT-04",
-        "STAT-05", "STAT-06", "STAT-07", "STAT-08"
+        "STAT-05", "STAT-06", "STAT-07", "STAT-08",
+        "SEL-01", "SEL-02", "SEL-03", "SEL-04",
+        "SEL-05", "SEL-06"
     })
-    @DisplayName("Verifica esecuzione con esito positivo di tutte le 8 query analitiche")
+    @DisplayName("Verifica esecuzione con esito positivo delle query STAT-01..08 e SEL-01..06")
     public void testAllAnalyticalQueries(String statId) {
         if (conn == null) return;
         QueryResult qr = StatisticheDAO.executeStat(conn, statId);
@@ -109,9 +114,58 @@ public class WeddingPlannerTest {
         var first = keys.get(0);
         var header = ListaNozzeDAO.getListaHeader(conn, first.coppia(), first.dataEvento());
         assertThat(header).isNotNull();
-        assertThat(header.iban()).isNotEmpty();
+        assertThat(header.totaleDesiderato()).isGreaterThan(0);
 
         QueryResult qrRegali = ListaNozzeDAO.listRegali(conn, first.coppia(), first.dataEvento());
         assertThat(qrRegali).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Verifica OperazioniDAO: catalogo completo delle 13 operazioni OP-01..13")
+    public void testOperazioniCatalog() {
+        assertThat(OperazioniDAO.OPERATIONS).hasSize(13);
+        for (int i = 1; i <= 13; i++) {
+            String id = String.format("OP-%02d", i);
+            assertThat(OperazioniDAO.OPERATIONS).containsKey(id);
+            var op = OperazioniDAO.OPERATIONS.get(id);
+            assertThat(op.params()).isNotEmpty();
+            assertThat(op.sql()).isNotBlank();
+        }
+    }
+
+    @Test
+    @DisplayName("Verifica GestioneDatiDAO: metadati tabelle e CRUD nel rispetto dei vincoli")
+    public void testGestioneDatiDAO() {
+        if (conn == null) return;
+        var tables = GestioneDatiDAO.listTables(conn);
+        assertThat(tables).hasSize(36);
+        assertThat(tables).contains("EVENTO", "COPPIA", "FORNITORE", "PARTECIPAZIONE");
+
+        var cols = GestioneDatiDAO.getTableMetadata(conn, "TIPO_CERIMONIA");
+        assertThat(cols).isNotEmpty();
+
+        var values = new java.util.LinkedHashMap<String, String>();
+        values.put("nome", "Test_CRUD_Cerimonia");
+        values.put("descrizione", "Descrizione test");
+        assertThat(GestioneDatiDAO.insertRow(conn, "TIPO_CERIMONIA", cols, values)).isEqualTo(1);
+
+        var newValues = new java.util.LinkedHashMap<String, String>();
+        newValues.put("nome", "Test_CRUD_Cerimonia");
+        newValues.put("descrizione", "Descrizione aggiornata");
+        var pk = java.util.Map.<String, Object>of("nome", "Test_CRUD_Cerimonia");
+        assertThat(GestioneDatiDAO.updateRow(conn, "TIPO_CERIMONIA", cols, newValues, pk)).isEqualTo(1);
+        assertThat(GestioneDatiDAO.deleteRow(conn, "TIPO_CERIMONIA", cols, pk)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Verifica LoginDialog: caricamento e verifica dipendenti attivi")
+    public void testLoginStaffVerification() {
+        if (conn == null) return;
+        var staff = LoginDialog.loadDipendenti(conn);
+        assertThat(staff).hasSizeGreaterThanOrEqualTo(4);
+        var marco = LoginDialog.verifyDipendente(conn, "PLMMRC85A01H501Z");
+        assertThat(marco).isNotNull();
+        assertThat(marco.nomeCompleto()).contains("Marco");
+        assertThat(LoginDialog.verifyDipendente(conn, "CF_INESISTENTE")).isNull();
     }
 }

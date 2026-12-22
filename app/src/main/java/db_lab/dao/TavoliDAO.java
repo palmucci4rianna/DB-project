@@ -4,8 +4,6 @@ import db_lab.data.DAOException;
 import db_lab.data.DAOUtils;
 import db_lab.data.QueryResult;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,10 +35,9 @@ public final class TavoliDAO {
     public static QueryResult listTavoli(Connection conn, String coppia, String dataEvento) {
         String sql = """
             SELECT 
-                t.nome_numero AS Tavolo,
+                t.nome AS Tavolo,
                 t.capienza AS CapienzaMassima,
-                t.forma AS Forma,
-                t.zona_sala AS ZonaSala,
+                COALESCE(t.posizione, 'Sala Principale') AS Posizione,
                 COUNT(p.codice_fiscale) AS PostiOccupati,
                 (t.capienza - COUNT(p.codice_fiscale)) AS PostiLiberi,
                 CASE 
@@ -52,10 +49,10 @@ public final class TavoliDAO {
             LEFT JOIN PARTECIPAZIONE p 
                 ON t.username_coppia = p.username_coppia 
                AND t.data_evento = p.data_evento 
-               AND t.nome_numero = p.tavolo_nome_numero
+               AND t.nome = p.tavolo_nome
             WHERE t.username_coppia = ? AND t.data_evento = ?
-            GROUP BY t.nome_numero, t.capienza, t.forma, t.zona_sala
-            ORDER BY t.nome_numero ASC;
+            GROUP BY t.nome, t.capienza, t.posizione
+            ORDER BY t.nome ASC;
             """;
         return DAOUtils.executeGenericQuery(conn, sql, coppia, dataEvento);
     }
@@ -66,31 +63,30 @@ public final class TavoliDAO {
                 part.codice_fiscale AS CodiceFiscale,
                 CONCAT(pers.cognome, ' ', pers.nome) AS Nominativo,
                 pers.email AS Email,
-                pers.telefono AS Telefono,
                 part.stato AS StatoRSVP,
-                COALESCE(part.tavolo_nome_numero, '-- Non Assegnato --') AS TavoloAssegnato,
-                part.menu_scelto AS MenuScelto,
-                COALESCE(part.esigenze_alimentari, 'Nessuna') AS EsigenzeAlimentari,
-                COALESCE(part.intolleranze, 'Nessuna') AS IntolleranzeAllergie
+                COALESCE(part.tavolo_nome, '-- Non Assegnato --') AS TavoloAssegnato,
+                COALESCE(part.preferenza_menu, 'STANDARD') AS MenuScelto,
+                COALESCE(part.allergie, 'Nessuna') AS AllergieIntolleranze,
+                part.relazione_sposi AS RelazioneSposi
             FROM PARTECIPAZIONE part
             JOIN INVITATO inv 
                 ON part.codice_fiscale = inv.codice_fiscale
             JOIN PERSONA pers 
                 ON inv.codice_fiscale = pers.codice_fiscale
             WHERE part.username_coppia = ? AND part.data_evento = ?
-            ORDER BY part.stato ASC, part.tavolo_nome_numero ASC, pers.cognome ASC;
+            ORDER BY part.stato ASC, part.tavolo_nome ASC, pers.cognome ASC;
             """;
         return DAOUtils.executeGenericQuery(conn, sql, coppia, dataEvento);
     }
 
     public static List<String> listAvailableTablesNames(Connection conn, String coppia, String dataEvento) {
-        String sql = "SELECT nome_numero FROM TAVOLO WHERE username_coppia = ? AND data_evento = ? ORDER BY nome_numero ASC;";
+        String sql = "SELECT nome FROM TAVOLO WHERE username_coppia = ? AND data_evento = ? ORDER BY nome ASC;";
         List<String> list = new ArrayList<>();
         list.add("-- Nessun Tavolo (Rimuovi) --");
         try (var stmt = DAOUtils.prepare(conn, sql, coppia, dataEvento);
              var rs = stmt.executeQuery()) {
             while (rs.next()) {
-                list.add(rs.getString("nome_numero"));
+                list.add(rs.getString("nome"));
             }
         } catch (SQLException e) {
             throw new DAOException(e);
@@ -101,7 +97,6 @@ public final class TavoliDAO {
     public static void assegnaTavolo(Connection conn, String coppia, String dataEvento, String guestCf, String tableName) {
         String actualTable = (tableName == null || tableName.startsWith("--")) ? null : tableName;
 
-        // Se si desidera assegnare un tavolo, verificare che l'invitato abbia RSVP CONFERMATO
         if (actualTable != null) {
             String checkRsvpSql = "SELECT stato FROM PARTECIPAZIONE WHERE username_coppia = ? AND data_evento = ? AND codice_fiscale = ?;";
             try (var stmt = DAOUtils.prepare(conn, checkRsvpSql, coppia, dataEvento, guestCf);
@@ -118,15 +113,14 @@ public final class TavoliDAO {
                 throw new DAOException(e);
             }
 
-            // Verificare capienza residua tavolo
             String checkCapSql = """
                 SELECT t.capienza, COUNT(p.codice_fiscale) AS occupati
                 FROM TAVOLO t
                 LEFT JOIN PARTECIPAZIONE p 
                     ON t.username_coppia = p.username_coppia 
                    AND t.data_evento = p.data_evento 
-                   AND t.nome_numero = p.tavolo_nome_numero
-                WHERE t.username_coppia = ? AND t.data_evento = ? AND t.nome_numero = ?
+                   AND t.nome = p.tavolo_nome
+                WHERE t.username_coppia = ? AND t.data_evento = ? AND t.nome = ?
                 GROUP BY t.capienza;
                 """;
             try (var stmt = DAOUtils.prepare(conn, checkCapSql, coppia, dataEvento, actualTable);
@@ -143,8 +137,7 @@ public final class TavoliDAO {
             }
         }
 
-        // Esegui l'aggiornamento
-        String updateSql = "UPDATE PARTECIPAZIONE SET tavolo_nome_numero = ? WHERE username_coppia = ? AND data_evento = ? AND codice_fiscale = ?;";
+        String updateSql = "UPDATE PARTECIPAZIONE SET tavolo_nome = ? WHERE username_coppia = ? AND data_evento = ? AND codice_fiscale = ?;";
         try (var stmt = DAOUtils.prepare(conn, updateSql, actualTable, coppia, dataEvento, guestCf)) {
             stmt.executeUpdate();
         } catch (SQLException e) {
