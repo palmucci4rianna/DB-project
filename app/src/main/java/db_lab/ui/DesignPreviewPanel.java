@@ -40,11 +40,12 @@ public final class DesignPreviewPanel extends JPanel {
 
     private static final Map<String, String> ER_AREAS = new LinkedHashMap<>();
     static {
+        ER_AREAS.put("Schema completo (34 entità, 45 associazioni)", "er-completo.png");
         ER_AREAS.put("Area 1 — Staff, Assegnazioni, Assenze e Coppie", "er_area1_staff_coppia.png");
         ER_AREAS.put("Area 2 — Invitati, Partecipazioni, Tavoli e Lista Nozze", "er_area2_invitati_nozze.png");
         ER_AREAS.put("Area 3 — Fornitori, Categorie, Preventivi e Contratti", "er_area3_fornitori_preventivi.png");
-        ER_AREAS.put("Area 4 — Evento, Location, Incarico, Pagamenti e Recensioni", "er_area4_evento_location.png");
-        ER_AREAS.put("Area 5 — Pacchetti, Template e Checklist Operativa", "er_area5_pacchetti_checklist.png");
+        ER_AREAS.put("Area 4 — Evento, Location, Foto e Recensioni", "er_area4_evento_location.png");
+        ER_AREAS.put("Area 5 — Pacchetti, Incarichi, Pagamenti e Checklist", "er_area5_pacchetti_checklist.png");
         ER_AREAS.put("Area 6 — Timeline di Regia e Tipologie di Cerimonia", "er_area6_timeline_cerimonia.png");
     }
 
@@ -65,7 +66,7 @@ public final class DesignPreviewPanel extends JPanel {
         subTabs.addTab("🗺️ Schema E/R (Anteprima DB-MAIN)", createErViewerTab());
         subTabs.addTab("🛡️ Vincoli (V-01..18)", createMarkdownTableTab(
             "vincoli-progettazione.md", "## 3. Matrice Sinottica di Mappatura dei Vincoli",
-            "Matrice sinottica dei 18 vincoli di integrità (concettuale, logico e fisico)."
+            "Dove è controllato ciascuno dei 18 vincoli (numerazione del capitolo 2 della relazione)."
         ));
         subTabs.addTab("📊 Stima Volumi", createMarkdownTableTab(
             "progettazione-logica.md", "### Tabella 1: Volume Stimato per le Entità",
@@ -282,20 +283,20 @@ public final class DesignPreviewPanel extends JPanel {
         ));
         Vector<Vector<Object>> rows = new Vector<>();
         rows.add(new Vector<>(List.of(
-            "R1", "EVENTO.n_invitati_confermati", "OP-08 (1.200/anno) vs Consultazioni (3.600/anno)",
-            "460.800", "14.400", "+446.400 accessi risparmiati/anno (-96.9%)", "ACCETTATA (Trigger)"
+            "R1", "LISTA_NOZZE.totale_raccolto", "OP-10 (1.800/anno) vs riepilogo lista (5.400/anno)",
+            "273.600", "14.400", "+259.200 accessi risparmiati/anno (-94,7%)", "ACCETTATA (Trigger)"
         )));
         rows.add(new Vector<>(List.of(
-            "R2", "LISTA_NOZZE.totale_raccolto", "OP-10 (1.800/anno) vs Dashboard/STAT-08 (6.000/anno)",
-            "303.600", "16.800", "+286.800 accessi risparmiati/anno (-94.5%)", "ACCETTATA (Trigger)"
+            "R2", "EVENTO.n_invitati_confermati", "OP-08 (4.000/anno) vs scheda evento (2.400/anno)",
+            "312.800", "22.400", "+290.400 accessi risparmiati/anno (-92,8%)", "ACCETTATA (Trigger)"
         )));
         rows.add(new Vector<>(List.of(
-            "R3", "TAVOLO.posti_occupati (candidato)", "Assegnazioni/Spostamenti vs Check capienza (1.200/anno)",
-            "14.400", "10.800", "+3.600 accessi (rischio row-lock concorrenza)", "SCARTATA"
+            "R3", "INCARICO.totale_versato", "Registrazione rata (100/anno) vs verifica saldo (400/anno)",
+            "1.400", "900", "+500 accessi (risparmio trascurabile)", "SCARTATA"
         )));
         rows.add(new Vector<>(List.of(
-            "R4", "REGALO.stato / completato", "OP-10 (1.800/anno) vs Catalogo Regali (5.400/anno)",
-            "316.800", "47.412", "+269.388 accessi risparmiati/anno (-85.0%)", "ACCETTATA (Trigger)"
+            "R4", "TAVOLO.posti_occupati", "OP-08 (4.000/anno) vs mappa tavoli (4.000/anno)",
+            "48.000", "36.000", "+12.000 accessi (rischio di blocchi sui tavoli)", "SCARTATA"
         )));
 
         DefaultTableModel model = new DefaultTableModel(rows, cols) {
@@ -308,7 +309,7 @@ public final class DesignPreviewPanel extends JPanel {
         styleDesignTable(table);
         panel.add(new JScrollPane(table), BorderLayout.CENTER);
 
-        JLabel footer = new JLabel("Le 3 ridondanze accettate (R1, R2, R4) sono mantenute automaticamente dai trigger SQL in sql/ddl.sql.");
+        JLabel footer = new JLabel("Le 2 ridondanze accettate (R1, R2) sono mantenute automaticamente dai trigger SQL in sql/ddl.sql.");
         footer.setFont(new Font("SansSerif", Font.ITALIC, 11));
         panel.add(footer, BorderLayout.SOUTH);
         return panel;
