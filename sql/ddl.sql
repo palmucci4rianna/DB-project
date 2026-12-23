@@ -552,9 +552,15 @@ CREATE TABLE RECENSIONE (
     stagione            VARCHAR(20)     NOT NULL,
     CONSTRAINT pk_recensione PRIMARY KEY (username_coppia, data_evento),
     CONSTRAINT fk_rec_evento FOREIGN KEY (username_coppia, data_evento)
-        REFERENCES EVENTO (username_coppia, data) ON DELETE CASCADE ON UPDATE CASCADE,
+        REFERENCES EVENTO (username_coppia, data) ON DELETE CASCADE ON UPDATE RESTRICT,
     CONSTRAINT chk_rec_voto CHECK (voto BETWEEN 1 AND 5),
-    CONSTRAINT chk_rec_stagione CHECK (stagione IN ('Primavera', 'Estate', 'Autunno', 'Inverno'))
+    CONSTRAINT chk_rec_stagione CHECK (stagione IN ('Primavera', 'Estate', 'Autunno', 'Inverno')),
+    CONSTRAINT chk_rec_stagione_coerente CHECK (
+        (MONTH(data_evento) IN (3, 4, 5) AND stagione = 'Primavera') OR
+        (MONTH(data_evento) IN (6, 7, 8) AND stagione = 'Estate') OR
+        (MONTH(data_evento) IN (9, 10, 11) AND stagione = 'Autunno') OR
+        (MONTH(data_evento) IN (12, 1, 2) AND stagione = 'Inverno')
+    )
 ) ENGINE=InnoDB;
 
 -- 36. PORTFOLIO FOTOGRAFICO: FOTO
@@ -721,7 +727,7 @@ BEGIN
         WHERE username_coppia = NEW.username_coppia
           AND data_evento = NEW.data_evento
           AND tavolo_nome = NEW.tavolo_nome
-        FOR SHARE;
+        LOCK IN SHARE MODE;
         IF v_occupati >= v_capienza THEN
             SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = '[V-11] Tavolo completo: capienza massima raggiunta.';
@@ -749,7 +755,7 @@ BEGIN
         WHERE username_coppia = NEW.username_coppia
           AND data_evento = NEW.data_evento
           AND tavolo_nome = NEW.tavolo_nome
-        FOR SHARE;
+        LOCK IN SHARE MODE;
         IF v_occupati >= v_capienza THEN
             SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = '[V-11] Tavolo completo: capienza massima raggiunta.';
