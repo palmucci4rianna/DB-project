@@ -24,6 +24,9 @@ Nello sviluppo di una base di dati, i vincoli di dominio e le regole aziendali a
 
 ## 2. Trattazione Dettagliata dei Vincoli di Dominio
 
+> **Attenzione:** questa sezione è di novembre. Codici, nomi delle tabelle e soluzioni sono quelli di allora e **non** coincidono con la relazione.
+> Per i vincoli definitivi vedere il capitolo 2 della relazione (definizioni) e la tabella della sezione 3 qui sotto (dove sono controllati).
+
 ---
 
 ### [V-01] Composizione della Coppia da Due Coniugi Distinti
@@ -60,8 +63,10 @@ Nello sviluppo di una base di dati, i vincoli di dominio e le regole aziendali a
   - Tabella `QUOTA_REGALO`:
     $$\text{QUOTA\_REGALO}(\underline{\text{codice\_fiscale}, \text{username\_coppia}, \text{data\_evento}, \text{data\_ora}}, \text{importo}, \text{messaggio}, \text{metodo}, \text{stato}, \text{descrizione\_regalo})$$
   - Chiavi Esterne:
-    - `(codice_fiscale, username_coppia, data_evento) REFERENCES PARTECIPAZIONE(codice_fiscale, username_coppia, data_evento)` $ightarrow$ **Garantisce a livello strutturale che chi dona è invitato a quell'evento!**
-    - `(username_coppia, data_evento, descrizione_regalo) REFERENCES REGALO(username_coppia, data_evento, descrizione)` con `descrizione_regalo NULLABLE` $ightarrow$ Consente quote libere slegate da regali fisici.
+    - `(codice_fiscale, username_coppia, data_evento) REFERENCES PARTECIPAZIONE(codice_fiscale, username_coppia, data_evento)` $
+ightarrow$ **Garantisce a livello strutturale che chi dona è invitato a quell'evento!**
+    - `(username_coppia, data_evento, descrizione_regalo) REFERENCES REGALO(username_coppia, data_evento, descrizione)` con `descrizione_regalo NULLABLE` $
+ightarrow$ Consente quote libere slegate da regali fisici.
 * **Progetto Fisico / Applicativo:**
   - Garantito dall'integrità referenziale composita delle Foreign Key in SQL.
   - Query statistica STAT-08 (Ospiti ricorrenti): Immediata tramite `GROUP BY codice_fiscale HAVING COUNT(DISTINCT evento) > 1` con `SUM(importo)`.
@@ -317,23 +322,30 @@ Nello sviluppo di una base di dati, i vincoli di dominio e le regole aziendali a
 
 ## 3. Matrice Sinottica di Mappatura dei Vincoli
 
-| ID Vincolo | Denominazione Sintetica | Espressione Concettuale (E/R) | Espressione Logica (Relazionale) | Implementazione Fisica / Applicativa |
-| :--- | :--- | :--- | :--- | :--- |
-| **V-01** | Due Coniugi Distinti per Coppia | Associazione `CONIUGI (2,2)` + Vincolo non grafico | 2 FK NOT NULL + `CHECK (cf1 <> cf2)` | DDL Constraint nativo |
-| **V-02** | Quota riservata ad Invitato dell'Evento | Associazione `QUOTA_REGALO` a `INVITATO` ed `EVENTO` | FK composita verso `PARTECIPAZIONE` | Foreign Key composita SQL |
-| **V-03** | Ortogonalità RSVP e Donazione | Entità distinte `PARTECIPAZIONE` e `QUOTA_REGALO` | Tabelle distinte senza blocchi incrociati | Funzionalità UI indipendenti |
-| **V-04** | Plafond Prezzo Regalo e Indivisibilità | Vincolo aggregato non grafico: $\sum q \le prezzo$ | Asserzione teorica `ASSERTION` | **Trigger SQL `BEFORE INSERT`** |
-| **V-05** | Disgiunzione Date Assenze Personale | Vincolo temporale non grafico su `DISPONIBILITA` | `CHECK (d_ini <= d_fine)` + `ASSERTION` | **Trigger SQL `BEFORE INSERT/UPDATE`** |
-| **V-06** | Storicizzazione Cambio Wedding Planner | Entità reificata `ASSEGNAZIONE_DIPENDENTE` | Tabella storico con date e `motivo_cambio` | Transazione Java cambio planner |
-| **V-07** | Unica Assegnazione Attiva per Coppia | Vincolo non grafico su tupla attiva | Asserzione teorica `ASSERTION` | **Trigger SQL `BEFORE INSERT/UPDATE`** |
-| **V-08** | Limite Eventi Contemporanei Planner | Vincolo non grafico: $count \le max$ | Asserzione teorica `ASSERTION` | **Trigger SQL** + Filtro dropdown UI |
-| **V-09** | Giustificativo Assenza ad Appuntamenti | Associazione a `MOTIVO_ASSENZA` | FK a `MOTIVO_ASSENZA` + `CHECK` condizionale | DDL Constraint + Form annullamento |
-| **V-10** | Capienza Tavoli $\ge$ Partecipanti | Vincolo non grafico: $\sum cap \ge confermati$ | Asserzione teorica `ASSERTION` | **Trigger SQL** + Validazione UI Tavoli |
-| **V-11** | Seduta Tavolo solo per RSVP Confermato | Vincolo non grafico su associazione `SEDUTA` | `CHECK (tavolo IS NULL OR stato = 'CONFERMATO')` | DDL Constraint nativo |
-| **V-12** | Scadenza Deterministica e Misura Ritardi | Vincolo calcolato: $scadenza = data - giorni$ | `CHECK (scadenza <= data_evento)` | Procedura inserimento + Query STAT-07 |
-| **V-13** | Sequenzialità Oraria Timeline | Vincolo orario non grafico: no sovrapposizioni | Asserzione teorica `ASSERTION` | **Trigger SQL `BEFORE INSERT/UPDATE`** |
-| **V-14** | Preventivo 1:N per Evento | Associazione `RICHIESTA_PREV (0, N) -- (1, 1)` | FK NOT NULL verso `EVENTO` | DDL Constraint nativo |
-| **V-15** | Cronologia Contratti e Validità Fornitore | Vincolo temporale e di stato non grafico | `CHECK` su preventivo + `ASSERTION` | **Trigger SQL `BEFORE INSERT` Contratto** |
-| **V-16** | Recensione Solo a Evento Completato | Associazione 1:1 + Vincolo di stato evento | Asserzione teorica `ASSERTION` | **Trigger SQL** + Abilitazione pulsante UI |
-| **V-17** | Categoria Merceologica Fornitore | Associazione `CATEGORIZZAZIONE (1, 1)` | FK NOT NULL verso `CATEGORIA_FORNITORE` | DDL Constraint nativo |
-| **V-18** | Assegnazione Bomboniera all'Invitato | Associazione `OMAGGIO (0, 1)` | FK NULLABLE verso `BOMBONIERA` | DDL Constraint nativo |
+Numerazione del capitolo 2 della relazione. Stessa tabella del capitolo 4 (§4.4.1), letta anche dall'app nella scheda "Vincoli".
+
+| ID | Vincolo | Meccanismo di controllo | Quando |
+| :--- | :--- | :--- | :--- |
+| **V-01** | Coniugi distinti | `CHECK (cf_coniuge1 < cf_coniuge2)` | Sempre |
+| **V-02** | Dona solo chi è invitato all'evento | Chiave esterna verso `PARTECIPAZIONE` | Sempre |
+| **V-03** | Quote non oltre il prezzo del regalo | Trigger | Inserimento e modifica |
+| **V-04** | Assenze con date coerenti e non sovrapposte | `CHECK` sulle date e trigger | Inserimento e modifica |
+| **V-05** | Staff abilitato al ruolo e non assente | Trigger | Inserimento |
+| **V-06** | Massimo di eventi contemporanei per ruolo | Trigger | Inserimento |
+| **V-07** | Una sola assegnazione attiva per evento e ruolo | Trigger | Inserimento |
+| **V-08** | Location non occupata da due eventi insieme | `CHECK` sugli orari e trigger | Inserimento |
+| **V-09** | Invitati entro la capienza della location | **Non imposto dal DBMS** | — |
+| **V-10** | Tavolo solo a chi ha confermato | `CHECK` | Sempre |
+| **V-11** | Capienza del tavolo | Trigger | Inserimento e modifica |
+| **V-12** | Contratto solo con fornitore in collaborazione attiva | Trigger | Inserimento |
+| **V-13** | Contratto coerente con preventivo, date e importi | `CHECK` sugli importi e trigger | Inserimento |
+| **V-14** | Pagamenti non oltre il compenso pattuito | `CHECK` sulla data di firma e trigger | Inserimento e modifica |
+| **V-15** | Scadenza della checklist calcolata dal modello | Operazione `OP-03`; `CHECK` che non superi la data dell'evento | Sempre |
+| **V-16** | Un solo responsabile per attività di timeline | `CHECK` | Sempre |
+| **V-17** | Recensione solo a evento completato | `CHECK` sul voto e trigger | Inserimento |
+| **V-18** | Chiusura dell'evento senza sospesi | **Non imposto dal DBMS** | — |
+
+**Note**
+- V-09 e V-18 non sono imposti dal DBMS: restano a carico di chi usa il sistema (motivi nel capitolo 4).
+- "Inserimento" vuol dire che una modifica diretta della riga non viene ricontrollata.
+- Le cancellazioni a cascata non attivano i trigger, quindi le chiavi esterne `fk_part_invitato` e `fk_qr_partecipazione` sono `ON DELETE RESTRICT`.

@@ -69,7 +69,7 @@ Gli indici secondari (Secondary B-Tree Indexes) contengono la chiave indicizzata
 
 # 4. Architettura dei Vincoli di Integrità e Trigger Procedurali
 
-Poiché lo standard SQL `CREATE ASSERTION` non è supportato dai motori relazionali in produzione per motivi di overhead prestazionale su scritture distribuite, la totalità dei vincoli semantici inter-relazionali, aggregati e temporali formalizzati nel Capitolo 2 (`md/vincoli-progettazione.md`) è implementata a livello fisico mediante **Triggers Procedurali MySQL 8.0**.
+Poiché lo standard SQL `CREATE ASSERTION` non è supportato dai motori relazionali in produzione per motivi di overhead prestazionale su scritture distribuite, la maggior parte dei vincoli semantici inter-relazionali, aggregati e temporali formalizzati nel Capitolo 2 è implementata a livello fisico mediante **Triggers Procedurali MySQL 8.0**.
 
 Tutti i trigger adottano il costrutto standard:
 ```sql
@@ -77,36 +77,42 @@ SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '[V-XX] Descrizione analitica violazi
 ```
 il quale provoca l'interruzione immediata e l'abort con **Rollback atomico della transazione corrente**, garantendo che lo stato della base di dati rimanga incorrotto.
 
+**V-09** (capienza della location) e **V-18** (chiusura dell'evento) non sono imposti dal DBMS. La tabella completa, vincolo per vincolo, è in `md/vincoli-progettazione.md` (sezione 3) e nel capitolo 4 della relazione.
+
 ### 4.1 Schema Dettagliato dei Trigger Implementati
+
+I trigger sono 18: 12 di controllo (elencati qui) e 6 di manutenzione delle ridondanze (§4.2).
 
 1. **`trg_assenza_before_insert` & `trg_assenza_before_update`:**
    * **Vincolo:** [V-04] Disgiunzione degli intervalli di assenza del personale.
    * **Logica:** Esegue una `SELECT COUNT(*)` verificando se esistono record in `ASSENZA` per lo stesso `dipendente_cf` in cui $\text{data\_inizio} \le \text{NEW.data\_fine} \land \text{data\_fine} \ge \text{NEW.data\_inizio}$. In caso di sovrapposizione solleva eccezione.
 2. **`trg_assegnazione_before_insert`:**
-   * **Vincoli:** [V-05, V-06, V-07] Abilitazione al ruolo in `RICOPRE`, assenza in `ASSENZA` alla data evento, unicità assegnazione attiva per `(EVENTO, RUOLO)` e limite `RUOLO.max_eventi_contemporanei`.
+   * **Vincoli:** [V-05, V-06, V-07] Abilitazione al ruolo in `RICOPRE`, assenza in `ASSENZA` alla data evento, unicità assegnazione attiva per `(EVENTO, RUOLO)` e limite `RUOLO.max_eventi_contemporanei`, contando solo gli eventi in pianificazione o confermati.
 3. **`trg_si_svolge_before_insert`:**
    * **Vincolo:** [V-08] Non sovrapposizione oraria sulla stessa `LOCATION` nella medesima data.
 4. **`trg_contratto_before_insert`:**
    * **Vincoli:** [V-12, V-13] Collaborazione fornitore attiva (`COLLABORAZIONE.stato = 'attiva'`), preventivo accettato e coerenza temporale $\text{Preventivo.data\_emissione} \le \text{NEW.data\_firma} \le \text{Evento.data}$.
-5. **`trg_pagamento_before_insert`:**
+5. **`trg_pagamento_before_insert` & `trg_pagamento_before_update`:**
    * **Vincolo:** [V-14] Verifica che $\sum \text{PAGAMENTO.importo} \le \text{INCARICO.compenso\_pattuito}$.
 6. **`trg_partecipazione_before_insert` & `trg_partecipazione_before_update`:**
    * **Vincoli:** [V-10, V-11] Capienza massima dei tavoli e assegnazione posto riservata a invitati `'CONFERMATO'` (`CHECK chk_part_tavolo_stato` con `ON UPDATE RESTRICT` per compatibilità MySQL 8).
-7. **`trg_quota_regalo_before_insert`:**
+7. **`trg_quota_regalo_before_insert` & `trg_quota_regalo_before_update`:**
    * **Vincolo:** [V-03] Plafond del regalo e indivisibilità pezzo `'INTERO'` (quote libere con `nome_regalo IS NULL` sempre ammesse).
 8. **`trg_recensione_before_insert`:**
    * **Vincolo:** [V-17] Recensione consentita esclusivamente ad evento `'completato'` con `NEW.data >= EVENTO.data`.
 
 ### 4.2 Mantenimento Atomico delle Ridondanze Analizzate
-Nel Capitolo 3 (`md/progettazione-logica.md`, Sezione 5), l'analisi quantitativa dei costi ha dimostrato che la memorizzazione degli attributi ridondanti `LISTA_NOZZE.totale_raccolto` ed `EVENTO.n_invitati_confermati` riduce i costi di lettura rispettivamente del **94.7%** e del **97.3%**:
-* **`trg_quota_regalo_after_insert` / `after_delete`:** Aggiornano atomicamente `LISTA_NOZZE.totale_raccolto` e lo stato di `REGALO` (`in_corso` / `completato`).
+Nel Capitolo 3 (`md/progettazione-logica.md`, Sezione 5), l'analisi quantitativa dei costi ha dimostrato che la memorizzazione degli attributi ridondanti `LISTA_NOZZE.totale_raccolto` ed `EVENTO.n_invitati_confermati` riduce i costi di lettura rispettivamente del **94.7%** e del **92.8%**:
+* **`trg_quota_regalo_after_insert` / `after_update` / `after_delete`:** Aggiornano atomicamente `LISTA_NOZZE.totale_raccolto` e lo stato di `REGALO` (`in_corso` / `completato`).
 * **`trg_partecipazione_after_insert` / `after_update` / `after_delete`:** Mantengono allineato `EVENTO.n_invitati_confermati` ad ogni variazione di stato RSVP.
+
+Le cancellazioni a cascata non attivano i trigger InnoDB: per questo `fk_part_invitato` e `fk_qr_partecipazione` sono `ON DELETE RESTRICT`, altrimenti i due contatori resterebbero sbagliati.
 
 ---
 
 # 5. Stima Quantitativa dell'Occupazione di Memoria su Disco
 
-Per valutare il dimensionamento fisico dello storage, si calcola lo spazio occupato a regime dopo **5 anni di esercizio** (200 eventi complessivi, 26.000 soggetti censiti).
+Per valutare il dimensionamento fisico dello storage, si calcola lo spazio occupato a regime dopo **5 anni di esercizio** (200 eventi complessivi, 25.510 soggetti censiti).
 
 ### 5.1 Formula di Calcolo della Dimensione Tupla InnoDB
 Per ciascuna riga, lo spazio fisico $L_{row}$ è composto da:
@@ -116,7 +122,7 @@ $$L_{row} = \text{Overhead Record (5 B)} + \text{Transaction ID (6 B)} + \text{R
 
 | Relazione | Volume Tuple ($N$) | Lunghezza Media Tupla ($L_{row}$) | Spazio Dati Utile ($N \times L_{row}$) | Spazio con Overhead B+Tree (Fill Factor 70%) | Spazio Indici Secondari Stimato | Occupazione Complessiva |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`PERSONA`** | 26.000 | 120 byte | 3.12 MB | 4.45 MB | 1.20 MB | **5.65 MB** |
+| **`PERSONA`** | 25.510 | 120 byte | 3.06 MB | 4.37 MB | 1.20 MB | **5.57 MB** |
 | **`INVITATO`** | 25.000 | 85 byte | 2.12 MB | 3.03 MB | 0.85 MB | **3.88 MB** |
 | **`PARTECIPAZIONE`** | 25.500 | 110 byte | 2.80 MB | 4.00 MB | 1.85 MB | **5.85 MB** |
 | **`QUOTA_REGALO`** | 10.000 | 140 byte | 1.40 MB | 2.00 MB | 0.95 MB | **2.95 MB** |
@@ -125,7 +131,7 @@ $$L_{row} = \text{Overhead Record (5 B)} + \text{Transaction ID (6 B)} + \text{R
 | **`COPPIA`** | 250 | 95 byte | 0.02 MB | 0.04 MB | 0.02 MB | **0.06 MB** |
 | **`CONTRATTO` & `PREV.`** | 1.800 | 220 byte | 0.40 MB | 0.57 MB | 0.25 MB | **0.82 MB** |
 | **Altre 25 Tabelle** | ~8.000 | 110 byte | 0.88 MB | 1.25 MB | 0.45 MB | **1.70 MB** |
-| **TOTALE GENERALE** | **~103.000** | — | **~11.76 MB** | **~16.80 MB** | **~6.24 MB** | **~23.04 MB** |
+| **TOTALE GENERALE** | **~102.800** | — | **~11.70 MB** | **~16.72 MB** | **~6.24 MB** | **~22.96 MB** |
 
 ### 5.3 Valutazione Prestazionale sul Buffer Pool
 * L'ingombro fisico complessivo stimato dopo 5 anni di piena attività d'agenzia è di circa **23 MB**.
@@ -172,6 +178,6 @@ Esempi di transazioni atomiche progettate:
 # 7. Riepilogo dei File di Script Prodotti
 
 A corredo della progettazione fisica, sono stati generati nella cartella `sql/` i file operativi per l'installazione e la validazione del database:
-1. **[`sql/ddl.sql`](file:///Users/ariannapalmucci/Desktop/db-project/DB-project/sql/ddl.sql):** Script di creazione completo dello schema `wedding_planner`, tabelle, indici e tutti i trigger procedurali per i 18 vincoli.
-2. **[`sql/dml.sql`](file:///Users/ariannapalmucci/Desktop/db-project/DB-project/sql/dml.sql):** Script di popolamento dati con casi di test realistici e completi.
-3. **[`sql/queries.sql`](file:///Users/ariannapalmucci/Desktop/db-project/DB-project/sql/queries.sql):** Script contenente le 8 query analitiche STAT-01..08 pronte all'uso direzionale.
+1. **[`sql/ddl.sql`](../sql/ddl.sql):** Script di creazione completo dello schema `wedding_planner`, tabelle, indici e tutti i trigger procedurali per i 18 vincoli.
+2. **[`sql/dml.sql`](../sql/dml.sql):** Script di popolamento dati con casi di test realistici e completi.
+3. **[`sql/queries.sql`](../sql/queries.sql):** Script contenente le 8 query analitiche STAT-01..08 pronte all'uso direzionale.

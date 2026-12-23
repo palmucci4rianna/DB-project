@@ -17,7 +17,7 @@ Tutti i tipi di dato concettuali sono stati mappati sui tipi fisici ottimali:
     \item \textbf{Date e Orari:} Utilizzo di \texttt{DATE} per scadenze e date evento, \texttt{TIME} per le fasce orarie e la regia, e \texttt{DATETIME} per timestamp di comunicazioni e quote regalo.
     \item \textbf{Codici Fiscali e Partite IVA:} Tipizzati rispettivamente come \texttt{VARCHAR(16)} e \texttt{VARCHAR(20)}.
     \item \textbf{Stati Enumerati e Flag:} Implementati con stringhe vincolate da clausole \texttt{CHECK (stato IN (...))} e flag \texttt{CHAR(1) CHECK (flag IN ('S', 'N'))}.
-    \item \textbf{Compatibilità MySQL 8 (\texttt{CHECK} + \texttt{FOREIGN KEY}):} {\sloppy In MySQL 8.0 le colonne coinvolte in un vincolo \texttt{CHECK} non possono appartenere a una chiave esterna con \texttt{ON UPDATE CASCADE} (errore 3823). Su tutte le 8 chiavi esterne interessate (\texttt{COPPIA.\allowbreak fk\_coppia\_coniuge1}, \texttt{COPPIA.\allowbreak fk\_coppia\_coniuge2}, \texttt{INCARICO.\allowbreak fk\_inc\_evento}, \texttt{ATTIVITA\_CHECKLIST.\allowbreak fk\_ac\_evento}, \texttt{ATTIVITA\_TIMELINE.\allowbreak fk\_at\_dip}, \texttt{ATTIVITA\_TIMELINE.\allowbreak fk\_at\_forn}, \texttt{PARTECIPAZIONE.\allowbreak fk\_part\_evento}, \texttt{PARTECIPAZIONE.\allowbreak fk\_part\_tavolo}) si adotta \texttt{ON UPDATE RESTRICT}, preservando tutti i \texttt{CHECK} dichiarativi e mantenendo \texttt{ON DELETE CASCADE}. \textit{Limite operativo noto:} se un matrimonio viene rinviato dopo che sono già stati registrati incarico, attività di checklist o partecipazioni, la data dell'evento non può essere modificata tramite un semplice \texttt{UPDATE} in place su \texttt{EVENTO.data}, ma richiede l'inserimento della nuova data e la migrazione controllata dei record figli.}
+    \item \textbf{Compatibilità MySQL 8 (\texttt{CHECK} + \texttt{FOREIGN KEY}):} {\sloppy In MySQL 8.0 le colonne coinvolte in un vincolo \texttt{CHECK} non possono appartenere a una chiave esterna con \texttt{ON UPDATE CASCADE} (errore 3823). Su tutte le 8 chiavi esterne interessate (\texttt{COPPIA.\allowbreak fk\_coppia\_coniuge1}, \texttt{COPPIA.\allowbreak fk\_coppia\_coniuge2}, \texttt{INCARICO.\allowbreak fk\_inc\_evento}, \texttt{ATTIVITA\_CHECKLIST.\allowbreak fk\_ac\_evento}, \texttt{ATTIVITA\_TIMELINE.\allowbreak fk\_at\_dip}, \texttt{ATTIVITA\_TIMELINE.\allowbreak fk\_at\_forn}, \texttt{PARTECIPAZIONE.\allowbreak fk\_part\_evento}, \texttt{PARTECIPAZIONE.\allowbreak fk\_part\_tavolo}) si adotta \texttt{ON UPDATE RESTRICT}, preservando tutti i \texttt{CHECK} dichiarativi. La politica \texttt{ON DELETE} è scelta a parte: \texttt{CASCADE} per le tre chiavi verso \texttt{EVENTO}, \texttt{RESTRICT} per quelle verso \texttt{PERSONA}, \texttt{DIPENDENTE}, \texttt{FORNITORE} e \texttt{TAVOLO}. \textit{Limite operativo noto:} se un matrimonio viene rinviato dopo che sono già stati registrati incarico, attività di checklist o partecipazioni, la data dell'evento non può essere modificata tramite un semplice \texttt{UPDATE} in place su \texttt{EVENTO.data}, ma richiede l'inserimento della nuova data e la migrazione controllata dei record figli.}
 \end{itemize}
 
 \section{Strategia di Indicizzazione (Indici Secondari B-Tree)}
@@ -46,9 +46,53 @@ CREATE INDEX idx_ass_dip_attive
 CREATE INDEX idx_ac_scadenza
     ON ATTIVITA_CHECKLIST (scadenza, data_completamento);
 \end{lstlisting}
+I primi quattro indici hanno le stesse colonne di una chiave esterna. InnoDB, che richiede un indice per ogni chiave esterna, usa questi al posto di quelli che creerebbe da solo: non ci sono quindi indici doppi. Gli ultimi due sono invece aggiuntivi e servono solo alle interrogazioni indicate.
 
 \section{Implementazione dei Trigger Procedurali per Vincoli Inespressi}
-I vincoli aziendali non esprimibili dichiarativamente tramite costrutti DDL standard sono stati formalizzati a livello fisico attraverso \textbf{Trigger SQL} procedurali, con emissione di segnali diagnostici controllati (\texttt{SIGNAL SQLSTATE '45000'}):
+La maggior parte dei vincoli aziendali non esprimibili con i costrutti DDL standard è controllata da \textbf{Trigger SQL} procedurali, che bloccano l'operazione con un messaggio di errore (\texttt{SIGNAL SQLSTATE '45000'}). Lo schema contiene in tutto 18 trigger: 12 di controllo e 6 di manutenzione delle ridondanze. Di seguito se ne riportano due rappresentativi; il codice completo è in \texttt{sql/ddl.sql}.
+
+\subsection{Dove è Controllato Ogni Vincolo}
+La Tabella~\ref{tab:vincoli_fisico} indica, per ciascuno dei 18 vincoli del Capitolo 2, il meccanismo che lo controlla e in quali operazioni interviene.
+
+\begin{table}[h!]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{l L{5.3cm} Y l}
+\toprule
+\textbf{Vincolo} & \textbf{Descrizione} & \textbf{Meccanismo} & \textbf{Quando} \\
+\midrule
+V-1 & Coniugi distinti & \texttt{CHECK (cf\_coniuge1 < cf\_coniuge2)} & Sempre \\
+V-2 & Dona solo chi è invitato all'evento & Chiave esterna verso \texttt{PARTECIPAZIONE} & Sempre \\
+V-3 & Quote non oltre il prezzo del regalo & Trigger & Ins. e modifica \\
+V-4 & Assenze con date coerenti e non sovrapposte & \texttt{CHECK} sulle date e trigger & Ins. e modifica \\
+V-5 & Staff abilitato al ruolo e non assente & Trigger & Inserimento \\
+V-6 & Massimo di eventi contemporanei per ruolo & Trigger & Inserimento \\
+V-7 & Una sola assegnazione attiva per evento e ruolo & Trigger & Inserimento \\
+V-8 & Location non occupata da due eventi insieme & \texttt{CHECK} sugli orari e trigger & Inserimento \\
+V-9 & Invitati entro la capienza della location & \textbf{Non imposto dal DBMS} & --- \\
+V-10 & Tavolo solo a chi ha confermato & \texttt{CHECK} & Sempre \\
+V-11 & Capienza del tavolo & Trigger & Ins. e modifica \\
+V-12 & Contratto solo con fornitore in collaborazione attiva & Trigger & Inserimento \\
+V-13 & Contratto coerente con preventivo, date e importi & \texttt{CHECK} sugli importi e trigger & Inserimento \\
+V-14 & Pagamenti non oltre il compenso pattuito & \texttt{CHECK} sulla data di firma e trigger & Ins. e modifica \\
+V-15 & Scadenza della checklist calcolata dal modello & Operazione \texttt{OP-03}; \texttt{CHECK} che non superi la data dell'evento & Sempre \\
+V-16 & Un solo responsabile per attività di timeline & \texttt{CHECK} & Sempre \\
+V-17 & Recensione solo a evento completato & \texttt{CHECK} sul voto e trigger & Inserimento \\
+V-18 & Chiusura dell'evento senza sospesi & \textbf{Non imposto dal DBMS} & --- \\
+\bottomrule
+\end{tabularx}
+\caption{Meccanismo di controllo dei 18 vincoli.}
+\label{tab:vincoli_fisico}
+\end{table}
+
+Alcune scelte e alcuni limiti vanno dichiarati:
+\begin{itemize}[noitemsep]
+\sloppy
+    \item \textbf{V-9 e V-18 non sono imposti dal DBMS} e restano a carico di chi usa il sistema. Un trigger rigido su V-9 bloccherebbe casi leciti, come una sala comunale più piccola usata solo per il rito, a cui non partecipano tutti gli invitati. V-18 richiede una valutazione caso per caso, ad esempio per un pagamento concordato dopo le nozze.
+    \item \textbf{Controlli solo in inserimento:} per i vincoli indicati nella tabella una modifica diretta della riga non viene ricontrollata. L'operazione prevista dal sistema è chiudere la riga e inserirne una nuova, come avviene per il cambio di planner in \texttt{ASSEGNAZIONE}.
+    \item \textbf{Cancellazioni a cascata e trigger:} in InnoDB le azioni a cascata delle chiavi esterne non attivano i trigger. Per questo le chiavi esterne \texttt{fk\_part\_invitato} e \texttt{fk\_qr\_partecipazione} usano \texttt{ON DELETE RESTRICT}: se le quote o le partecipazioni venissero eliminate a cascata, \texttt{totale\_raccolto} e \texttt{n\_invitati\_confermati} non verrebbero aggiornati.
+    \item \textbf{Orari dopo la mezzanotte:} il controllo \texttt{ora\_fine > ora\_inizio} non ammette fasce che finiscono il giorno dopo (es. 19:00--02:00). È una semplificazione: in questi casi si registra come fine le 23:59.
+\end{itemize}
 
 \subsection{Verifica Collaborazione Attiva e Coerenza Contratto [V-12, V-13]}
 \begin{lstlisting}
