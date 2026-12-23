@@ -7,14 +7,14 @@ L'architettura del sistema adotta una strutturazione a livelli (\textit{3-Tier L
 
 \begin{enumerate}
     \item \textbf{Presentation Layer (\texttt{db\_lab.ui}):} Interfaccia grafica desktop sviluppata con la libreria \textbf{Java Swing}, integrata con il Look \& Feel nativo del sistema operativo per un'esperienza d'uso fluida ed ergonomica. La finestra principale (\texttt{MainWindow.java}) è organizzata in un \texttt{JTabbedPane} modulare a 8 schede (6 per il profilo \textit{Operatore / Wedding Planner}).
-    \item \textbf{Data Access Layer (\texttt{db\_lab.dao}):} Modulo responsabile dell'incapsulamento dell'accesso alla base di dati, della composizione dei \texttt{PreparedStatement} per la prevenzione totale da attacchi \textit{SQL Injection} e della conversione dei \texttt{ResultSet} in strutture dati tipizzate.
+    \item \textbf{Data Access Layer (\texttt{db\_lab.dao}):} Modulo responsabile dell'incapsulamento dell'accesso alla base di dati, della composizione dei \texttt{PreparedStatement} per prevenire attacchi di \textit{SQL Injection} (i valori inseriti dall'utente sono passati come parametri e non concatenati al testo della query) e della conversione dei \texttt{ResultSet} in strutture dati tipizzate.
     \item \textbf{Persistence Layer (MySQL 8.0):} Storage engine InnoDB locale su porta 3306, con gestione transazionale e trigger attivi.
 \end{enumerate}
 
 \section{Organizzazione dei Moduli e Package}
 I sorgenti applicativi sono organizzati nei seguenti package:
 \begin{itemize}[noitemsep]
-    \item \texttt{db\_lab.App}: Entry point dell'applicazione; inizializza il Look \& Feel e stabilisce la connessione JDBC tramite credenziali dinamiche.
+    \item \texttt{db\_lab.App}: Entry point dell'applicazione; inizializza il Look \& Feel e stabilisce la connessione JDBC con l'utente locale \texttt{root} oppure con le credenziali indicate nelle variabili d'ambiente \texttt{WEDDING\_DB\_USER} e \texttt{WEDDING\_DB\_PASSWORD}.
     \item \texttt{db\_lab.ui.MainWindow}: Controller e vista unificata della GUI desktop; gestisce eventi, rendering tabellare, cambio profilo, visibilità dinamica delle schede per ruolo e finestre modali.
     \item \texttt{db\_lab.ui.LoginDialog}: Finestra modale di accesso con selezione del profilo (\textbf{Amministratore} o \textbf{Operatore / Wedding Planner} verificato su \texttt{DIPENDENTE}).
     \item \texttt{db\_lab.ui.DesignPreviewPanel}: Pannello di sola consultazione per lo schema E/R interattivo e le tabelle riepilogative di vincoli, volumi, indici e analisi dei costi.
@@ -24,7 +24,7 @@ I sorgenti applicativi sono organizzati nei seguenti package:
     \item \texttt{db\_lab.dao.EventoDAO}: Consultazione anagrafica matrimoni, budget allocato, planner assegnati e totale contratti.
     \item \texttt{db\_lab.dao.TavoliDAO}: Navigazione tavoli della sala, elenco invitati per matrimonio e metodo transazionale di assegnazione posto \texttt{assegnaTavolo(...)}.
     \item \texttt{db\_lab.dao.FornitoreDAO}: Anagrafica fornitori per categoria merceologica e contratti per matrimonio.
-    \item \texttt{db\_lab.dao.ListaNozzeDAO}: Lettura coordinate bancarie, regali, quote ricevute e inserimento di nuove donazioni.
+    \item \texttt{db\_lab.dao.ListaNozzeDAO}: Lettura di totali e note della lista, regali, quote ricevute e inserimento di nuove donazioni.
     \item \texttt{db\_lab.dao.OperazioniDAO}: Esecuzione delle 13 operazioni transazionali (\texttt{OP-01}..\texttt{OP-13}) con parametri dinamici e controllo transazionale.
     \item \texttt{db\_lab.dao.GestioneDatiDAO}: Operazioni CRUD generiche su tutte le tabelle, ricaricamento dati demo, snapshot personalizzati (\texttt{sql/custom-data.sql}) e svuotamento del database.
 \end{itemize}
@@ -58,7 +58,7 @@ Costituisce il cruscotto operativo e direzionale per la direzione e i planner. C
 \subsection{Scheda 2: Panoramica Eventi \& Matrimoni}
 Offre una vista a volo d'uccello di tutti i matrimoni registrati a sistema:
 \begin{itemize}[noitemsep]
-    \item Dati esposti: Coppia committente, data fissata, stato avanzamento (\texttt{in\_pianificazione}, \texttt{confermato}, \texttt{completato}), budget effettivo, invitati previsti, tipo di rito, tema scenografico, wedding planner responsabile e totale dei contratti fornitore impegnati.
+    \item Dati esposti: Coppia committente, data fissata, stato avanzamento (\texttt{in\_pianificazione}, \texttt{confermato}, \texttt{completato}), budget approvato, invitati previsti, tipologia, tipo di rito, wedding planner responsabile e totale dei contratti fornitore impegnati.
     \item Pulsante di aggiornamento rapido in tempo reale.
 \end{itemize}
 
@@ -83,7 +83,7 @@ Gestione trasparente dei contributi economici degli invitati:
 \begin{itemize}[noitemsep]
     \item Banner superiore con totale raccolto, totale desiderato, percentuale di avanzamento e note della coppia.
     \item Tabella articoli desiderati con target di prezzo e percentuale di copertura raggiunta.
-    \item Tabella storico quote versate con data, nome donatore, metodo di pagamento e messaggio di auguri.
+    \item Tabella storico quote versate con data, nome donatore, importo, stato e messaggio di auguri.
     \item Pulsante \textbf{«Nuova Quota Regalo»}: apre una finestra di dialogo modale che consente di registrare una donazione live nel database, validando il donatore ed azionando il trigger che aggiorna istantaneamente il saldo della lista nozze.
 \end{itemize}
 
@@ -121,7 +121,12 @@ L'esecuzione della suite di collaudo:
 ha registrato il completamento con successo di tutti i test eseguiti con \textbf{zero errori o fallimenti} (\textit{BUILD SUCCESSFUL}).
 
 \section{Guida all'Avvio ed Esecuzione dell'Applicazione}
-Prima di avviare l'applicazione è necessario assicurarsi che l'istanza locale di \textbf{MySQL 8.0} sia attiva sulla porta \texttt{3306} e che lo schema e i dati dimostrativi siano stati caricati (\texttt{sql/ddl.sql} e \texttt{sql/dml.sql}). L'avvio può avvenire in due modalità:
+Prima di avviare l'applicazione è necessario assicurarsi che l'istanza locale di \textbf{MySQL 8.0} sia attiva sulla porta \texttt{3306} e che lo schema e i dati dimostrativi siano stati caricati (\texttt{sql/ddl.sql} e \texttt{sql/dml.sql}):
+\begin{lstlisting}[language=bash]
+mysql -u root -p < sql/ddl.sql
+mysql -u root -p wedding_planner < sql/dml.sql
+\end{lstlisting}
+In alternativa, su Linux e macOS lo script \texttt{./avvia.sh} crea e popola il database in un container Docker e poi avvia l'applicazione. L'avvio può avvenire in due modalità:
 
 \begin{itemize}[leftmargin=*,noitemsep]
     \item \textbf{Avvio rapido con doppio click:} nella cartella radice del progetto sono presenti due launcher dedicati:
@@ -140,7 +145,7 @@ gradlew.bat run
 \end{itemize}
 
 \section{Schermate Principali dell'Applicazione}
-Le Figure~\ref{fig:app_v1}--\ref{fig:app_v8b} documentano le principali videate operative di \textbf{Wedding Planner Studio}, evidenziando i flussi di interrogazione, gestione transazionale e validazione dei vincoli.
+Le Figure~\ref{fig:app_v1}--\ref{fig:app_v8c} documentano le principali videate operative di \textbf{Wedding Planner Studio}, evidenziando i flussi di interrogazione, gestione transazionale e validazione dei vincoli.
 
 \begin{figure}[p]
     \centering
