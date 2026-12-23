@@ -104,7 +104,8 @@ public final class StatisticheDAO {
                 d.codice_fiscale AS CodiceFiscale,
                 CONCAT(p.nome, ' ', p.cognome) AS Dipendente,
                 COUNT(DISTINCT CONCAT(e.username_coppia, e.data)) AS EventiSeguiti,
-                SUM(CASE WHEN e.stato = 'completato' THEN 1 ELSE 0 END) AS EventiCompletati,
+                COUNT(DISTINCT CASE WHEN e.stato = 'completato'
+                                    THEN CONCAT(e.username_coppia, e.data) END) AS EventiCompletati,
                 ROUND(AVG(r.voto), 2) AS ValutazioneMediaPortfolio
             FROM DIPENDENTE d
             JOIN PERSONA p ON d.codice_fiscale = p.codice_fiscale
@@ -225,6 +226,7 @@ public final class StatisticheDAO {
             FROM EVENTO e
             LEFT JOIN ASSEGNAZIONE a ON e.username_coppia = a.username_coppia
                 AND e.data = a.data_evento AND a.data_fine IS NULL
+                AND a.nome_ruolo = 'Lead Planner'
             LEFT JOIN PERSONA p ON a.dipendente_cf = p.codice_fiscale
             ORDER BY e.data ASC;
             """

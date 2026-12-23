@@ -538,6 +538,7 @@ SELECT e.username_coppia, e.data, e.stato, e.budget_approvato,
 FROM EVENTO e
 LEFT JOIN ASSEGNAZIONE a ON e.username_coppia = a.username_coppia
     AND e.data = a.data_evento AND a.data_fine IS NULL
+    AND a.nome_ruolo = 'Lead Planner'
 LEFT JOIN PERSONA p ON a.dipendente_cf = p.codice_fiscale
 ORDER BY e.data ASC;
 
