@@ -1,10 +1,9 @@
 # Progetto di Basi di Dati: Wedding Planner
 ## Documentazione di Analisi dei Requisiti e Progettazione Concettuale
 
-> **Bozza di lavoro.** La versione definitiva è nei capitoli 1 e 2 della relazione. In questo file il dizionario delle entità (§2.3), gli approfondimenti (§2.4 e §2.5)
-> e la tabella delle associazioni (§2.6) sono ancora quelli di novembre: per esempio `PRENOTAZIONE` oggi è `QUOTA_REGALO` e `DISPONIBILITA` oggi è `ASSENZA`.
+> **Nota di allineamento:** La versione definitiva con le figure complete DB-MAIN (34 entità, 45 associazioni, 18 vincoli inespressi) e lo schema scheletro è nei Capitoli 1 e 2 di [relazione/main.pdf](../relazione/main.pdf).
 
-**Corso di Basi di Dati — Università di Bologna (Prof. D. Maio, Prof.ssa A. Franco)**
+**Corso di Basi di Dati — Università di Bologna (Prof.ssa A. Franco)**
 
 ---
 
