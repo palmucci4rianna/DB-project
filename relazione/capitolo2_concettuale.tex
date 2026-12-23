@@ -16,8 +16,79 @@ Data l'ampiezza del dominio — composto da \textbf{34 entità} e \textbf{45 ass
     \item \textbf{Area Ospiti, Lista Nozze e Portfolio:} \texttt{PARTECIPAZIONE}, \texttt{BOMBONIERA}, \texttt{LISTA\_NOZZE}, \texttt{REGALO}, \texttt{QUOTA\_REGALO}, \texttt{RECENSIONE} e \texttt{FOTO}.
 \end{enumerate}
 
+La Figura~\ref{fig:scheletro} mostra lo \textbf{schema scheletro} da cui è partito il lavoro: contiene solo i sei macro-concetti e i legami tra loro, senza attributi, identificatori né cardinalità, che vengono aggiunti nei raffinamenti successivi.
+
+\tikzset{
+    ent/.style={draw, rectangle, minimum width=2.7cm, minimum height=0.75cm, font=\footnotesize\ttfamily, inner sep=2pt},
+    rel/.style={draw, diamond, aspect=2.4, font=\scriptsize\ttfamily, inner sep=1pt},
+    card/.style={font=\scriptsize, inner sep=1.5pt}
+}
+\begin{figure}[ht!]
+    \centering
+    \begin{tikzpicture}[x=0.97cm, y=0.95cm]
+        \node[ent] (persona) at (0,3.6) {PERSONA};
+        \node[ent] (coppia) at (0,0) {COPPIA};
+        \node[ent] (partecipazione) at (6.6,3.6) {PARTECIPAZIONE};
+        \node[ent] (evento) at (6.6,0) {EVENTO};
+        \node[ent] (incarico) at (6.6,-3.2) {INCARICO};
+        \node[ent] (fornitore) at (13.2,0) {FORNITORE};
+        \node[rel] (forma) at (0,1.8) {forma};
+        \node[rel] (organizza) at (3.3,0) {organizza};
+        \node[rel] (invitato) at (3.3,3.6) {invitato\_a};
+        \node[rel] (lista) at (6.6,1.8) {lista\_invitati};
+        \node[rel] (segue) at (3.3,1.8) {segue};
+        \node[rel] (fornisce) at (9.9,0) {fornisce};
+        \node[rel] (affidato) at (6.6,-1.6) {affidato};
+        \draw (persona) -- (forma) -- (coppia) -- (organizza) -- (evento) -- (fornisce) -- (fornitore);
+        \draw (persona) -- (invitato) -- (partecipazione) -- (lista) -- (evento) -- (affidato) -- (incarico);
+        \draw (persona) -- (segue) -- (evento);
+    \end{tikzpicture}
+    \caption{Schema scheletro: i sei macro-concetti del dominio e i loro legami.}
+    \label{fig:scheletro}
+\end{figure}
+
 \section{Raffinamenti Proposti e Schema Concettuale Finale}
-Partendo dallo schema scheletro centrato sui concetti portanti (\texttt{PERSONA}, \texttt{COPPIA}, \texttt{EVENTO}, \texttt{FORNITORE}), sono stati applicati i seguenti raffinamenti concettuali per garantire espressività e aderenza alle regole aziendali:
+\begin{figure}[ht!]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \begin{tikzpicture}[x=0.97cm, y=0.95cm]
+            \node[ent] (dipendente) at (0,0) {DIPENDENTE};
+            \node[ent] (assegnazione) at (6.6,0) {ASSEGNAZIONE};
+            \node[ent] (evento) at (13.2,0) {EVENTO};
+            \node[ent] (ruolo) at (6.6,-3) {RUOLO};
+            \node[rel] (incaricato) at (3.3,0) {incaricato};
+            \node[rel] (seguito) at (9.9,0) {seguito\_da};
+            \node[rel] (inruolo) at (6.6,-1.5) {in\_ruolo};
+            \draw (dipendente) -- node[above, card] {(0,N)} (incaricato) -- node[above, card] {(1,1)} (assegnazione)
+                -- node[above, card] {(1,1)} (seguito) -- node[above, card] {(1,N)} (evento);
+            \draw (assegnazione) -- node[right, card] {(1,1)} (inruolo) -- node[right, card] {(0,N)} (ruolo);
+        \end{tikzpicture}
+        \caption{\texttt{segue} diventa \texttt{ASSEGNAZIONE}: storico di chi segue l'evento, in quale ruolo e in quale periodo.}
+    \end{subfigure}
+
+    \vspace{0.5cm}
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \begin{tikzpicture}[x=0.97cm, y=0.95cm]
+            \node[ent] (fornitore) at (0,0) {FORNITORE};
+            \node[ent] (preventivo) at (6.6,0) {PREVENTIVO};
+            \node[ent] (evento) at (13.2,0) {EVENTO};
+            \node[ent] (contratto) at (6.6,-3) {CONTRATTO};
+            \node[rel] (emette) at (3.3,0) {emette};
+            \node[rel] (perevento) at (9.9,0) {per\_evento};
+            \node[rel] (genera) at (6.6,-1.5) {genera};
+            \draw (fornitore) -- node[above, card] {(0,N)} (emette) -- node[above, card] {(1,1)} (preventivo)
+                -- node[above, card] {(1,1)} (perevento) -- node[above, card] {(0,N)} (evento);
+            \draw (preventivo) -- node[right, card] {(0,1)} (genera) -- node[right, card] {(1,1)} (contratto);
+        \end{tikzpicture}
+        \caption{\texttt{fornisce} diventa \texttt{PREVENTIVO}, da cui può nascere un \texttt{CONTRATTO}.}
+    \end{subfigure}
+    \caption{Due esempi di raffinamento dello schema scheletro.}
+    \label{fig:raffinamenti}
+\end{figure}
+
+Partendo dallo schema scheletro della Figura~\ref{fig:scheletro}, sono stati applicati i seguenti raffinamenti concettuali per garantire espressività e aderenza alle regole aziendali:
 \begin{itemize}[noitemsep]
     \item \textbf{Gerarchia totale e sovrapposta $(t, o)$ su \texttt{PERSONA}:} Unificazione anagrafica di \texttt{DIPENDENTE}, \texttt{CONIUGE} (neutro, privo di distinzione di genere) e \texttt{INVITATO}, consentendo che una stessa persona fisica possa ricoprire più ruoli nel tempo.
     \item \textbf{Reificazione degli storici operativi:} Introduzione delle entità \texttt{ASSEGNAZIONE} (storico planner-evento con ruolo svolto), \texttt{ASSENZA} (periodi di indisponibilità con causale \texttt{MOTIVO\_ASSENZA}) e \texttt{COLLABORAZIONE} (storico convenzioni fornitori, eliminando flag statici su \texttt{FORNITORE}).
@@ -25,6 +96,9 @@ Partendo dallo schema scheletro centrato sui concetti portanti (\texttt{PERSONA}
     \item \textbf{Pattern a 3 livelli per la Checklist e Regia diretta per la Timeline:} \texttt{TEMPLATE\_CHECKLIST} $\rightarrow$ \texttt{VOCE\_CHECKLIST} $\rightarrow$ \texttt{ATTIVITA\_CHECKLIST} per la generazione automatica delle scadenze per \texttt{TIPO\_CERIMONIA}, mentre \texttt{ATTIVITA\_TIMELINE} resta legata direttamente a \texttt{EVENTO} con gruppo esclusivo \texttt{exact-1} tra \texttt{DIPENDENTE} e \texttt{FORNITORE}.
     \item \textbf{Lista Nozze flessibile (\texttt{QUOTA\_REGALO}):} Trasformazione dell'associazione tra invitato e regalo in entità \texttt{QUOTA\_REGALO} collegata $(1,1)$ a \texttt{PARTECIPAZIONE} (ammettendo donazioni anche da invitati assenti) e $(0,1)$ a \texttt{REGALO} (ammettendo quote monetarie libere).
 \end{itemize}
+
+La Figura~\ref{fig:raffinamenti} mostra due di questi passaggi. In entrambi una semplice associazione dello scheletro diventa un'entità, perché ha dati propri e può ripetersi: lo stesso dipendente può seguire un evento in periodi diversi, e lo stesso fornitore può presentare più preventivi per lo stesso evento.
+
 
 La rappresentazione grafica completa dello schema concettuale realizzato in \textbf{DB-MAIN} e il dettaglio delle sue sei macro-aree sono riportati nella Sezione~\ref{sec:er_grafica} (Figure~\ref{fig:er_completo}--\ref{fig:er_aree_3}), al termine dei dizionari e dei vincoli.
 
@@ -64,7 +138,7 @@ La Tabella~\ref{tab:dizionario_entita} riporta il dizionario completo di tutte l
 \midrule
 \texttt{ASSEGNAZIONE} & Storico assegnazione dipendente-evento con ruolo ricoperto. & \texttt{(DIPENDENTE, EVENTO, data\_inizio)} & \texttt{data\_inizio}, \texttt{data\_fine[0-1]}, \texttt{motivo\_cambio[0-1]}. \\
 \midrule
-\texttt{COPPIA} & Soggetto committente formato da due coniugi distinti. & \texttt{(coniuge\_1, coniuge\_2)} & \texttt{username}, \texttt{data\_registrazione}, \texttt{data\_prevista[0-1]}, \texttt{budget\_indicativo[0-1]}. \\
+\texttt{COPPIA} & Soggetto committente formato da due coniugi distinti. & \texttt{(coniuge\_1, coniuge\_2)}; alternativo: \texttt{username} & \texttt{username}, \texttt{data\_registrazione}, \texttt{data\_prevista[0-1]}, \texttt{budget\_indicativo[0-1]}. \\
 \midrule
 \texttt{COMUNICAZIONE} & Messaggio formale scambiato tra coppia e planner. & \texttt{(COPPIA, data\_ora)} & \texttt{data\_ora}, \texttt{direzione}, \texttt{oggetto}, \texttt{contenuto}, \texttt{argomento}, \texttt{allegati[0-1][N]}. \\
 \midrule
@@ -162,7 +236,7 @@ La Tabella~\ref{tab:dizionario_associazioni} documenta tutte le 45 associazioni 
 \midrule
 \texttt{conduce} & \texttt{DIPENDENTE} $(0, N)$ & \texttt{APPUNTAMENTO} $(1, 1)$ & Dipendente che conduce la consulenza. \\
 \midrule
-\texttt{organizza} & \texttt{COPPIA} $(1, N)$ & \texttt{EVENTO} $(1, 1)$ & Identifica gli eventi organizzati dalla coppia. \\
+\texttt{organizza} & \texttt{COPPIA} $(0, N)$ & \texttt{EVENTO} $(1, 1)$ & Identifica gli eventi organizzati dalla coppia, che può essere registrata prima di fissare il primo evento. \\
 \midrule
 \texttt{di\_tipo} & \texttt{EVENTO} $(0, 1)$ & \texttt{TIPO\_CERIMONIA} $(0, N)$ & Rito associato all'evento (civile, religioso, ecc.). \\
 \midrule
@@ -285,7 +359,8 @@ Tutti i vincoli aziendali non catturabili dalle sole cardinalità $(min, max)$ n
     \item \textbf{Stato Collaborazione Fornitore per Nuovi Contratti:} È possibile stipulare un nuovo \texttt{CONTRATTO} solo con un fornitore avente almeno una \texttt{COLLABORAZIONE} attiva alla data di firma del contratto:
     \begin{multline*}
     \forall c \in \text{CONTRATTO} \implies \exists k \in \text{COLLABORAZIONE}(c.\text{FORNITORE}) : \\
-    k.\text{stato} = \text{'attiva'} \land k.\text{data\_inizio} \le c.\text{data\_firma} \land (k.\text{data\_fine} = \emptyset \lor k.\text{data\_fine} \ge c.\text{data\_firma})
+    k.\text{stato} = \text{'attiva'} \land k.\text{data\_inizio} \le c.\text{data\_firma} \\
+    \land (k.\text{data\_fine} = \emptyset \lor k.\text{data\_fine} \ge c.\text{data\_firma})
     \end{multline*}
 
     \item \textbf{Coerenza Economica e Temporale del Contratto:} La firma di un contratto richiede che il preventivo associato sia in stato \texttt{'accettato'}, avvenga prima o al giorno dell'evento ($c.\text{data\_firma} \le e.\text{data}$) e rispetti $\text{acconto} + \text{saldo} = \text{importo\_definitivo}$.
@@ -311,11 +386,7 @@ Di seguito vengono riportate le viste grafiche dello schema concettuale realizza
 
 \begin{figure}[ht!]
     \centering
-    \IfFileExists{img/er-completo.png}{%
-        \makebox[\textwidth][c]{\includegraphics[width=\dimexpr\paperwidth-1.2cm\relax,height=0.72\textheight,keepaspectratio]{img/er-completo.png}}%
-    }{%
-        \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.2cm}\textit{[Inserire qui l'immagine dello schema ER completo: \texttt{relazione/img/er-completo.png}]}\vspace{1.2cm}}}%
-    }
+    \makebox[\textwidth][c]{\includegraphics[width=\dimexpr\paperwidth-1.2cm\relax,height=0.78\textheight,keepaspectratio]{img/er-completo.png}}
     \caption{Schema Concettuale E/R completo in DB-MAIN (34 entità, 45 associazioni).}
     \label{fig:er_completo}
 \end{figure}
@@ -325,7 +396,7 @@ Di seguito vengono riportate le viste grafiche dello schema concettuale realizza
     \begin{subfigure}[b]{\textwidth}
         \centering
         \makebox[\textwidth][c]{\includegraphics[width=\dimexpr\paperwidth-1.2cm\relax,height=0.39\textheight,keepaspectratio]{img/er_area1_staff_coppia.png}}
-        \caption{Staff, Assenze, Persona, Coniuge e Coppia.}
+        \caption{Staff, Assegnazioni, Assenze, Persona, Coniuge e Coppia.}
     \end{subfigure}
     \vspace{0.4cm}
     \begin{subfigure}[b]{\textwidth}
@@ -342,7 +413,7 @@ Di seguito vengono riportate le viste grafiche dello schema concettuale realizza
     \begin{subfigure}[b]{\textwidth}
         \centering
         \makebox[\textwidth][c]{\includegraphics[width=\dimexpr\paperwidth-1.2cm\relax,height=0.39\textheight,keepaspectratio]{img/er_area3_fornitori_preventivi.png}}
-        \caption{Assegnazione, Fornitori, Preventivi e Contratti.}
+        \caption{Fornitori, Collaborazioni, Preventivi e Contratti.}
     \end{subfigure}
     \vspace{0.4cm}
     \begin{subfigure}[b]{\textwidth}
