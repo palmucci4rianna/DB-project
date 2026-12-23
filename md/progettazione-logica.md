@@ -27,7 +27,7 @@ Si assume uno scenario operativo realistico per un'agenzia di Wedding Planning c
 
 | Concetto / Entità | Tipologia Entità | Volume Stimato (Tuple) | Motivazione e Criteri di Stima |
 | :--- | :--- | :--- | :--- |
-| **`PERSONA`** | Forte (Radice IS-A) | **26.000** | Somma di Coniugi (500), Dipendenti (10), Invitati unici (25.490). |
+| **`PERSONA`** | Forte (Radice IS-A) | **25.510** | Somma di Coniugi (500), Dipendenti (10), Invitati unici (25.000). |
 | **`CONIUGE`** | Specializzazione di Persona | **500** | 250 coppie registrate (2 coniugi neutri per coppia). |
 | **`COPPIA`** | Forte | **250** | 200 coppie con evento completato + 50 coppie in fase di pianificazione/trattativa. |
 | **`DIPENDENTE`** | Specializzazione di Persona | **10** | Staff aziendale (3 Senior Planner, 4 Assistenti, 2 Coordinatori on-site, 1 Amministrativo). |
@@ -75,14 +75,14 @@ Classifichiamo le operazioni in:
 
 | Codice | Descrizione dell'Operazione | Tipo | Frequenza Stimata ($F$) |
 | :--- | :--- | :---: | :--- |
-| **OP-01** | Registrazione di una nuova coppia con due coniugi e assegnazione del wedding planner | I | 2 / mese (24 / anno) |
-| **OP-02** | Creazione evento con budget e assegnazione location con fasce orarie | I | 2 / mese (24 / anno) |
-| **OP-03** | Istanziazione automatica della checklist dell'evento a partire dal template del rito | I | 2 / mese (24 / anno) |
+| **OP-01** | Registrazione di una nuova coppia con i suoi due coniugi | I | circa 4 / mese (50 / anno) |
+| **OP-02** | Creazione evento con budget e assegnazione location con fasce orarie | I | 3-4 / mese (40 / anno) |
+| **OP-03** | Istanziazione automatica della checklist dell'evento a partire dal template del rito | I | 3-4 / mese (40 / anno) |
 | **OP-04** | Inserimento nuovo fornitore nel catalogo e associazione alla categoria | I | 1 / mese (12 / anno) |
 | **OP-05** | Richiesta preventivo a un fornitore per un determinato evento | I | 20 / mese (240 / anno) |
 | **OP-06** | Accettazione preventivo con stipula contratto fornitore e registrazione acconto | I | 10 / mese (120 / anno) |
-| **OP-07** | Inserimento invitato e registrazione partecipazione (RSVP, allergie, menù) | I | 200 / mese (2.400 / anno) |
-| **OP-08** | Aggiornamento stato conferma partecipazione e assegnazione posto al tavolo | I | 100 / mese (1.200 / anno) |
+| **OP-07** | Inserimento invitato e registrazione partecipazione (RSVP, allergie, menù) | I | 425 / mese (5.100 / anno) |
+| **OP-08** | Aggiornamento stato conferma partecipazione e assegnazione posto al tavolo | I | circa 330 / mese (4.000 / anno) |
 | **OP-09** | Inserimento nuova voce regalo nella lista nozze | I | 30 / mese (360 / anno) |
 | **OP-10** | Registrazione donazione/quota regalo da parte di un invitato con messaggio auguri | I | 150 / mese (1.800 / anno) |
 | **OP-11** | Chiusura task della checklist con registrazione della data completamento effettiva | I | 100 / mese (1.200 / anno) |
@@ -113,7 +113,7 @@ Di seguito analizziamo dettagliatamente **4 operazioni chiave** altamente rappre
 
 ### Operazione 1: OP-08 — Conferma Partecipazione e Assegnazione al Tavolo
 * **Descrizione:** Dato un invitato (tramite Codice Fiscale) e un evento, si aggiorna la partecipazione impostando lo stato su `'CONFERMATO'`, si verifica la capienza residua del tavolo designato e si assegna l'ospite al tavolo.
-* **Frequenza:** $F = 1.200 \text{ volte/anno}$.
+* **Frequenza:** $F = 4.000 \text{ volte/anno}$.
 
 #### Schema di Navigazione:
 ```
@@ -126,7 +126,10 @@ Di seguito analizziamo dettagliatamente **4 operazioni chiave** altamente rappre
 [ PARTECIPAZIONE ] (Conteggio partecipanti già seduti allo stesso tavolo)
         |
         v
-[ PARTECIPAZIONE ] (Scrittura aggiornamento: stato='CONFERMATO', tavolo_nome_numero=...)
+[ PARTECIPAZIONE ] (Scrittura aggiornamento: stato='CONFERMATO', tavolo_nome=...)
+        |
+        v
+    [ EVENTO ] (Lettura e scrittura: n_invitati_confermati + 1)
 ```
 
 #### Tabella degli Accessi OP-08:
@@ -137,8 +140,10 @@ Di seguito analizziamo dettagliatamente **4 operazioni chiave** altamente rappre
 | `TAVOLO` | L | 1 | 1 | 1 | Lettura capienza massima del tavolo prescelto |
 | `PARTECIPAZIONE` | L | 10 | 1 | 10 | Lettura ospiti già assegnati a quel tavolo (media 10) |
 | `PARTECIPAZIONE` | S | 1 | 2 | 2 | Scrittura aggiornamento (stato confermato + tavolo) |
-| **Totale Singolo** | | | | **14** | |
-| **Totale Annuo** | | | | **16.800** | $14 \times 1.200 \text{ esecuzioni/anno}$ |
+| `EVENTO` | L | 1 | 1 | 1 | Lettura del contatore dei confermati |
+| `EVENTO` | S | 1 | 2 | 2 | Aggiornamento di `n_invitati_confermati` |
+| **Totale Singolo** | | | | **17** | |
+| **Totale Annuo** | | | | **68.000** | $17 \times 4.000 \text{ esecuzioni/anno}$ |
 
 ---
 
@@ -148,9 +153,6 @@ Di seguito analizziamo dettagliatamente **4 operazioni chiave** altamente rappre
 
 #### Schema di Navigazione:
 ```
-   [ INVITATO ] (Verifica esistenza anagrafica)
-        |
-        v
 [ PARTECIPAZIONE ] (Verifica invito all'evento)
         |
         v
@@ -161,19 +163,27 @@ Di seguito analizziamo dettagliatamente **4 operazioni chiave** altamente rappre
         |
         v
 [ QUOTA_REGALO ] (Scrittura inserimento nuova tupla)
+        |
+        v
+ [ LISTA_NOZZE ] (Lettura e scrittura: totale_raccolto)
+        |
+        v
+    [ REGALO ] (Scrittura: stato 'in_corso' o 'completato')
 ```
 
 #### Tabella degli Accessi OP-10:
 
 | Entità / Relazione | Tipo Accesso | Accessi per Esecuzione | Costo Unitario | Costo Parziale | Note |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| `INVITATO` | L | 1 | 1 | 1 | Controllo esistenza dell'ospite |
 | `PARTECIPAZIONE` | L | 1 | 1 | 1 | Verifica che l'ospite sia invitato a questo evento |
 | `REGALO` | L | 1 | 1 | 1 | Lettura prezzo del bene (se regalo specifico) |
 | `QUOTA_REGALO` | L | 6 | 1 | 6 | Lettura quote precedenti su quel regalo (media 6) |
 | `QUOTA_REGALO` | S | 1 | 2 | 2 | Inserimento della nuova donazione |
-| **Totale Singolo** | | | | **11** | |
-| **Totale Annuo** | | | | **19.800** | $11 \times 1.800 \text{ esecuzioni/anno}$ |
+| `LISTA_NOZZE` | L | 1 | 1 | 1 | Lettura del totale raccolto |
+| `LISTA_NOZZE` | S | 1 | 2 | 2 | Aggiornamento di `totale_raccolto` |
+| `REGALO` | S | 1 | 2 | 2 | Aggiornamento dello stato del regalo |
+| **Totale Singolo** | | | | **15** | |
+| **Totale Annuo** | | | | **27.000** | $15 \times 1.800 \text{ esecuzioni/anno}$ |
 
 ---
 
@@ -303,28 +313,28 @@ $$\\Delta \\text{Costo} = 273.600 - 14.400 = \\mathbf{+259.200 \\text{ accessi r
 - **Dato derivabile:** Numero di invitati con conferma di partecipazione per l'evento:
   $$\text{n\_invitati\_confermati} = \text{COUNT}(p \in \text{PARTECIPAZIONE} : p.\text{stato} = \text{'CONFERMATO'})$$
 - **Operazioni impattate:**
-  - $OP_C$ (Scrittura): Conferma RSVP da parte di un invitato (`OP-08`, $F_C = 1.200 \text{ volte/anno}$).
+  - $OP_C$ (Scrittura): Conferma RSVP da parte di un invitato (`OP-08`, $F_C = 4.000 \text{ volte/anno}$).
   - $OP_D$ (Lettura): Consultazione scheda evento, reportistica catering e controllo capienza location ($F_D = 2.400 \text{ volte/anno}$).
 
 #### Calcolo Comparativo dei Costi:
 - **Schema Senza Ridondanza ($S_1$):**
-  - Scrittura ($OP_C$): aggiornamento in `PARTECIPAZIONE` ($1 \text{ scrittura } = 2$). Costo annuo: $2 \times 1.200 = \mathbf{2.400}$.
+  - Scrittura ($OP_C$): aggiornamento in `PARTECIPAZIONE` ($1 \text{ scrittura } = 2$). Costo annuo: $2 \times 4.000 = \mathbf{8.000}$.
   - Lettura ($OP_D$): per un evento medio con 127 invitati, occorre scansionare e filtrare tutte le 127 tuple di `PARTECIPAZIONE`: $127 \text{ letture } = 127$. Costo annuo: $127 \times 2.400 = \mathbf{304.800}$.
-  - **Costo Annuo Totale $S_1$:** $2.400 + 304.800 = \mathbf{307.200}$.
+  - **Costo Annuo Totale $S_1$:** $8.000 + 304.800 = \mathbf{312.800}$.
 - **Schema Con Ridondanza ($S_2$):**
-  - Scrittura ($OP_C$): aggiornamento `PARTECIPAZIONE` ($2$) + lettura `EVENTO` ($1$) + aggiornamento contatore `EVENTO` ($2$) = $5$. Costo annuo: $5 \times 1.200 = \mathbf{6.000}$.
+  - Scrittura ($OP_C$): aggiornamento `PARTECIPAZIONE` ($2$) + lettura `EVENTO` ($1$) + aggiornamento contatore `EVENTO` ($2$) = $5$. Costo annuo: $5 \times 4.000 = \mathbf{20.000}$.
   - Lettura ($OP_D$): lettura diretta dell'attributo pre-calcolato in `EVENTO` ($1 \text{ lettura } = 1$). Costo annuo: $1 \times 2.400 = \mathbf{2.400}$.
-  - **Costo Annuo Totale $S_2$:** $6.000 + 2.400 = \mathbf{8.400}$.
+  - **Costo Annuo Totale $S_2$:** $20.000 + 2.400 = \mathbf{22.400}$.
 
 | Schema | Costo Scrittura ($OP_C$) | Costo Lettura ($OP_D$) | Costo Totale Annuo |
 | :--- | :---: | :---: | :---: |
-| **Senza Ridondanza ($S_1$)** | 2.400 | 304.800 | **307.200** |
-| **Con Ridondanza ($S_2$)** | 6.000 | 2.400 | **8.400** |
+| **Senza Ridondanza ($S_1$)** | 8.000 | 304.800 | **312.800** |
+| **Con Ridondanza ($S_2$)** | 20.000 | 2.400 | **22.400** |
 
-$$\Delta \text{Costo} = 307.200 - 8.400 = \mathbf{+298.800 \text{ accessi risparmiati all'anno (-97.3\%)}}$$
+$$\Delta \text{Costo} = 312.800 - 22.400 = \mathbf{+290.400 \text{ accessi risparmiati all'anno (-92.8\%)}}$$
 
 > **Decisione Formale: ACCETTATA.**
-> L'abbattimento del 97.3\% dei costi di accesso in lettura rende la ridondanza estremamente conveniente; il contatore è mantenuto sincronizzato tramite trigger su `PARTECIPAZIONE`.
+> L'abbattimento del 92.8\% dei costi di accesso in lettura rende la ridondanza estremamente conveniente; il contatore è mantenuto sincronizzato tramite trigger su `PARTECIPAZIONE`.
 
 ---
 
@@ -332,15 +342,15 @@ $$\Delta \text{Costo} = 307.200 - 8.400 = \mathbf{+298.800 \text{ accessi rispar
 
 - **Dato derivabile:** $\text{TotaleVersato} = \sum_{p \in \text{PAGAMENTO}(i)} p.\text{importo}$.
 - **Operazioni impattate:**
-  - $OP_E$ (Scrittura): Registrazione rata pagamento coppia ($F_E = 500 \text{ volte/anno}$, media 2.5 rate per incarico).
+  - $OP_E$ (Scrittura): Registrazione rata pagamento coppia ($F_E = 100 \text{ volte/anno}$: 500 pagamenti in 5 anni, media 2.5 rate per incarico).
   - $OP_F$ (Lettura): Verifica saldo residuo incarico ($F_F = 400 \text{ volte/anno}$).
 
 #### Calcolo Comparativo dei Costi:
-- **Senza Ridondanza ($S_1$):** Scrittura $2 \times 500 = 1.000$; Lettura $3 \times 400 = 1.200$. Totale $S_1 = \mathbf{2.200}$.
-- **Con Ridondanza ($S_2$):** Scrittura $(2+1+2) \times 500 = 2.500$; Lettura $1 \times 400 = 400$. Totale $S_2 = \mathbf{2.900}$.
+- **Senza Ridondanza ($S_1$):** Scrittura $2 \times 100 = 200$; Lettura $3 \times 400 = 1.200$. Totale $S_1 = \mathbf{1.400}$.
+- **Con Ridondanza ($S_2$):** Scrittura $(2+1+2) \times 100 = 500$; Lettura $1 \times 400 = 400$. Totale $S_2 = \mathbf{900}$.
 
 > **Decisione Formale: SCARTATA.**
-> Poiché ciascun incarico prevede in media solo 2--3 pagamenti, mantenere la ridondanza risulta svantaggioso persino dal punto di vista puramente aritmetico ($2.900 > 2.200$).
+> Poiché ciascun incarico prevede in media solo 2--3 pagamenti, il risparmio è di soli 500 accessi l'anno: non giustifica un trigger in più e il rischio di disallineamento.
 
 ---
 
@@ -348,45 +358,30 @@ $$\Delta \text{Costo} = 307.200 - 8.400 = \mathbf{+298.800 \text{ accessi rispar
 
 - **Dato derivabile:** $\text{PostiOccupati} = \text{COUNT}(p \in \text{PARTECIPAZIONE} : p.\text{tavolo\_nome\_numero} = \text{tavolo})$.
 - **Operazioni impattate:**
-  - $OP_E$ (Scrittura): Assegnazione o spostamento ospite al tavolo (`OP-08`, $F = 1.200 \text{ volte/anno}$).
-  - $OP_F$ (Lettura): Visualizzazione mappa tavoli e saturazione nella GUI ($F = 1.200 \text{ volte/anno}$).
+  - $OP_E$ (Scrittura): Assegnazione o spostamento ospite al tavolo (`OP-08`, $F = 4.000 \text{ volte/anno}$).
+  - $OP_F$ (Lettura): Visualizzazione mappa tavoli e saturazione nella GUI, consultata a ogni assegnazione ($F = 4.000 \text{ volte/anno}$).
 
 #### Calcolo Comparativo dei Costi:
 - **Senza Ridondanza ($S_1$):**
-  - Scrittura: aggiornamento di `PARTECIPAZIONE` ($2$). Costo annuo: $2 \times 1.200 = 2.400$.
-  - Lettura: un tavolo ospita in media $10$ persone. La scansione delle 10 tuple partecipanti via indice primario costa $10 \text{ accessi } L$. Costo annuo: $10 \times 1.200 = 12.000$.
-  - Totale $S_1$: $2.400 + 12.000 = \mathbf{14.400}$.
+  - Scrittura: aggiornamento di `PARTECIPAZIONE` ($2$). Costo annuo: $2 \times 4.000 = 8.000$.
+  - Lettura: un tavolo ospita in media $10$ persone. La scansione delle 10 tuple partecipanti via indice primario costa $10 \text{ accessi } L$. Costo annuo: $10 \times 4.000 = 40.000$.
+  - Totale $S_1$: $8.000 + 40.000 = \mathbf{48.000}$.
 - **Con Ridondanza ($S_2$):**
-  - Scrittura: aggiornamento `PARTECIPAZIONE` ($2$) + lettura vecchio tavolo ($1$) + decremento vecchio tavolo ($2$) + lettura nuovo tavolo ($1$) + incremento nuovo tavolo ($2$) = $8$. Costo annuo: $8 \times 1.200 = 9.600$.
-  - Lettura: lettura singola riga `TAVOLO` ($1$). Costo annuo: $1 \times 1.200 = 1.200$.
-  - Totale $S_2$: $9.600 + 1.200 = \mathbf{10.800}$.
+  - Scrittura: aggiornamento `PARTECIPAZIONE` ($2$) + lettura vecchio tavolo ($1$) + decremento vecchio tavolo ($2$) + lettura nuovo tavolo ($1$) + incremento nuovo tavolo ($2$) = $8$. Costo annuo: $8 \times 4.000 = 32.000$.
+  - Lettura: lettura singola riga `TAVOLO` ($1$). Costo annuo: $1 \times 4.000 = 4.000$.
+  - Totale $S_2$: $32.000 + 4.000 = \mathbf{36.000}$.
 
 > **Decisione Formale: SCARTATA.**
-> Il risparmio annuo ($3.600$ accessi) è marginale e non giustifica l'introduzione di **colli di bottiglia di concorrenza** (row-lock su `TAVOLO`) durante le sessioni intensive di assegnazione posti da parte del Wedding Planner, dove più operatori potrebbero assegnare contemporaneamente ospiti a tavoli diversi.
+> Il risparmio annuo ($12.000$ accessi) è marginale rispetto alle prime due ridondanze e non giustifica l'introduzione di **colli di bottiglia di concorrenza** (row-lock su `TAVOLO`) durante le sessioni intensive di assegnazione posti da parte del Wedding Planner, dove più operatori potrebbero assegnare contemporaneamente ospiti a tavoli diversi.
 
 ---
 
-### Ridondanza 4: Flag `completato` in `REGALO` (Candidato ACCETTATO)
+### Altri attributi derivabili
 
-- **Dato derivabile:** Flag `CHAR(1)` che vale `'S'` se la somma delle quote versate copre o supera il prezzo del bene ($\sum q.\text{importo} \ge r.\text{prezzo}$), altrimenti `'N'`.
-- **Operazioni impattate:**
-  - $OP_G$ (Scrittura): Registrazione quota regalo (`OP-10`, $F = 1.800 \text{ volte/anno}$).
-  - $OP_H$ (Lettura): Consultazione catalogo regali aperti da parte degli invitati e filtro donazioni disponibili ($F = 5.400 \text{ volte/anno}$).
+- **`CONTRATTO.saldo`** è uguale a `importo_definitivo - acconto`: un `CHECK` sulla stessa riga ne garantisce la coerenza.
+- **`REGALO.stato`** dipende dalla somma delle quote confermate ed è aggiornato dagli stessi trigger che mantengono `totale_raccolto`.
 
-#### Calcolo Comparativo dei Costi:
-- **Senza Ridondanza ($S_1$):**
-  - Scrittura: inserimento in `QUOTA_REGALO` ($2$). Costo: $2 \times 1.800 = 3.600$.
-  - Lettura: per filtrare i regali completati, occorre eseguire un'aggregazione `LEFT JOIN` e `HAVING` tra `REGALO` (8 articoli) e tutte le `QUOTA_REGALO` (50 quote). Costo per lettura $\approx 58$. Costo annuo: $58 \times 5.400 = 313.200$.
-  - Totale $S_1$: $3.600 + 313.200 = \mathbf{316.800}$.
-- **Con Ridondanza ($S_2$):**
-  - Scrittura: inserimento `QUOTA_REGALO` ($2$) + verifica condizione e aggiornamento flag in `REGALO` solo se saturato (in media 1 volta su 6 quote = 0.17 scritture): $2 + (0.17 \times 2) = 2.34$. Costo annuo: $2.34 \times 1.800 = 4.212$.
-  - Lettura: scansione diretta della tabella `REGALO` con condizione `WHERE completato = 'N'` (8 letture indicizzate). Costo annuo: $8 \times 5.400 = 43.200$.
-  - Totale $S_2$: $4.212 + 43.200 = \mathbf{47.412}$.
-
-$$\Delta \text{Costo} = 316.800 - 47.412 = \mathbf{+269.388 \text{ accessi risparmiati all'anno (-85.0\%)}}$$
-
-> **Decisione Formale: ACCETTATA.**
-> Mantenere il flag `completato` garantisce un abbattimento straordinario del carico di query analitiche durante la navigazione web/mobile della lista nozze da parte degli ospiti, ed è manutenuto in modo del tutto trasparente dal trigger `trg_quota_aggiorna_totale`.
+Sono tenuti per comodità di lettura, senza un'analisi dei costi dedicata.
 
 ---
 
@@ -447,9 +442,9 @@ Nel passaggio al modello relazionale, ogni entità debole assorbe la chiave prim
 
 ### 6.3 Eliminazione di Attributi Composti, Multivalore e Scelta delle Chiavi
 
-1. **Attributo composto `LOCATION.indirizzo`:** Appiattito nei campi atomici (`via`, `civico`, `citta`, `cap`) o in un attributo stringa normalizzato `indirizzo`.
-2. **Attributi multivalore (`allergie`, `servizi_inclusi`, `allegati`, `tag_stile`):** Normalizzati in 1NF tramite tabelle dedicate o campi strutturati dove non oggetto di ricerca atomica.
-3. **Scelta chiave primaria di `COPPIA`:** Nel concettuale `COPPIA` è identificata esternamente da $(\text{coniuge\_1}, \text{coniuge\_2})$ ($2 \times 16 = 32$ caratteri). Per evitare la propagazione di chiavi esterne a 3--4 colonne su tutte le entità deboli (`EVENTO`, `TAVOLO`, `PARTECIPAZIONE`, `QUOTA_REGALO`), si adotta l'identificatore naturale sintetico `username` come **Primary Key** di `COPPIA`, mantenendo $(\text{cf\_coniuge1}, \text{cf\_coniuge2})$ come chiave alternativa `UNIQUE` con `cf_coniuge1 < cf_coniuge2`.
+1. **Attributo composto `LOCATION.indirizzo`:** Accorpato in un unico campo di testo `indirizzo` (via, civico, città, CAP), perché viene solo mostrato per intero e nessuna operazione filtra su una sua parte.
+2. **Attributi multivalore (`allergie`, `servizi_inclusi`, `allegati`, `tag_stile`):** Per semplicità memorizzati come campi di testo con i valori separati da virgole, perché nessuna operazione cerca o conta i singoli valori. Se servisse interrogarli, la soluzione corretta in 1NF sarebbe una tabella dedicata (es. `ALLERGIA`).
+3. **Scelta chiave primaria di `COPPIA`:** Nel concettuale `COPPIA` è identificata esternamente da $(\text{coniuge\_1}, \text{coniuge\_2})$ ($2 \times 16 = 32$ caratteri). Per evitare la propagazione di chiavi esterne a 3--4 colonne su tutte le entità deboli (`EVENTO`, `TAVOLO`, `PARTECIPAZIONE`, `QUOTA_REGALO`), si adotta l'identificatore secondario `username`, già presente nello schema concettuale, come **Primary Key** di `COPPIA`, mantenendo $(\text{cf\_coniuge1}, \text{cf\_coniuge2})$ come chiave alternativa `UNIQUE` con `cf_coniuge1 < cf_coniuge2`.
 
 ---
 

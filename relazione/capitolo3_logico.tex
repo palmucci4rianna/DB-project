@@ -82,14 +82,14 @@ Le operazioni sono suddivise in \textbf{Interattive (I)} per la gestione operati
 \toprule
 \textbf{Codice} & \textbf{Descrizione Operazione} & \textbf{Tipo} & \textbf{Frequenza ($F_{\text{anno}}$)} \\
 \midrule
-\texttt{OP-01} & Registrazione nuova coppia con due coniugi e apertura incarico/pacchetto & I & 24 / anno \\
-\texttt{OP-02} & Creazione evento, assegnazione staff con ruolo e prenotazione location & I & 24 / anno \\
-\texttt{OP-03} & Istanziazione automatica attività checklist da template del tipo cerimonia & I & 24 / anno \\
+\texttt{OP-01} & Registrazione nuova coppia con i suoi due coniugi & I & 50 / anno \\
+\texttt{OP-02} & Creazione evento, assegnazione staff con ruolo e prenotazione location & I & 40 / anno \\
+\texttt{OP-03} & Istanziazione automatica attività checklist da template del tipo cerimonia & I & 40 / anno \\
 \texttt{OP-04} & Inserimento fornitore nel catalogo con categoria e prima collaborazione & I & 12 / anno \\
 \texttt{OP-05} & Richiesta preventivo a un fornitore per un evento & I & 240 / anno \\
 \texttt{OP-06} & Accettazione preventivo, stipula contratto fornitore e registrazione pagamento & I & 120 / anno \\
-\texttt{OP-07} & Censimento invitato e inserimento partecipazione (RSVP, allergie, menù) & I & 2.400 / anno \\
-\texttt{OP-08} & Conferma RSVP (\texttt{CONFERMATO}) e assegnazione posto al tavolo & I & 1.200 / anno \\
+\texttt{OP-07} & Censimento invitato e inserimento partecipazione (RSVP, allergie, menù) & I & 5.100 / anno \\
+\texttt{OP-08} & Conferma RSVP (\texttt{CONFERMATO}) e assegnazione posto al tavolo & I & 4.000 / anno \\
 \texttt{OP-09} & Inserimento voce regalo nella lista nozze & I & 360 / anno \\
 \texttt{OP-10} & Registrazione quota regalo da invitato (su regalo o quota libera) & I & 1.800 / anno \\
 \texttt{OP-11} & Chiusura attività checklist con registrazione data completamento effettiva & I & 1.200 / anno \\
@@ -109,13 +109,15 @@ Le operazioni sono suddivise in \textbf{Interattive (I)} per la gestione operati
 \caption{Tavola delle operazioni principali e relative frequenze annue stimate.}
 \label{tab:operazioni}
 \end{table}
+
+Le frequenze sono ricavate dai volumi della Tabella~\ref{tab:volumi}, divisi per i 5 anni considerati: 250 coppie danno 50 registrazioni l'anno (\texttt{OP-01}), 200 eventi ne danno 40 (\texttt{OP-02}, \texttt{OP-03}) e 25.500 partecipazioni danno 5.100 inviti (\texttt{OP-07}), di cui si stima che circa l'80\% venga confermato (\texttt{OP-08}).
 \clearpage
 
 \subsection{Schemi di Navigazione e Tabelle degli Accessi}
 Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo unitario \textbf{1} e ogni accesso in Scrittura ($S$) ha costo unitario \textbf{2}. Trattandosi di 21 operazioni complessive, si riportano in dettaglio le operazioni più rappresentative e quelle direttamente coinvolte nell'analisi delle ridondanze (\texttt{OP-08}, \texttt{OP-10}) insieme alle interrogazioni analitiche multi-tabella a maggiore carico (\texttt{STAT-02}, \texttt{STAT-08}), omettendo le operazioni elementari di solo inserimento o aggiornamento puntuale.
 
 \subsubsection{Operazione OP-08: Conferma RSVP e Assegnazione Tavolo}
-\textbf{Descrizione:} Dato un invitato e un evento, si verifica la partecipazione, si controlla la capienza residua del tavolo prescelto e si aggiorna lo stato su \texttt{'CONFERMATO'} assegnando il tavolo ($F = 1.200 \text{ volte/anno}$).
+\textbf{Descrizione:} Dato un invitato e un evento, si verifica la partecipazione, si controlla la capienza residua del tavolo prescelto e si aggiorna lo stato su \texttt{'CONFERMATO'} assegnando il tavolo ($F = 4.000 \text{ volte/anno}$).
 
 \textbf{Schema di Navigazione:}
 \begin{verbatim}
@@ -129,6 +131,9 @@ Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo un
         |
         v
 [ PARTECIPAZIONE ] (Scrittura: stato='CONFERMATO', tavolo_nome=...)
+        |
+        v
+    [ EVENTO ] (Lettura e scrittura: n_invitati_confermati + 1)
 \end{verbatim}
 
 \begin{table}[h!]
@@ -142,9 +147,11 @@ Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo un
 \texttt{TAVOLO} & L & 1 & 1 & 1 & Lettura capienza massima tavolo \\
 \texttt{PARTECIPAZIONE} & L & 10 & 1 & 10 & Lettura ospiti già assegnati al tavolo \\
 \texttt{PARTECIPAZIONE} & S & 1 & 2 & 2 & Aggiornamento stato confermato e tavolo \\
+\texttt{EVENTO} & L & 1 & 1 & 1 & Lettura del contatore dei confermati \\
+\texttt{EVENTO} & S & 1 & 2 & 2 & Aggiornamento di \texttt{n\_invitati\_confermati} \\
 \midrule
-\textbf{Totale Singolo} & & & & \textbf{14} & \\
-\textbf{Totale Annuo} & & & & \textbf{16.800} & $14 \times 1.200 \text{ esecuzioni/anno}$ \\
+\textbf{Totale Singolo} & & & & \textbf{17} & \\
+\textbf{Totale Annuo} & & & & \textbf{68.000} & $17 \times 4.000 \text{ esecuzioni/anno}$ \\
 \bottomrule
 \end{tabularx}
 \caption{Tabella degli accessi per l'operazione \texttt{OP-08}.}
@@ -165,6 +172,12 @@ Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo un
         |
         v
 [ QUOTA_REGALO ] (Scrittura: inserimento nuova tupla)
+        |
+        v
+ [ LISTA_NOZZE ] (Lettura e scrittura: totale_raccolto)
+        |
+        v
+    [ REGALO ] (Scrittura: stato 'in_corso' o 'completato')
 \end{verbatim}
 
 \begin{table}[h!]
@@ -178,9 +191,12 @@ Seguendo la metrica formale del corso, ogni accesso in Lettura ($L$) ha costo un
 \texttt{REGALO} & L & 1 & 1 & 1 & Lettura prezzo target (se non quota libera) \\
 \texttt{QUOTA\_REGALO} & L & 6 & 1 & 6 & Lettura quote già versate per l'articolo \\
 \texttt{QUOTA\_REGALO} & S & 1 & 2 & 2 & Inserimento nuova tupla quota regalo \\
+\texttt{LISTA\_NOZZE} & L & 1 & 1 & 1 & Lettura del totale raccolto \\
+\texttt{LISTA\_NOZZE} & S & 1 & 2 & 2 & Aggiornamento di \texttt{totale\_raccolto} \\
+\texttt{REGALO} & S & 1 & 2 & 2 & Aggiornamento dello stato del regalo \\
 \midrule
-\textbf{Totale Singolo} & & & & \textbf{10} & \\
-\textbf{Totale Annuo} & & & & \textbf{18.000} & $10 \times 1.800 \text{ esecuzioni/anno}$ \\
+\textbf{Totale Singolo} & & & & \textbf{15} & \\
+\textbf{Totale Annuo} & & & & \textbf{27.000} & $15 \times 1.800 \text{ esecuzioni/anno}$ \\
 \bottomrule
 \end{tabularx}
 \caption{Tabella degli accessi per l'operazione \texttt{OP-10}.}
@@ -262,42 +278,44 @@ Sono stati valutati quantitativamente quattro attributi candidati di ridondanza,
 \begin{itemize}[noitemsep]
 \sloppy
     \item \textbf{Dato Derivabile:} $\text{COUNT}(p \in \text{PARTECIPAZIONE} : p.\text{stato} = \text{'CONFERMATO'})$.
-    \item \textbf{Operazioni Impattate:} $OP_C$ = conferma RSVP (\texttt{OP-08}, $F_C = 1.200/\text{anno}$); $OP_D$ = consultazione scheda evento/catering/capienza ($F_D = 2.400/\text{anno}$, media 127 invitati/evento).
-    \item \textbf{Analisi $OP_C$ (Scrittura):} In $S_1$: 1 scrittura \texttt{PARTECIPAZIONE} ($2 \times 1.200 = \mathbf{2.400}$). In $S_2$: scrittura \texttt{PARTECIPAZIONE} ($2$) + lettura \texttt{EVENTO} ($1$) + aggiornamento \texttt{EVENTO} ($2$) $= 5 \times 1.200 = \mathbf{6.000}$.
+    \item \textbf{Operazioni Impattate:} $OP_C$ = conferma RSVP (\texttt{OP-08}, $F_C = 4.000/\text{anno}$); $OP_D$ = consultazione scheda evento/catering/capienza ($F_D = 2.400/\text{anno}$, media 127 invitati/evento).
+    \item \textbf{Analisi $OP_C$ (Scrittura):} In $S_1$: 1 scrittura \texttt{PARTECIPAZIONE} ($2 \times 4.000 = \mathbf{8.000}$). In $S_2$: scrittura \texttt{PARTECIPAZIONE} ($2$) + lettura \texttt{EVENTO} ($1$) + aggiornamento \texttt{EVENTO} ($2$) $= 5 \times 4.000 = \mathbf{20.000}$.
     \item \textbf{Analisi $OP_D$ (Lettura):} In $S_1$: scansione delle 127 partecipazioni ($127 \times 2.400 = \mathbf{304.800}$). In $S_2$: lettura singola \texttt{EVENTO} ($1 \times 2.400 = \mathbf{2.400}$).
-    \item \textbf{Bilancio:} $S_1 = 307.200$ vs $S_2 = 8.400 \implies \Delta = \mathbf{+298.800 \text{ accessi risparmiati/anno } (-97.3\%)}$. \textbf{Decisione: ACCETTATA}.
+    \item \textbf{Bilancio:} $S_1 = 312.800$ vs $S_2 = 22.400 \implies \Delta = \mathbf{+290.400 \text{ accessi risparmiati/anno } (-92.8\%)}$. \textbf{Decisione: ACCETTATA}.
 \end{itemize}
 
 \subsection{Ridondanza 3 (SCARTATA): \texttt{totale\_versato} in \texttt{INCARICO}}
 \begin{itemize}[noitemsep]
 \sloppy
     \item \textbf{Dato Derivabile:} $\sum_{p \in \text{PAGAMENTO}(i)} p.\text{importo}$.
-    \item \textbf{Analisi Comparativa:} $OP_E$ = registrazione rata ($F_E = 500/\text{anno}$); $OP_F$ = verifica saldo incarico ($F_F = 400/\text{anno}$, media 2.5 rate). In $S_1$: $(2 \times 500) + (3 \times 400) = \mathbf{2.200}$. In $S_2$: $(5 \times 500) + (1 \times 400) = \mathbf{2.900}$. \textbf{Decisione: SCARTATA} (svantaggiosa aritmeticamente).
+    \item \textbf{Analisi Comparativa:} $OP_E$ = registrazione rata ($F_E = 100/\text{anno}$, cioè 500 pagamenti in 5 anni); $OP_F$ = verifica saldo incarico ($F_F = 400/\text{anno}$, media 2.5 rate). In $S_1$: $(2 \times 100) + (3 \times 400) = \mathbf{1.400}$. In $S_2$: $(5 \times 100) + (1 \times 400) = \mathbf{900}$. Il risparmio è di soli 500 accessi l'anno e non giustifica un trigger in più e il rischio di disallineamento. \textbf{Decisione: SCARTATA}.
 \end{itemize}
 
 \subsection{Ridondanza 4 (SCARTATA): \texttt{posti\_occupati} in \texttt{TAVOLO}}
 \begin{itemize}[noitemsep]
 \sloppy
     \item \textbf{Dato Derivabile:} $\text{COUNT}(p \in \text{PARTECIPAZIONE} : p.\text{siede} = t)$.
-    \item \textbf{Analisi Comparativa:} Un tavolo ospita mediamente 10 persone ($S_1 = 14.400$ vs $S_2 = 10.800$ su $F = 1.200/\text{anno}$). Il risparmio è marginale e non giustifica l'introduzione di \textit{row-lock} concorrenti su \texttt{TAVOLO} durante il seating planning. \textbf{Decisione: SCARTATA}.
+    \item \textbf{Analisi Comparativa:} Un tavolo ospita mediamente 10 persone ($S_1 = 48.000$ vs $S_2 = 36.000$ su $F = 4.000/\text{anno}$). Il risparmio (12.000 accessi l'anno) è marginale rispetto alle prime due ridondanze e non giustifica l'introduzione di \textit{row-lock} concorrenti su \texttt{TAVOLO} durante il seating planning. \textbf{Decisione: SCARTATA}.
 \end{itemize}
 
 \begin{table}[h!]
 \centering
 \footnotesize
-\begin{tabularx}{\textwidth}{L{3.1cm} L{2.4cm} r r Y}
+\begin{tabularx}{\textwidth}{L{3.9cm} L{2.4cm} r r Y}
 \toprule
 \textbf{Attributo Ridondante} & \textbf{Entità} & \textbf{Costo $S_1$} & \textbf{Costo $S_2$} & \textbf{Esito e Motivazione} \\
 \midrule
 \texttt{totale\_raccolto} & \texttt{LISTA\_NOZZE} & 273.600 & 14.400 & \textbf{ACCETTATA:} $-94.7\%$ accessi in visualizzazione lista. \\
-\texttt{n\_invitati\_confermati} & \texttt{EVENTO} & 307.200 & 8.400 & \textbf{ACCETTATA:} $-97.3\%$ accessi in dashboard evento. \\
-\texttt{totale\_versato} & \texttt{INCARICO} & 2.200 & 2.900 & \textbf{SCARTATA:} Media di sole 2.5 rate per incarico. \\
-\texttt{posti\_occupati} & \texttt{TAVOLO} & 14.400 & 10.800 & \textbf{SCARTATA:} Evita lock concorrenti durante il seating. \\
+\texttt{n\_invitati\_confermati} & \texttt{EVENTO} & 312.800 & 22.400 & \textbf{ACCETTATA:} $-92.8\%$ accessi in dashboard evento. \\
+\texttt{totale\_versato} & \texttt{INCARICO} & 1.400 & 900 & \textbf{SCARTATA:} Risparmio trascurabile, media di sole 2.5 rate per incarico. \\
+\texttt{posti\_occupati} & \texttt{TAVOLO} & 48.000 & 36.000 & \textbf{SCARTATA:} Evita lock concorrenti durante il seating. \\
 \bottomrule
 \end{tabularx}
 \caption{Quadro sinottico dell'analisi quantitativa delle ridondanze.}
 \label{tab:quadro_ridondanze}
 \end{table}
+
+Restano due attributi derivabili mantenuti per comodità di lettura, senza un'analisi dei costi dedicata. \texttt{CONTRATTO.saldo} è uguale a $\text{importo\_definitivo} - \text{acconto}$ e un vincolo \texttt{CHECK} sulla stessa riga ne garantisce la coerenza. \texttt{REGALO.stato} dipende dalla somma delle quote confermate ed è aggiornato dagli stessi trigger che mantengono \texttt{totale\_raccolto}.
 
 \section{Raffinamento e Ristrutturazione dello Schema E/R}
 
@@ -313,9 +331,9 @@ La gerarchia totale e sovrapposta $(t, o)$ con radice \texttt{PERSONA} e sottoti
 \subsection{Eliminazione di Attributi Composti, Multivalore e Scelta delle Chiavi}
 \begin{itemize}[noitemsep]
 \sloppy
-    \item \textbf{Attributo composto \texttt{LOCATION.indirizzo}:} Appiattito negli attributi atomici \texttt{via}, \texttt{citta}, \texttt{cap} (oppure in un campo stringa normalizzato).
-    \item \textbf{Attributi multivalore (\texttt{allergie}, \texttt{servizi\_inclusi}, \texttt{allegati}, \texttt{tag\_stile}):} In prima forma normale (1NF) vengono normalizzati tramite relazioni dedicate o attributi strutturati dove non oggetto di ricerca atomica.
-    \item \textbf{Scelta chiave primaria di \texttt{COPPIA}:} Nel concettuale \texttt{COPPIA} è identificata esternamente da $(\text{coniuge\_1}, \text{coniuge\_2})$ ($2 \times 16 = 32$ caratteri). Per evitare la propagazione di chiavi esterne a 3--4 colonne su \texttt{EVENTO}, \texttt{TAVOLO}, \texttt{PARTECIPAZIONE} e \texttt{QUOTA\_REGALO}, si adotta l'identificatore naturale sintetico \texttt{username} come \textbf{Primary Key} di \texttt{COPPIA}, mantenendo la coppia $(\text{cf\_coniuge1}, \text{cf\_coniuge2})$ come chiave alternativa (\texttt{UNIQUE}) con vincolo \texttt{cf\_coniuge1 < cf\_coniuge2}.
+    \item \textbf{Attributo composto \texttt{LOCATION.indirizzo}:} Le quattro componenti (\texttt{via}, \texttt{civico}, \texttt{citta}, \texttt{cap}) sono accorpate in un unico campo di testo \texttt{indirizzo}, perché l'indirizzo viene solo mostrato per intero e nessuna operazione filtra su una sua parte.
+    \item \textbf{Attributi multivalore (\texttt{allergie}, \texttt{servizi\_inclusi}, \texttt{allegati}, \texttt{tag\_stile}):} Per semplicità sono memorizzati come campi di testo con i valori separati da virgole, perché nessuna operazione cerca o conta i singoli valori: per il sistema la stringa è un valore unico. Se servisse interrogarli (ad esempio contare gli ospiti celiaci per il catering), la soluzione corretta secondo la prima forma normale (1NF) sarebbe una relazione dedicata, come \texttt{ALLERGIA}(\underline{\texttt{codice\_fiscale}, \texttt{username\_coppia}, \texttt{data\_evento}, \texttt{allergene}}).
+    \item \textbf{Scelta chiave primaria di \texttt{COPPIA}:} Nel concettuale \texttt{COPPIA} è identificata esternamente da $(\text{coniuge\_1}, \text{coniuge\_2})$ ($2 \times 16 = 32$ caratteri). Per evitare la propagazione di chiavi esterne a 3--4 colonne su \texttt{EVENTO}, \texttt{TAVOLO}, \texttt{PARTECIPAZIONE} e \texttt{QUOTA\_REGALO}, si adotta l'identificatore secondario \texttt{username}, già presente nello schema concettuale, come \textbf{Primary Key} di \texttt{COPPIA}, mantenendo la coppia $(\text{cf\_coniuge1}, \text{cf\_coniuge2})$ come chiave alternativa (\texttt{UNIQUE}) con vincolo \texttt{cf\_coniuge1 < cf\_coniuge2}.
 \end{itemize}
 
 \subsection{Eliminazione degli Identificatori Esterni (Entità Deboli)}
