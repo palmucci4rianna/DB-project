@@ -24,7 +24,11 @@ Di seguito si riporta la trascrizione del colloquio preliminare intercorso con l
 
 \textbf{7. Lista Nozze e Donazioni:} \textit{Offriamo inoltre una lista nozze online: la coppia può inserire regali specifici (interi o frazionabili in quote libere) oppure richiedere semplicemente quote libere destinate al viaggio di nozze. Soltanto gli invitati del matrimonio possono effettuare donazioni e lasciare un messaggio di auguri.}
 
-\textbf{8. Recensioni e Portfolio:} \textit{Infine, a matrimonio concluso, raccogliamo il giudizio e la recensione degli sposi con una valutazione numerica e archiviamo le fotografie ufficiali più significative per arricchire il nostro portfolio aziendale.»}
+\textbf{8. Recensioni e Portfolio:} \textit{Infine, a matrimonio concluso, raccogliamo il giudizio e la recensione degli sposi con una valutazione numerica e archiviamo le fotografie ufficiali più significative per arricchire il nostro portfolio aziendale.}
+
+\textbf{9. Incarico, Pacchetti e Compenso dell'Agenzia:} \textit{Per il nostro lavoro la coppia firma con noi un incarico, basato su uno dei pacchetti che offriamo: ogni pacchetto ha un prezzo base e copre certe categorie di fornitori, poi il compenso finale si concorda caso per caso. Quasi nessuno paga tutto subito: di solito riceviamo un acconto, una o più rate e il saldo, e dobbiamo sapere sempre quanto manca. Su alcuni contratti anche il fornitore ci riconosce una commissione. Con i fornitori, poi, le collaborazioni iniziano e finiscono: non vogliamo firmare contratti con chi in quel momento non lavora più con noi.}
+
+\textbf{10. Organizzazione Interna, Contatti con la Coppia e Bomboniere:} \textit{Ognuno di noi può ricoprire più ruoli, per esempio Lead Planner o coordinatore sul campo, e per ogni ruolo c'è un numero massimo di matrimoni da seguire insieme. Registriamo ferie, malattie e altre assenze, così non affidiamo un matrimonio a chi quel giorno non c'è. Teniamo traccia degli appuntamenti con gli sposi, con un breve resoconto, e delle comunicazioni più importanti, per non dover ricostruire dopo che cosa era stato deciso. Infine le bomboniere: ne abbiamo di vari tipi e per ogni invitato segniamo quale riceverà.»}
 \end{quote}
 
 \section{Rilevamento delle Ambiguità e Normalizzazione}
@@ -50,6 +54,8 @@ L'analisi del testo dell'intervista ha evidenziato diverse ambiguità terminolog
 6. Tavoli & \textit{Conferma e Posto tavolo} & Incoerenza logica: assegnare un posto al tavolo a chi non ha ancora confermato la partecipazione. & Vincolo di integrità: lo stato RSVP risiede in \texttt{PARTECIPAZIONE}; assegnazione tavolo vincolata a \texttt{stato='CONFERMATO'}. \\
 \addlinespace
 7. Donazioni & \textit{Lista nozze e Donazioni} & Accoppiamento rigido: impossibilità di donare quote monetarie generiche senza scegliere un regalo. & Entità \texttt{QUOTA\_REGALO} vincolata a \texttt{PARTECIPAZIONE} con \texttt{nome\_regalo} facoltativo (quota libera ammessa). \\
+\addlinespace
+9. Compenso & \textit{Acconto, rate e saldo} & Stesse parole per due flussi di denaro diversi: ciò che la coppia paga all'agenzia e ciò che è dovuto ai fornitori. & Entità distinte: \texttt{INCARICO} con i suoi \texttt{PAGAMENTO} (coppia--agenzia) e \texttt{CONTRATTO} (fornitori). \\
 \bottomrule
 \end{tabularx}
 \caption{Tabella di risoluzione delle ambiguità e normalizzazione dei termini.}
