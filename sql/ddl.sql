@@ -475,8 +475,9 @@ CREATE TABLE PARTECIPAZIONE (
     tavolo_nome         VARCHAR(50)     NULL,
     bomboniera_tipologia VARCHAR(50)    NULL,
     CONSTRAINT pk_partecipazione PRIMARY KEY (codice_fiscale, username_coppia, data_evento),
+    -- RESTRICT e non CASCADE: le cancellazioni a cascata non attivano i trigger delle ridondanze
     CONSTRAINT fk_part_invitato FOREIGN KEY (codice_fiscale)
-        REFERENCES INVITATO (codice_fiscale) ON DELETE CASCADE ON UPDATE CASCADE,
+        REFERENCES INVITATO (codice_fiscale) ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_part_evento FOREIGN KEY (username_coppia, data_evento)
         REFERENCES EVENTO (username_coppia, data) ON DELETE CASCADE ON UPDATE RESTRICT,
     CONSTRAINT fk_part_tavolo FOREIGN KEY (username_coppia, data_evento, tavolo_nome)
@@ -531,8 +532,9 @@ CREATE TABLE QUOTA_REGALO (
     stato               VARCHAR(20)     NOT NULL DEFAULT 'confermato',
     nome_regalo         VARCHAR(120)    NULL,
     CONSTRAINT pk_quota_regalo PRIMARY KEY (codice_fiscale, username_coppia, data_evento, data_prenotazione),
+    -- RESTRICT e non CASCADE: le cancellazioni a cascata non attivano i trigger delle ridondanze
     CONSTRAINT fk_qr_partecipazione FOREIGN KEY (codice_fiscale, username_coppia, data_evento)
-        REFERENCES PARTECIPAZIONE (codice_fiscale, username_coppia, data_evento) ON DELETE CASCADE ON UPDATE CASCADE,
+        REFERENCES PARTECIPAZIONE (codice_fiscale, username_coppia, data_evento) ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_qr_regalo FOREIGN KEY (username_coppia, data_evento, nome_regalo)
         REFERENCES REGALO (username_coppia, data_evento, nome) ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT chk_qr_quota CHECK (quota > 0),
@@ -663,10 +665,12 @@ BEGIN
         END IF;
 
         SELECT COUNT(*) INTO v_attive_dip
-        FROM ASSEGNAZIONE
-        WHERE dipendente_cf = NEW.dipendente_cf
-          AND nome_ruolo = NEW.nome_ruolo
-          AND data_fine IS NULL;
+        FROM ASSEGNAZIONE a
+        JOIN EVENTO e ON e.username_coppia = a.username_coppia AND e.data = a.data_evento
+        WHERE a.dipendente_cf = NEW.dipendente_cf
+          AND a.nome_ruolo = NEW.nome_ruolo
+          AND a.data_fine IS NULL
+          AND e.stato IN ('in_pianificazione', 'confermato');
 
         SELECT max_eventi_contemporanei INTO v_max_permessi
         FROM RUOLO WHERE nome = NEW.nome_ruolo;
@@ -843,6 +847,29 @@ BEGIN
     END IF;
 END //
 
+CREATE TRIGGER trg_pagamento_before_update
+BEFORE UPDATE ON PAGAMENTO
+FOR EACH ROW
+BEGIN
+    DECLARE v_compenso DECIMAL(10,2) DEFAULT 0.00;
+    DECLARE v_altri DECIMAL(10,2) DEFAULT 0.00;
+
+    SELECT compenso_pattuito INTO v_compenso
+    FROM INCARICO
+    WHERE username_coppia = NEW.username_coppia AND data_evento = NEW.data_evento;
+
+    -- Somma degli altri pagamenti dell incarico, esclusa la riga che si sta modificando
+    SELECT COALESCE(SUM(importo), 0.00) INTO v_altri
+    FROM PAGAMENTO
+    WHERE username_coppia = NEW.username_coppia AND data_evento = NEW.data_evento
+      AND NOT (username_coppia = OLD.username_coppia AND data_evento = OLD.data_evento AND data = OLD.data);
+
+    IF (v_altri + NEW.importo) > v_compenso THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = '[V-14] La somma dei pagamenti supera il compenso pattuito per l incarico.';
+    END IF;
+END //
+
 -- [V-03] Plafond massimo regalo su QUOTA_REGALO (quote libere con nome_regalo NULL ammesse)
 CREATE TRIGGER trg_quota_regalo_before_insert
 BEFORE INSERT ON QUOTA_REGALO
@@ -872,6 +899,44 @@ BEGIN
           AND stato = 'confermato';
 
         IF (v_somma_attuale + NEW.quota) > v_prezzo THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = '[V-03] La somma delle quote supera il prezzo del regalo.';
+        END IF;
+    END IF;
+END //
+
+CREATE TRIGGER trg_quota_regalo_before_update
+BEFORE UPDATE ON QUOTA_REGALO
+FOR EACH ROW
+BEGIN
+    DECLARE v_prezzo DECIMAL(10,2) DEFAULT 0.00;
+    DECLARE v_tipologia VARCHAR(20);
+    DECLARE v_altre DECIMAL(10,2) DEFAULT 0.00;
+
+    -- Una quota annullata o in attesa non pesa sul regalo: si controllano solo quelle confermate
+    IF NEW.nome_regalo IS NOT NULL AND NEW.stato = 'confermato' THEN
+        SELECT prezzo, tipologia INTO v_prezzo, v_tipologia
+        FROM REGALO
+        WHERE username_coppia = NEW.username_coppia
+          AND data_evento = NEW.data_evento
+          AND nome = NEW.nome_regalo;
+
+        IF v_tipologia = 'INTERO' AND NEW.quota <> v_prezzo THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = '[V-03] Regalo INTERO non frazionabile: la quota deve corrispondere al prezzo intero.';
+        END IF;
+
+        -- Somma delle altre quote confermate, esclusa la riga che si sta modificando
+        SELECT COALESCE(SUM(quota), 0.00) INTO v_altre
+        FROM QUOTA_REGALO
+        WHERE username_coppia = NEW.username_coppia
+          AND data_evento = NEW.data_evento
+          AND nome_regalo = NEW.nome_regalo
+          AND stato = 'confermato'
+          AND NOT (codice_fiscale = OLD.codice_fiscale AND username_coppia = OLD.username_coppia
+                   AND data_evento = OLD.data_evento AND data_prenotazione = OLD.data_prenotazione);
+
+        IF (v_altre + NEW.quota) > v_prezzo THEN
             SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = '[V-03] La somma delle quote supera il prezzo del regalo.';
         END IF;
