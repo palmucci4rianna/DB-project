@@ -21,6 +21,7 @@ I sorgenti applicativi sono organizzati nei seguenti package:
     \item \texttt{db\_lab.data.DAOUtils}: Utility factory per connessioni JDBC e metodo generico \texttt{executeGenericQuery(...)}.
     \item \texttt{db\_lab.data.QueryResult}: Record immutabile Java 21 che trasporta metadati delle colonne, righe di dati, conteggio record e tempo di esecuzione in millisecondi, con serializzazione diretta in vettori compatibili con \texttt{DefaultTableModel}.
     \item \texttt{db\_lab.dao.StatisticheDAO}: Motore dedicato all'esecuzione e metadati delle 8 query analitiche (\texttt{STAT-01}..\texttt{STAT-08}) e delle 6 interrogazioni semplici di consultazione (\texttt{SEL-01}..\texttt{SEL-06}).
+    \item \texttt{db\_lab.dao.CustomQueryDAO}: Persistenza locale (\texttt{sql/custom-queries.properties}) ed esecuzione delle query personalizzate (\texttt{CUST-01}, \texttt{CUST-02}, \dots) salvate dalla Console SQL.
     \item \texttt{db\_lab.dao.EventoDAO}: Consultazione anagrafica matrimoni, budget allocato, planner assegnati e totale contratti.
     \item \texttt{db\_lab.dao.TavoliDAO}: Navigazione tavoli della sala, elenco invitati per matrimonio e metodo transazionale di assegnazione posto \texttt{assegnaTavolo(...)}.
     \item \texttt{db\_lab.dao.FornitoreDAO}: Anagrafica fornitori per categoria merceologica e contratti per matrimonio.
@@ -48,7 +49,7 @@ All'avvio dell'applicazione (\texttt{LoginDialog.java}) e in qualsiasi momento t
 \subsection{Scheda 1: Query \& Operazioni (STAT / SEL / OP)}
 Costituisce il cruscotto operativo e direzionale per la direzione e i planner. Consente di:
 \begin{itemize}[noitemsep]
-    \item Selezionare tramite menu a discesa una qualsiasi delle 8 interrogazioni statistiche (\texttt{STAT-01}..\texttt{STAT-08}), delle 6 interrogazioni semplici di consultazione (\texttt{SEL-01}..\texttt{SEL-06}) oppure delle 13 operazioni transazionali (\texttt{OP-01}..\texttt{OP-13}).
+    \item Selezionare tramite menu a discesa una qualsiasi delle 8 interrogazioni statistiche (\texttt{STAT-01}..\texttt{STAT-08}), delle 6 interrogazioni semplici di consultazione (\texttt{SEL-01}..\texttt{SEL-06}), delle eventuali query personalizzate salvate (\texttt{CUST-XX}) oppure delle 13 operazioni transazionali (\texttt{OP-01}..\texttt{OP-13}).
     \item Visualizzare il titolo, la descrizione estesa dell'obiettivo aziendale, il codice SQL eseguito e, per le operazioni \texttt{OP-01}..\texttt{OP-13}, il pannello dinamico dei parametri di ingresso.
     \item Premere il pulsante \textbf{«Esegui»} per eseguire la query o la transazione e popolare istantaneamente la tabella risultati.
     \item Ordinare dinamicamente le righe cliccando sulle intestazioni di colonna (\texttt{TableRowSorter}).
@@ -92,6 +93,7 @@ Inserita per agevolare le fasi di collaudo e la discussione orale d'esame con i 
 \begin{itemize}[noitemsep]
     \item Area di testo per inserire qualsiasi query libera \texttt{SELECT}.
     \item Pulsanti di accesso rapido per interrogazioni frequenti (Elenco Coppie, Attività Checklist con Ritardi, Fornitori attivi, Recensioni).
+    \item Pulsante \textbf{«Salva in Query \& Operazioni (CUST-XX)»}: consente all'amministratore di assegnare titolo e descrizione a una query \texttt{SELECT} e salvarla in \texttt{sql/custom-queries.properties}, rendendola immediatamente selezionabile nella Scheda 1.
     \item Rendering automatico e dinamico della struttura delle colonne e dei dati restituiti.
 \end{itemize}
 

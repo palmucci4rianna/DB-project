@@ -93,6 +93,7 @@ Alcune scelte e alcuni limiti vanno dichiarati:
     \item \textbf{Cancellazioni a cascata e trigger:} in InnoDB le azioni a cascata delle chiavi esterne non attivano i trigger. Per questo le chiavi esterne \texttt{fk\_part\_invitato} e \texttt{fk\_qr\_partecipazione} usano \texttt{ON DELETE RESTRICT}: se le quote o le partecipazioni venissero eliminate a cascata, \texttt{totale\_raccolto} e \texttt{n\_invitati\_confermati} non verrebbero aggiornati.
     \item \textbf{Assegnazioni contemporanee allo stesso tavolo (V-11):} i trigger leggono la capienza con \texttt{SELECT ... FOR UPDATE}, che blocca la riga di \texttt{TAVOLO} fino alla fine della transazione, e contano i posti occupati con \texttt{FOR SHARE}. Se due operatori assegnano insieme l'ultimo posto, il secondo attende il primo e viene rifiutato. Senza il blocco entrambi conterebbero gli stessi occupanti e la capienza verrebbe superata.
     \item \textbf{Orari dopo la mezzanotte:} il controllo \texttt{ora\_fine > ora\_inizio} non ammette fasce che finiscono il giorno dopo (es. 19:00--02:00). È una semplificazione: in questi casi si registra come fine le 23:59.
+    \item \textbf{Coerenza di \texttt{RECENSIONE.stagione}:} un vincolo \texttt{CHECK} verifica che la stagione dichiarata corrisponda al mese di \texttt{data\_evento} (Primavera: mesi 3--5, Estate: 6--8, Autunno: 9--11, Inverno: 12, 1, 2); per l'errore MySQL 8 3823 anche \texttt{fk\_rec\_evento} adotta \texttt{ON UPDATE RESTRICT}.
 \end{itemize}
 
 \subsection{Verifica Collaborazione Attiva e Coerenza Contratto [V-12, V-13]}
