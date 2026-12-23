@@ -169,7 +169,8 @@ ORDER BY TotaleQuoteRegaloVersate DESC, MatrimoniCuiRisultaInvitato DESC;
 -- =============================================================================
 
 -- [OP-01] Registrazione nuova coppia con due coniugi
--- INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES (?, ?, ?, ?, ?);
+-- (una volta per coniuge; se la persona esiste gia, per esempio perche era stata invitata altrove, resta com'e)
+-- INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE nome = nome;
 -- INSERT INTO COPPIA (username, cf_coniuge1, cf_coniuge2, data_registrazione, data_prevista, budget_indicativo) VALUES (?, ?, ?, CURRENT_DATE, ?, ?);
 
 -- [OP-02] Creazione evento, assegnazione staff con ruolo e prenotazione location

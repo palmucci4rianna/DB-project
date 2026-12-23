@@ -295,7 +295,7 @@ Sono stati valutati quantitativamente quattro attributi candidati di ridondanza,
 \begin{itemize}[noitemsep]
 \sloppy
     \item \textbf{Dato Derivabile:} $\text{COUNT}(p \in \text{PARTECIPAZIONE} : p.\text{siede} = t)$.
-    \item \textbf{Analisi Comparativa:} Un tavolo ospita mediamente 10 persone ($S_1 = 48.000$ vs $S_2 = 36.000$ su $F = 4.000/\text{anno}$). Il risparmio (12.000 accessi l'anno) è marginale rispetto alle prime due ridondanze e non giustifica l'introduzione di \textit{row-lock} concorrenti su \texttt{TAVOLO} durante il seating planning. \textbf{Decisione: SCARTATA}.
+    \item \textbf{Analisi Comparativa:} Un tavolo ospita mediamente 10 persone ($S_1 = 48.000$ vs $S_2 = 36.000$ su $F = 4.000/\text{anno}$). Il risparmio (12.000 accessi l'anno, il 25\%) è modesto rispetto a quello delle prime due ridondanze (oltre il 90\%) e non giustifica altri tre trigger da mantenere e la scrittura, con il relativo blocco, di due righe di \texttt{TAVOLO} a ogni spostamento. \textbf{Decisione: SCARTATA}.
 \end{itemize}
 
 \begin{table}[h!]
@@ -308,7 +308,7 @@ Sono stati valutati quantitativamente quattro attributi candidati di ridondanza,
 \texttt{totale\_raccolto} & \texttt{LISTA\_NOZZE} & 273.600 & 14.400 & \textbf{ACCETTATA:} $-94.7\%$ accessi in visualizzazione lista. \\
 \texttt{n\_invitati\_confermati} & \texttt{EVENTO} & 312.800 & 22.400 & \textbf{ACCETTATA:} $-92.8\%$ accessi in dashboard evento. \\
 \texttt{totale\_versato} & \texttt{INCARICO} & 1.400 & 900 & \textbf{SCARTATA:} Risparmio trascurabile, media di sole 2.5 rate per incarico. \\
-\texttt{posti\_occupati} & \texttt{TAVOLO} & 48.000 & 36.000 & \textbf{SCARTATA:} Evita lock concorrenti durante il seating. \\
+\texttt{posti\_occupati} & \texttt{TAVOLO} & 48.000 & 36.000 & \textbf{SCARTATA:} Risparmio modesto; ogni spostamento scriverebbe due tavoli. \\
 \bottomrule
 \end{tabularx}
 \caption{Quadro sinottico dell'analisi quantitativa delle ridondanze.}
@@ -623,8 +623,10 @@ ORDER BY orario_previsto ASC;
 Oltre alle 8 interrogazioni analitiche aggregate, si riporta la traduzione SQL parametrica (\texttt{?}) di tutte le 13 operazioni transazionali quotidiane del sistema:
 \begin{lstlisting}
 -- OP-01: Registrazione nuova coppia
+-- (primo INSERT eseguito per ogni coniuge: se la persona esiste gia, resta com'e)
 INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono)
-VALUES (?, ?, ?, ?, ?);
+VALUES (?, ?, ?, ?, ?)
+ON DUPLICATE KEY UPDATE nome = nome;
 INSERT INTO COPPIA (
     username, cf_coniuge1, cf_coniuge2,
     data_registrazione, data_prevista, budget_indicativo

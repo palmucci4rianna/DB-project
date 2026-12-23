@@ -372,7 +372,7 @@ $$\Delta \text{Costo} = 312.800 - 22.400 = \mathbf{+290.400 \text{ accessi rispa
   - Totale $S_2$: $32.000 + 4.000 = \mathbf{36.000}$.
 
 > **Decisione Formale: SCARTATA.**
-> Il risparmio annuo ($12.000$ accessi) è marginale rispetto alle prime due ridondanze e non giustifica l'introduzione di **colli di bottiglia di concorrenza** (row-lock su `TAVOLO`) durante le sessioni intensive di assegnazione posti da parte del Wedding Planner, dove più operatori potrebbero assegnare contemporaneamente ospiti a tavoli diversi.
+> Il risparmio annuo ($12.000$ accessi, il 25%) è modesto rispetto a quello delle prime due ridondanze (oltre il 90%) e non giustifica altri tre trigger da mantenere e la scrittura, con il relativo blocco, di **due righe di `TAVOLO`** a ogni spostamento.
 
 ---
 
@@ -756,7 +756,9 @@ Oltre alle 8 interrogazioni analitiche aggregate (`STAT-01`..`STAT-08`), il sist
 
 ```sql
 -- OP-01: Registrazione nuova coppia con due coniugi e apertura incarico
-INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES (?, ?, ?, ?, ?);
+-- (primo INSERT eseguito per ogni coniuge: se la persona esiste già, resta com'è)
+INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES (?, ?, ?, ?, ?)
+ON DUPLICATE KEY UPDATE nome = nome;
 INSERT INTO COPPIA (username, cf_coniuge1, cf_coniuge2, data_registrazione, data_prevista, budget_indicativo)
 VALUES (?, ?, ?, CURRENT_DATE, ?, ?);
 

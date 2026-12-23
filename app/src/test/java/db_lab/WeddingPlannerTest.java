@@ -134,6 +134,32 @@ public class WeddingPlannerTest {
     }
 
     @Test
+    @DisplayName("Verifica OP-01: un coniuge già presente in PERSONA non blocca la registrazione")
+    public void testRegistraCoppiaConPersonaEsistente() throws SQLException {
+        if (conn == null) return;
+        var values = new java.util.HashMap<String, String>();
+        values.put("cf1", "INVMRT80A01F205X"); // Matteo Rinaldi, già invitato ad altri matrimoni
+        values.put("nome1", "Matteo");
+        values.put("cognome1", "Rinaldi");
+        values.put("cf2", "TSTCNG90A41F205Z");
+        values.put("nome2", "Coniuge");
+        values.put("cognome2", "Di Prova");
+        values.put("username", "test_op01");
+        try {
+            var result = OperazioniDAO.executeOperation(conn, "OP-01", values);
+            assertThat(result.verificationResult().rowCount()).isEqualTo(1);
+            var matteo = DAOUtils.executeGenericQuery(conn,
+                "SELECT email FROM PERSONA WHERE codice_fiscale = ?", "INVMRT80A01F205X");
+            assertThat(matteo.rows().get(0)[0]).isEqualTo("matteo.rinaldi@email.it");
+        } finally {
+            try (var st = conn.createStatement()) {
+                st.executeUpdate("DELETE FROM COPPIA WHERE username = 'test_op01'");
+                st.executeUpdate("DELETE FROM PERSONA WHERE codice_fiscale = 'TSTCNG90A41F205Z'");
+            }
+        }
+    }
+
+    @Test
     @DisplayName("Verifica GestioneDatiDAO: metadati tabelle e CRUD nel rispetto dei vincoli")
     public void testGestioneDatiDAO() {
         if (conn == null) return;

@@ -29,14 +29,21 @@ public final class OperazioniDAO {
 
     public static final Map<String, OpInfo> OPERATIONS = new LinkedHashMap<>();
 
+    // Un coniuge può essere già in PERSONA, per esempio perché invitato a un altro matrimonio: in quel caso
+    // la riga resta com'è. Rispetto a INSERT IGNORE, gli altri errori (come un CF troppo corto) restano visibili.
+    private static final String INSERT_PERSONA_SE_NUOVA =
+        "INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE nome = nome";
+
     static {
         OPERATIONS.put("OP-01", new OpInfo(
             "OP-01",
             "Registrazione nuova coppia con due coniugi",
-            "Inserisce due persone (coniuge 1 e coniuge 2) e registra la relativa coppia in un'unica transazione.",
+            "Inserisce i due coniugi (se non sono già presenti come persone) e registra la relativa coppia in un'unica transazione.",
             """
-            INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES (?, ?, ?, ?, ?);
-            INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES (?, ?, ?, ?, ?);
+            INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES (?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE nome = nome;
+            INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES (?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE nome = nome;
             INSERT INTO COPPIA (username, cf_coniuge1, cf_coniuge2, data_registrazione, data_prevista, budget_indicativo)
             VALUES (?, ?, ?, CURRENT_DATE, ?, ?);
             """,
@@ -327,17 +334,17 @@ public final class OperazioniDAO {
                     String c1 = cf1.compareTo(cf2) < 0 ? cf1 : cf2;
                     String c2 = cf1.compareTo(cf2) < 0 ? cf2 : cf1;
                     affected += execUpdate(conn,
-                        "INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES (?, ?, ?, ?, ?)",
+                        INSERT_PERSONA_SE_NUOVA,
                         cf1, req(v, "nome1"), req(v, "cognome1"), opt(v, "email1"), opt(v, "tel1"));
                     affected += execUpdate(conn,
-                        "INSERT INTO PERSONA (codice_fiscale, nome, cognome, email, telefono) VALUES (?, ?, ?, ?, ?)",
+                        INSERT_PERSONA_SE_NUOVA,
                         cf2, req(v, "nome2"), req(v, "cognome2"), opt(v, "email2"), opt(v, "tel2"));
                     affected += execUpdate(conn,
                         "INSERT INTO COPPIA (username, cf_coniuge1, cf_coniuge2, data_registrazione, data_prevista, budget_indicativo) VALUES (?, ?, ?, CURRENT_DATE, ?, ?)",
                         req(v, "username"), c1, c2, optDate(v, "data_prevista"), optDec(v, "budget"));
                     conn.commit();
                     verify = DAOUtils.executeGenericQuery(conn,
-                        "SELECT username, cf_coniuge1, cf_coniuge2, data_registrazione, data_prevista, budget_indicativo FROM COPPIA WHERE username = ?",
+                        "SELECT c.username, c.cf_coniuge1, CONCAT(p1.nome, ' ', p1.cognome) AS coniuge1, c.cf_coniuge2, CONCAT(p2.nome, ' ', p2.cognome) AS coniuge2, c.data_registrazione, c.data_prevista, c.budget_indicativo FROM COPPIA c JOIN PERSONA p1 ON c.cf_coniuge1 = p1.codice_fiscale JOIN PERSONA p2 ON c.cf_coniuge2 = p2.codice_fiscale WHERE c.username = ?",
                         req(v, "username"));
                 }
                 case "OP-02" -> {
