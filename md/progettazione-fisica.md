@@ -166,12 +166,10 @@ Esempi di transazioni atomiche progettate:
    * Chiusura assegnazione precedente: `UPDATE ASSEGNAZIONE SET data_fine = CURRENT_DATE, motivo_cambio = ? WHERE username_coppia = ? AND data_evento = ? AND nome_ruolo = ? AND data_fine IS NULL`.
    * Inserimento contestuale del nuovo incaricato: `INSERT INTO ASSEGNAZIONE (username_coppia, data_evento, dipendente_cf, data_inizio, nome_ruolo) VALUES (?, ?, ?, CURRENT_DATE, ?)`.
    * Esecuzione atomica: se una delle due istruzioni fallisce, l'intero avvicendamento è annullato.
-2. **Transazione Assegnazione Tavoli con Locking Pessimistico:**
-   * Selezione della capienza del tavolo con lock esclusivo:
-     `SELECT capienza FROM TAVOLO WHERE username_coppia = ? AND data_evento = ? AND nome = ? FOR UPDATE;`
-   * Conteggio invitati seduti e verifica capienza residua.
-   * Assegnazione dell'ospite: `UPDATE PARTECIPAZIONE SET tavolo_nome = ? WHERE codice_fiscale = ? AND username_coppia = ? AND data_evento = ?;`
-   * `commit();` (rilascio immediato del lock).
+2. **Assegnazione Tavoli con Locking Pessimistico** (dentro i trigger `trg_partecipazione_before_insert` e `trg_partecipazione_before_update`):
+   * Lettura della capienza con blocco esclusivo della riga del tavolo: `SELECT capienza INTO v_capienza FROM TAVOLO WHERE ... FOR UPDATE;`
+   * Conteggio dei posti occupati con lettura aggiornata: `SELECT COUNT(*) INTO v_occupati FROM PARTECIPAZIONE WHERE ... FOR SHARE;`
+   * Se c'è posto l'assegnazione prosegue, altrimenti il trigger dà errore. Il blocco si libera con `COMMIT` o `ROLLBACK`: una seconda assegnazione allo stesso tavolo aspetta quel momento.
 
 ---
 

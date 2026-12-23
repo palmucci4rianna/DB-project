@@ -708,16 +708,20 @@ BEGIN
     DECLARE v_capienza INT DEFAULT 0;
     DECLARE v_occupati INT DEFAULT 0;
     IF NEW.tavolo_nome IS NOT NULL THEN
+        -- FOR UPDATE blocca la riga del tavolo: due assegnazioni contemporanee si mettono in coda
         SELECT capienza INTO v_capienza
         FROM TAVOLO
         WHERE username_coppia = NEW.username_coppia
           AND data_evento = NEW.data_evento
-          AND nome = NEW.tavolo_nome;
+          AND nome = NEW.tavolo_nome
+        FOR UPDATE;
+        -- FOR SHARE legge i posti gia confermati da altre transazioni, non una copia vecchia
         SELECT COUNT(*) INTO v_occupati
         FROM PARTECIPAZIONE
         WHERE username_coppia = NEW.username_coppia
           AND data_evento = NEW.data_evento
-          AND tavolo_nome = NEW.tavolo_nome;
+          AND tavolo_nome = NEW.tavolo_nome
+        FOR SHARE;
         IF v_occupati >= v_capienza THEN
             SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = '[V-11] Tavolo completo: capienza massima raggiunta.';
@@ -732,16 +736,20 @@ BEGIN
     DECLARE v_capienza INT DEFAULT 0;
     DECLARE v_occupati INT DEFAULT 0;
     IF NEW.tavolo_nome IS NOT NULL AND (OLD.tavolo_nome IS NULL OR NEW.tavolo_nome <> OLD.tavolo_nome) THEN
+        -- FOR UPDATE blocca la riga del tavolo: due assegnazioni contemporanee si mettono in coda
         SELECT capienza INTO v_capienza
         FROM TAVOLO
         WHERE username_coppia = NEW.username_coppia
           AND data_evento = NEW.data_evento
-          AND nome = NEW.tavolo_nome;
+          AND nome = NEW.tavolo_nome
+        FOR UPDATE;
+        -- FOR SHARE legge i posti gia confermati da altre transazioni, non una copia vecchia
         SELECT COUNT(*) INTO v_occupati
         FROM PARTECIPAZIONE
         WHERE username_coppia = NEW.username_coppia
           AND data_evento = NEW.data_evento
-          AND tavolo_nome = NEW.tavolo_nome;
+          AND tavolo_nome = NEW.tavolo_nome
+        FOR SHARE;
         IF v_occupati >= v_capienza THEN
             SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = '[V-11] Tavolo completo: capienza massima raggiunta.';
