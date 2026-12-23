@@ -129,13 +129,13 @@ INSERT INTO LOCATION (nome, indirizzo, capienza_max, prezzo_affitto, servizi_inc
 ('Palazzo Comunale Sala Rossa', 'Piazza Maggiore 6, Bologna (BO)', 80, 600.00, 'Impianto audio, Addobbo istituzionale');
 
 -- 15. SI_SVOLGE
-INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, ora_inizio, ora_fine, uso) VALUES
-('marco_elena', '2025-06-14', 'Basilica di San Domenico', '11:00:00', '12:30:00', 'Cerimonia religiosa'),
-('marco_elena', '2025-06-14', 'Villa Aurelia', '13:30:00', '23:30:00', 'Ricevimento e festa serale'),
-('luca_chiara', '2025-09-20', 'Castello di Bentivoglio', '16:00:00', '23:59:00', 'Rito simbolico e banchetto'),
-('davide_giulia', '2026-05-16', 'Palazzo Comunale Sala Rossa', '10:30:00', '12:00:00', 'Cerimonia civile'),
-('davide_giulia', '2026-05-16', 'Tenuta dei Pini', '13:00:00', '22:30:00', 'Pranzo nuziale'),
-('alessandro_federica', '2026-07-11', 'Villa Aurelia', '17:00:00', '23:59:00', 'Cerimonia in giardino e cena');
+INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, indirizzo_location, ora_inizio, ora_fine, uso) VALUES
+('marco_elena', '2025-06-14', 'Basilica di San Domenico', 'Piazza San Domenico 13, Bologna (BO)', '11:00:00', '12:30:00', 'Cerimonia religiosa'),
+('marco_elena', '2025-06-14', 'Villa Aurelia', 'Via dei Colli 14, Bologna (BO)', '13:30:00', '23:30:00', 'Ricevimento e festa serale'),
+('luca_chiara', '2025-09-20', 'Castello di Bentivoglio', 'Via Saliceto 3, Bentivoglio (BO)', '16:00:00', '23:59:00', 'Rito simbolico e banchetto'),
+('davide_giulia', '2026-05-16', 'Palazzo Comunale Sala Rossa', 'Piazza Maggiore 6, Bologna (BO)', '10:30:00', '12:00:00', 'Cerimonia civile'),
+('davide_giulia', '2026-05-16', 'Tenuta dei Pini', 'Via delle Vigne 22, Imola (BO)', '13:00:00', '22:30:00', 'Pranzo nuziale'),
+('alessandro_federica', '2026-07-11', 'Villa Aurelia', 'Via dei Colli 14, Bologna (BO)', '17:00:00', '23:59:00', 'Cerimonia in giardino e cena');
 
 -- 16. TAVOLO
 INSERT INTO TAVOLO (username_coppia, data_evento, nome, capienza, posizione) VALUES

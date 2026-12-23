@@ -148,7 +148,7 @@ La Tabella~\ref{tab:dizionario_entita} riporta il dizionario completo di tutte l
 \midrule
 \texttt{EVENTO} & Progetto nuziale o evento correlato organizzato per la coppia. & \texttt{(COPPIA, data)} & \texttt{data}, \texttt{tipologia}, \texttt{budget\_approvato}, \texttt{n\_invitati\_previsti}, \texttt{n\_invitati\_confermati}, \texttt{stato}. \\
 \midrule
-\texttt{LOCATION} & Struttura ricettiva o sede fisica convenzionata. & \texttt{nome} & \texttt{nome}, \texttt{indirizzo (via, civico, citta, cap)}, \texttt{capienza\_max}, \texttt{prezzo\_affitto}, \texttt{servizi\_inclusi[0-1][N]}. \\
+\texttt{LOCATION} & Struttura ricettiva o sede fisica convenzionata. & \texttt{(nome, indirizzo)} & \texttt{nome}, \texttt{indirizzo (via, civico, citta, cap)}, \texttt{capienza\_max}, \texttt{prezzo\_affitto}, \texttt{servizi\_inclusi[0-1][N]}. \\
 \midrule
 \texttt{TAVOLO} & Tavolo della sala ricevimento associato all'evento. & \texttt{(EVENTO, nome)} & \texttt{nome}, \texttt{capienza}, \texttt{posizione[0-1]}. \\
 \midrule

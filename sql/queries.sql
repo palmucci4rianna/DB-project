@@ -42,7 +42,7 @@ FROM EVENTO e
 LEFT JOIN (
     SELECT ss.username_coppia, ss.data_evento, SUM(l.prezzo_affitto) AS CostoLocation
     FROM SI_SVOLGE ss
-    JOIN LOCATION l ON ss.nome_location = l.nome
+    JOIN LOCATION l ON ss.nome_location = l.nome AND ss.indirizzo_location = l.indirizzo
     GROUP BY ss.username_coppia, ss.data_evento
 ) loc ON e.username_coppia = loc.username_coppia AND e.data = loc.data_evento
 LEFT JOIN (
@@ -104,14 +104,15 @@ ORDER BY NumeroEventi DESC;
 -- [STAT-06] Frequenza d'uso, capienza e canone medio delle Location
 SELECT 
     l.nome AS Location,
+    l.indirizzo AS Indirizzo,
     l.capienza_max AS CapienzaMassima,
     l.prezzo_affitto AS CanoneAffitto,
     COUNT(DISTINCT CONCAT(ss.username_coppia, ss.data_evento)) AS EventiOspitati,
     ROUND(COALESCE(AVG(e.n_invitati_confermati), 0), 1) AS MediaInvitatiConfermati
 FROM LOCATION l
-LEFT JOIN SI_SVOLGE ss ON l.nome = ss.nome_location
+LEFT JOIN SI_SVOLGE ss ON l.nome = ss.nome_location AND l.indirizzo = ss.indirizzo_location
 LEFT JOIN EVENTO e ON ss.username_coppia = e.username_coppia AND ss.data_evento = e.data
-GROUP BY l.nome, l.capienza_max, l.prezzo_affitto
+GROUP BY l.nome, l.indirizzo, l.capienza_max, l.prezzo_affitto
 ORDER BY EventiOspitati DESC, l.prezzo_affitto DESC;
 
 -- [STAT-07] Monitoraggio criticita e percentuale attivita checklist in ritardo
@@ -176,7 +177,7 @@ ORDER BY TotaleQuoteRegaloVersate DESC, MatrimoniCuiRisultaInvitato DESC;
 -- [OP-02] Creazione evento, assegnazione staff con ruolo e prenotazione location
 -- INSERT INTO EVENTO (username_coppia, data, tipologia, budget_approvato, n_invitati_previsti, n_invitati_confermati, stato, tipo_cerimonia) VALUES (?, ?, ?, ?, ?, 0, 'in_pianificazione', ?);
 -- INSERT INTO ASSEGNAZIONE (username_coppia, data_evento, dipendente_cf, data_inizio, nome_ruolo) VALUES (?, ?, ?, CURRENT_DATE, ?);
--- INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, ora_inizio, ora_fine, uso) VALUES (?, ?, ?, ?, ?, ?);
+-- INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, indirizzo_location, ora_inizio, ora_fine, uso) VALUES (?, ?, ?, ?, ?, ?, ?);
 
 -- [OP-03] Istanziazione automatica checklist da template
 -- INSERT INTO ATTIVITA_CHECKLIST (username_coppia, data_evento, titolo, descrizione, fase, priorita, scadenza, dipendente_cf, voce_template_nome, voce_template_titolo)

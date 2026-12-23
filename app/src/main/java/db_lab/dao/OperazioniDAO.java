@@ -73,8 +73,8 @@ public final class OperazioniDAO {
             VALUES (?, ?, ?, ?, ?, 0, 'in_pianificazione', ?);
             INSERT INTO ASSEGNAZIONE (username_coppia, data_evento, dipendente_cf, data_inizio, nome_ruolo)
             VALUES (?, ?, ?, CURRENT_DATE, ?);
-            INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, ora_inizio, ora_fine, uso)
-            VALUES (?, ?, ?, ?, ?, ?);
+            INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, indirizzo_location, ora_inizio, ora_fine, uso)
+            VALUES (?, ?, ?, ?, ?, ?, ?);
             """,
             List.of(
                 new ParamDef("username_coppia", "Username Coppia", "davide_giulia", false),
@@ -86,6 +86,7 @@ public final class OperazioniDAO {
                 new ParamDef("dipendente_cf", "CF Dipendente", "PLMMRC85A01H501Z", false),
                 new ParamDef("nome_ruolo", "Ruolo Staff", "Lead Planner", false),
                 new ParamDef("nome_location", "Location", "Villa Aurelia", false),
+                new ParamDef("indirizzo_location", "Indirizzo Location", "Via dei Colli 14, Bologna (BO)", false),
                 new ParamDef("ora_inizio", "Ora Inizio (HH:MM:SS)", "11:00:00", false),
                 new ParamDef("ora_fine", "Ora Fine (HH:MM:SS)", "23:30:00", false),
                 new ParamDef("uso", "Uso Location", "Cerimonia e Ricevimento", false)
@@ -357,8 +358,8 @@ public final class OperazioniDAO {
                         "INSERT INTO ASSEGNAZIONE (username_coppia, data_evento, dipendente_cf, data_inizio, nome_ruolo) VALUES (?, ?, ?, CURRENT_DATE, ?)",
                         coppia, data, req(v, "dipendente_cf"), req(v, "nome_ruolo"));
                     affected += execUpdate(conn,
-                        "INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, ora_inizio, ora_fine, uso) VALUES (?, ?, ?, ?, ?, ?)",
-                        coppia, data, req(v, "nome_location"), reqTime(v, "ora_inizio"), reqTime(v, "ora_fine"), req(v, "uso"));
+                        "INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, indirizzo_location, ora_inizio, ora_fine, uso) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        coppia, data, req(v, "nome_location"), req(v, "indirizzo_location"), reqTime(v, "ora_inizio"), reqTime(v, "ora_fine"), req(v, "uso"));
                     conn.commit();
                     verify = DAOUtils.executeGenericQuery(conn,
                         "SELECT e.username_coppia, e.data, e.tipologia, e.budget_approvato, a.dipendente_cf, a.nome_ruolo, s.nome_location FROM EVENTO e JOIN ASSEGNAZIONE a ON e.username_coppia = a.username_coppia AND e.data = a.data_evento JOIN SI_SVOLGE s ON e.username_coppia = s.username_coppia AND e.data = s.data_evento WHERE e.username_coppia = ? AND e.data = ?",

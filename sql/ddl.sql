@@ -205,7 +205,7 @@ CREATE TABLE LOCATION (
     capienza_max        INT             NOT NULL,
     prezzo_affitto      DECIMAL(10,2)   NOT NULL,
     servizi_inclusi     VARCHAR(500)    NULL,
-    CONSTRAINT pk_location PRIMARY KEY (nome),
+    CONSTRAINT pk_location PRIMARY KEY (nome, indirizzo),
     CONSTRAINT chk_loc_capienza CHECK (capienza_max > 0),
     CONSTRAINT chk_loc_prezzo CHECK (prezzo_affitto >= 0)
 ) ENGINE=InnoDB;
@@ -215,14 +215,15 @@ CREATE TABLE SI_SVOLGE (
     username_coppia     VARCHAR(50)     NOT NULL,
     data_evento         DATE            NOT NULL,
     nome_location       VARCHAR(100)    NOT NULL,
+    indirizzo_location  VARCHAR(200)    NOT NULL,
     ora_inizio          TIME            NOT NULL,
     ora_fine            TIME            NOT NULL,
     uso                 VARCHAR(100)    NOT NULL,
-    CONSTRAINT pk_si_svolge PRIMARY KEY (username_coppia, data_evento, nome_location),
+    CONSTRAINT pk_si_svolge PRIMARY KEY (username_coppia, data_evento, nome_location, indirizzo_location),
     CONSTRAINT fk_ss_evento FOREIGN KEY (username_coppia, data_evento)
         REFERENCES EVENTO (username_coppia, data) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT fk_ss_location FOREIGN KEY (nome_location)
-        REFERENCES LOCATION (nome) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_ss_location FOREIGN KEY (nome_location, indirizzo_location)
+        REFERENCES LOCATION (nome, indirizzo) ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT chk_ss_orari CHECK (ora_fine > ora_inizio)
 ) ENGINE=InnoDB;
 
@@ -697,6 +698,7 @@ BEGIN
     SELECT COUNT(*) INTO v_overlap
     FROM SI_SVOLGE
     WHERE nome_location = NEW.nome_location
+      AND indirizzo_location = NEW.indirizzo_location
       AND data_evento = NEW.data_evento
       AND ora_inizio < NEW.ora_fine
       AND ora_fine > NEW.ora_inizio;

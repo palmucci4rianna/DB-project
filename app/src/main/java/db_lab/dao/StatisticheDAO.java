@@ -56,7 +56,7 @@ public final class StatisticheDAO {
             LEFT JOIN (
                 SELECT ss.username_coppia, ss.data_evento, SUM(l.prezzo_affitto) AS CostoLocation
                 FROM SI_SVOLGE ss
-                JOIN LOCATION l ON ss.nome_location = l.nome
+                JOIN LOCATION l ON ss.nome_location = l.nome AND ss.indirizzo_location = l.indirizzo
                 GROUP BY ss.username_coppia, ss.data_evento
             ) loc ON e.username_coppia = loc.username_coppia AND e.data = loc.data_evento
             LEFT JOIN (
@@ -142,14 +142,16 @@ public final class StatisticheDAO {
             """
             SELECT 
                 l.nome AS Location,
+                l.nome AS Location,
+                l.indirizzo AS Indirizzo,
                 l.capienza_max AS CapienzaMassima,
                 l.prezzo_affitto AS CanoneAffitto,
                 COUNT(DISTINCT CONCAT(ss.username_coppia, ss.data_evento)) AS EventiOspitati,
                 ROUND(COALESCE(AVG(e.n_invitati_confermati), 0), 1) AS MediaInvitatiConfermati
             FROM LOCATION l
-            LEFT JOIN SI_SVOLGE ss ON l.nome = ss.nome_location
+            LEFT JOIN SI_SVOLGE ss ON l.nome = ss.nome_location AND l.indirizzo = ss.indirizzo_location
             LEFT JOIN EVENTO e ON ss.username_coppia = e.username_coppia AND ss.data_evento = e.data
-            GROUP BY l.nome, l.capienza_max, l.prezzo_affitto
+            GROUP BY l.nome, l.indirizzo, l.capienza_max, l.prezzo_affitto
             ORDER BY EventiOspitati DESC, l.prezzo_affitto DESC;
             """
         ));
