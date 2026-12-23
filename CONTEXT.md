@@ -2,31 +2,29 @@
 
 Contesto per il progetto d'esame di Basi di Dati (UniBo). Riassume i file in
 [proposta/](proposta/), i vincoli del corso, cosa fanno bene/male le relazioni di esempio,
-**tutto il lavoro fatto da Ari (Arianna Palmucci) fino al 18/12/2026 sera (commit `b1c8554`)** e i problemi ancora aperti.
+**tutto il lavoro fatto da Ari (Arianna Palmucci) fino al 20/12/2026 (commit `239a70e`)** e le correzioni del 23/12.
+Cosa resta da decidere è nel §5.
 
 Il §4 è scritto per chi conosce poco le basi di dati: spiega i concetti usati nel progetto.
 
 ---
 
-## 0. Situazione in breve (al 18/12/2026)
+## 0. Situazione in breve (al 23/12/2026)
 
+- **Il progetto è pronto o quasi per la consegna.** Le correzioni e la pulizia dei file sono sul ramo **`fixes`** (23/12).
+  Restano scelte facoltative (§5).
 - **Quasi tutto il progetto l'ha scritto Ari** (la grande maggioranza dei commit su `md/`, `relazione/`, `sql/`, `app/`, `er/`).
-  Daniele ha aggiunto questo file, la prima bozza ER generata e l'avvio con Docker.
-- **Rami (riorganizzati da Ari la sera del 18/12):** `wip/domain` è stato cancellato su GitHub. Il ramo più aggiornato
-  ora è **`wip/db`** (ultimo commit `b1c8554`, 18/12 19:42: DDL, dati e query riscritti sullo schema di dicembre),
-  che contiene tutto `check/domain` (= `check/prog-logica`, `990696c`). Entrambi già uniti in `wip/avvio-docker`.
-  `main` ha solo README e launcher (`876af81`), anche questo unito. Gli altri: `check/prog-concettuale` (fermo a `1110b82`, già incluso),
-  `check/java-app` (vecchio, aprile), `dbmain-setup-mac` (launcher di DB-Main per macOS, **non** unito: va in conflitto su `README.md`).
+  Daniele ha aggiunto questo file, la prima bozza ER generata, l'avvio con Docker e l'analisi del 23/12.
+- **Rami:** il più aggiornato di Ari è **`wip/db`** (`239a70e`, 20/12), già unito in `wip/avvio-docker` (merge `d3b6a95`, 23/12).
+  `main` ha solo README e launcher (`876af81`), anche questo unito: **la versione completa non è ancora su `main`**.
+  Gli altri: `check/domain` = `check/prog-logica` (`990696c`) e `check/prog-concettuale` (`1110b82`), già inclusi; `check/java-app` (vecchio, aprile);
+  `dbmain-setup-mac` (launcher di DB-Main per macOS, **non** unito: va in conflitto su `README.md`).
   Il ramo locale `wip/domain` è rimasto a novembre (`e943f75`): non usarlo.
-  Il ramo `fix/ddl-mysql8` di Daniele è stato cancellato: Ari aveva già risolto l'errore 3823 nel nuovo DDL (vedi §9).
-- Ci sono tutte le parti richieste dal corso: requisiti, ER, logico, fisico, app, relazione LaTeX.
-- **Schema: quasi tutto allineato a dicembre** (34 entità ER → 36 tabelle) dopo il commit `b1c8554` di Ari:
-  ER, capitoli 2-3-4, `md/` logico e fisico, **DDL, dati di esempio e query**.
-  **Restano allo schema di novembre: l'app Java e i capitoli 5-6** (più qualche documento, vedi §1).
-  Conseguenza: **l'app non funziona più col database attuale** (12 test su 13 falliscono, vedi §5).
-- Verifiche fatte il 18/12 sera (MySQL 8 in Docker, DDL di `b1c8554`): DDL e dati si caricano senza errori, le 8 STAT girano,
-  le ridondanze sono coerenti con i dati, la relazione compila. Problemi aperti principali (§5): **app da riscrivere** sul nuovo schema,
-  **schema ER completo mancante** nel capitolo 2 (c'è un segnaposto), **manca un trigger** per `totale_raccolto`, **STAT-08 può contare doppio**.
+- **Schema:** ER, capitoli, DDL, dati, query e app usano tutti lo schema di dicembre (34 entità, 45 associazioni, 36 tabelle).
+  Restano a novembre, segnati come bozze, parte di `md/progettazione-concettuale.md` e la sezione 2 di `md/vincoli-progettazione.md`.
+- **Verifiche fatte il 23/12 su `fixes`**, su MySQL 8 ricaricato da zero: **23 test JUnit su 23 passano**, le 13 operazioni dell'app riescono con i valori predefiniti,
+  i nuovi blocchi dei trigger funzionano, la relazione compila (57 pagine). Aperta davvero solo la scheda 8 dell'app (screenshot); le altre finestre non sono state provate a mano.
+- **Dopo aver preso `fixes` tutti devono ricaricare il database** (`./avvia.sh --reset` oppure `ddl.sql` + `dml.sql`): lo schema è cambiato.
 
 ---
 
@@ -37,26 +35,24 @@ Legenda colonna *Schema*: **dic** = allineato allo schema finale di dicembre; **
 | Cosa | Dove | Schema | Note |
 |---|---|---|---|
 | Proposta inviata (breve) | `proposta/proposta.docx`, `proposta/db-prop forum.docx` | — | Stesso testo; la seconda è la versione per il forum |
-| Bozza dettagliata | `proposta/db-wedding-planner dic26.docx` | — | Specifiche estese. Una versione leggermente diversa è nella root (`db-wedding-planner dic26.docx`) |
+| Bozza dettagliata | `proposta/db-wedding-planner dic26.docx` | — | Specifiche estese. La copia con lo stesso testo nella root è stata tolta |
 | Diagramma ER (vecchio) | `proposta/diagram/wedding-planner.md` + `.png` | — | Mermaid con chiavi surrogate `int id`, prima della bozza |
 | Linee guida del corso | `proposta/linea.guida.pdf` | — | Vedi §2 |
 | Relazioni di esempio | `proposta/Gruppo{1453,1456,1701}_Relazione.pdf` | — | Vedi §3 |
 | Esempio proposta | `proposta/utilities/virtuale/esempio proposta da virtuale.docx` | — | Sito piante grasse (gruppo da 2) |
-| **Schema ER (DB-Main)** | `er/wedding-planner.lun` | **dic** | 34 entità, 45 associazioni, rifinito a mano da Ari. Si modifica solo in DB-Main |
-| Immagini ER per aree | `relazione/img/er_area{1..6}_*.png` | dic | 6 ritagli dello schema DB-Main. **Manca** `er-completo.png` (vista intera): al suo posto il PDF mostra un riquadro "Inserire qui…" |
+| **Schema ER (DB-Main)** | `er/wedding-planner.lun` | **dic** | 34 entità, 45 associazioni, rifinito a mano da Ari; il 23/12 corretti `username`, id di `LOCATION` e `QUOTA_REGALO`, `organizza` (0,N). Si modifica in DB-Main |
+| Immagini ER | `relazione/img/er-completo.png`, `er_area{1..6}_*.png` | dic | Vista intera e 6 ritagli, rifatti il 23/12 dallo stesso schermo. Vanno rifatti se cambia l'ER |
 | Requisiti + concettuale (md) | `md/progettazione-concettuale.md` | **misto** | Introduzione e vincoli = dic; dizionario entità §2.3, §2.5 e tabella associazioni §2.6 = nov |
 | Logico (md) | `md/progettazione-logica.md` | dic | Volumi, operazioni, accessi, ridondanze, 36 tabelle, 8 STAT + 13 OP in SQL |
-| Vincoli (md) | `md/vincoli-progettazione.md` | nov | 18 vincoli V-01..V-18 con numerazione **diversa** da quella del capitolo 2 |
+| Vincoli (md) | `md/vincoli-progettazione.md` | **misto** | Sezione 3 (tabella) = dic, numerazione del capitolo 2, letta dall'app per la scheda "Vincoli". Sezione 2 = nov, segnata come superata |
 | Fisico (md) | `md/progettazione-fisica.md` | dic | Indici, trigger, stima spazio su disco, transazioni |
-| Diagramma Mermaid | `md/wedding-planner.md` | nov | 33 entità |
-| Schema per DB-Main | `schema.sql` (root) | nov | SQL standard per importarlo in DB-Main; non compatibile con `dml.sql` |
-| **DDL MySQL** | `sql/ddl.sql` | **dic** | 36 tabelle, 6 indici, 15 trigger. Riscritto da Ari il 18/12 sera (`b1c8554`). È quello che gira davvero |
+| **DDL MySQL** | `sql/ddl.sql` | **dic** | 36 tabelle, 6 indici, 18 trigger. Ultima modifica il 23/12 su `fixes`. È quello che gira davvero |
 | Dati di esempio | `sql/dml.sql` | dic | 4 coppie/eventi, ~190 righe |
-| Query | `sql/queries.sql` | dic | STAT-01..08 eseguibili + le 13 OP come commenti (prepared statement) |
-| App Java (Swing) | `app/` | **nov** | 6 schede, DAO, test JUnit. **Non funziona col DDL attuale.** Vedi §4.9 |
-| Relazione LaTeX | `relazione/` | **misto** | Cap. 2-3-4 = dic; cap. 1 = nomi di nov nella tabella ambiguità; cap. 5-6 = nov. Vedi §4.10 |
-| PDF della relazione | `relazione/main.pdf` | — | Compilato da Ari il 18/12 18:47 e committato (3 MB). Non si aggiorna da solo: va ricompilato e ricommittato a ogni modifica dei `.tex` |
-| README | `README.md` (root) | — | Scritto da Ari: componenti del gruppo, launcher, link a capitoli e `.md` (link tutti validi). Non parla di Docker |
+| Query | `sql/queries.sql` | dic | STAT-01..08 e SEL-01..06 eseguibili + le 13 OP come commenti (prepared statement) |
+| App Java (Swing) | `app/` | dic | 8 schede, login, 7 DAO, 23 test JUnit. Funziona. Vedi §4.9 |
+| Relazione LaTeX | `relazione/` | dic | 6 capitoli, allineati a database e app. Vedi §4.10 |
+| PDF della relazione | `relazione/main.pdf` | — | 57 pagine, ricompilato il 23/12 (6,6 MB). Va ricompilato e ricommittato a ogni modifica dei `.tex` |
+| README | `README.md` (root) | — | Scritto da Ari: componenti del gruppo, launcher, link a capitoli e `.md`. Dal 23/12 spiega anche come caricare il database, Docker e le credenziali |
 | Avvio con doppio click | `Avvia-WeddingPlanner.command` (macOS), `.bat` (Windows) | — | Lanciano solo `./gradlew run`: MySQL deve essere già acceso |
 | Avvio con Docker | `avvia.sh` | — | Vedi §9 |
 | Link Drive | `utils.md` | — | Cartella Google Drive del gruppo |
@@ -154,9 +150,13 @@ statistiche + 6 di amministrazione**.
 | 18/12 | Ari | **ER finale in DB-Main** (34 entità, 45 associazioni); capitoli 2 e 3 e i due `.md` riallineati; immagini per aree; poi tabelle degli accessi, schemi di navigazione e SQL delle 13 operazioni nel capitolo 3; launcher `.command`/`.bat` |
 | 18/12 19:42 | Ari | Ramo `wip/db` (`b1c8554`): **DDL (36 tabelle), dati, query, capitolo 4 e `md/progettazione-fisica.md` riscritti sullo schema di dicembre**, con il fix MySQL 8 incluso. Su `main`: README e launcher |
 | 18/12 sera | Ari | `README.md`; frontespizio con i 3 candidati; capitolo 2: figure per aree ingrandite (3 pagine intere), formule spezzate su più righe, segnaposto al posto di `er-completo.png`; `\sloppy` contro le righe che uscivano dal margine nel cap. 3; tolte le emoji dal cap. 5; `main.pdf` compilato e committato. Rami riorganizzati in `check/*` |
+| 18/12 20:36 | Ari | `4451496`: trigger `AFTER UPDATE` sulle quote, STAT-08 e OP-03 corrette, `ON UPDATE RESTRICT` spiegato nel capitolo 4 |
+| 18/12 22:17 | Ari | **App riscritta sullo schema di dicembre**: 13 operazioni, gestione dati su tutte le tabelle, visualizzatore dell'ER, 8 schede |
+| 19–20/12 | Ari | Relazione: capitolo 1 completato (glossario, specifiche, operazioni), dizionari e vincoli del capitolo 2, capitoli 5-6 riscritti con tutti gli **screenshot** |
+| 20/12 | Ari | Login Amministratore / Wedding Planner; 6 interrogazioni semplici SEL-01..06; tolte le classi del laboratorio di partenza |
+| 23/12 | Daniele | Merge di `wip/db` in `wip/avvio-docker`, analisi completa e correzioni sul ramo `fixes` |
 
-Fino al pomeriggio del 18/12 erano allineati a dicembre solo ER, `md/` concettuale/logico e capitoli 2-3.
-Con `b1c8554` (sera) Ari ha portato a dicembre anche DDL, dati, query e capitolo 4. **Restano a novembre l'app e i capitoli 5-6.**
+Dal 20/12 tutto il progetto (tranne i documenti elencati nel §0) usa lo schema di dicembre.
 
 ### 4.2 Mini-glossario dei concetti usati
 
@@ -217,7 +217,7 @@ Un'agenzia di wedding planning segue la coppia dalla prima consulenza fino al do
 - **Niente flag "fornitore attivo"**: se un fornitore è bloccato lo dice lo stato della sua `COLLABORAZIONE`.
 - **Ricavi dell'agenzia**: `PACCHETTO` (catalogo servizi) + `INCARICO` (contratto coppia-agenzia) + `PAGAMENTO` (rate) + `CONTRATTO.commissione_agenzia`.
 
-**I 18 vincoli inespressi del capitolo 2** (numerazione del capitolo 2, diversa da `md/vincoli-progettazione.md` e dai commenti in `sql/ddl.sql`):
+**I 18 vincoli inespressi del capitolo 2** (stessa numerazione nella Tabella 4.1 e in `md/vincoli-progettazione.md`, sezione 3):
 V-1 coniugi distinti e ordinati · V-2 solo invitati possono donare · V-3 somma quote ≤ prezzo regalo · V-4 assenze senza sovrapposizioni ·
 V-5 assegnazione solo in un ruolo abilitato e se non assente · V-6 massimo eventi contemporanei per ruolo · V-7 una sola assegnazione attiva per evento e ruolo ·
 V-8 orari location coerenti e non sovrapposti · V-9 invitati ≤ capienza location · V-10 tavolo solo ai confermati · V-11 capienza tavolo ·
@@ -232,8 +232,8 @@ V-17 recensione solo a evento completato · V-18 evento chiuso solo senza pagame
 - **Tabelle degli accessi** (con schema di navigazione) per OP-08, OP-10, STAT-02, STAT-08.
 - **Ridondanze** (4 analizzate con i costi):
   - `LISTA_NOZZE.totale_raccolto` → **tenuta** (−94,7% di accessi);
-  - `EVENTO.n_invitati_confermati` → **tenuta** (−97,3%);
-  - `INCARICO.totale_versato` → scartata (poche rate, non conviene);
+  - `EVENTO.n_invitati_confermati` → **tenuta** (−92,8%);
+  - `INCARICO.totale_versato` → scartata (poche rate, risparmio trascurabile);
   - `TAVOLO.posti_occupati` → scartata (risparmio piccolo, rischio di conflitti in scrittura).
   *Attenzione:* la vecchia analisi (novembre) teneva invece `REGALO.completato` e scartava `costo_totale_impegnato`: il DDL di novembre seguiva quella; il DDL attuale (`b1c8554`) segue quella nuova.
 - **Ristrutturazione**:
@@ -243,13 +243,13 @@ V-17 recensione solo a evento completato · V-18 evento chiuso solo senza pagame
   - entità deboli → ereditano la chiave del "padre" (es. `TAVOLO` = coppia + data evento + nome);
   - le associazioni N:M diventano tabelle: `RICOPRE` (dipendente-ruolo), `INCLUDE` (pacchetto-categoria), `SI_SVOLGE` (evento-location con orari).
 - **Schema relazionale finale: 36 tabelle.**
-- **SQL**: le 8 STAT e le 13 OP scritte per lo schema di dicembre (non eseguibili sul DDL attuale, che è di novembre).
+- **SQL**: 8 STAT, 6 SEL e 13 OP. Dal 23/12 le STAT del capitolo 3 sono uguali a `sql/queries.sql`: se si cambia una query, va cambiata in entrambi e nell'app.
 
-### 4.6 Cosa cambia tra schema di novembre (app) e di dicembre (tutto il resto)
+### 4.6 Cosa è cambiato tra schema di novembre e di dicembre
 
-Questa tabella è anche la lista di cosa va cambiato nei DAO e nell'interfaccia dell'app (§4.9).
+Utile per leggere i documenti rimasti a novembre (§0) e la storia git. L'app è stata aggiornata il 18/12.
 
-| Concetto | Novembre (app, vecchio DDL) | Dicembre (ER, cap. 2-4, DDL attuale) |
+| Concetto | Novembre (vecchi documenti) | Dicembre (tutto il progetto attuale) |
 |---|---|---|
 | Assenze dello staff | `DISPONIBILITA` (id numerico) | `ASSENZA` (dipendente + data inizio) |
 | Ruoli del dipendente | `RUOLO_DIPENDENTE` | `RICOPRE` |
@@ -275,17 +275,20 @@ Questa tabella è anche la lista di cosa va cambiato nei DAO e nell'interfaccia 
 - **Errore MySQL 8 (3823) già gestito da Ari**: 8 chiavi esterne con `ON UPDATE RESTRICT` (verificato su `information_schema`):
   7 servono per i `CHECK` (`COPPIA` ×2, `ATTIVITA_TIMELINE` ×2, `ATTIVITA_CHECKLIST`, `INCARICO`, `PARTECIPAZIONE`→`TAVOLO`),
   1 (`PARTECIPAZIONE`→`EVENTO`) è una scelta di coerenza. Vedi §9.
-- **15 trigger** con messaggi `[V-xx]`: assenze (2), assegnazione staff (1), orari location (1), partecipazione: tavolo/capienza (2)
-  e aggiornamento di `n_invitati_confermati` (3), contratto (1), pagamenti dell'incarico (1),
-  quota regalo: plafond (1) e aggiornamento di `totale_raccolto`/stato regalo (2, **manca quello per l'UPDATE**, §5), recensione (1).
+- **18 trigger** con messaggi `[V-xx]`: assenze (2), assegnazione staff (1), orari location (1), partecipazione: tavolo/capienza (2)
+  e aggiornamento di `n_invitati_confermati` (3), contratto (1), pagamenti dell'incarico (2),
+  quota regalo: plafond (2) e aggiornamento di `totale_raccolto`/stato regalo (3), recensione (1).
+  Molti controllano solo l'inserimento, non la modifica; V-9 e V-18 non sono controllati (Tabella 4.1 della relazione).
+- **Le cancellazioni a cascata non attivano i trigger** (provato): per questo `fk_part_invitato` e `fk_qr_partecipazione` sono `ON DELETE RESTRICT`, così non si cancella un invitato che ha partecipazioni o donazioni e i totali restano giusti.
 - **Dati di esempio** (`dml.sql`, ~190 righe): 4 coppie con un evento ciascuna (1 completato, 1 confermato, 2 in pianificazione),
   6 fornitori, 5 location, 10 partecipazioni, 4 incarichi con 5 pagamenti; preventivi: 7 accettati, 1 rifiutato, 1 in attesa.
   Le ridondanze (`totale_raccolto`, `n_invitati_confermati`) risultano coerenti con i dati.
-- **Query** (`queries.sql`), tutte eseguite con successo il 18/12 sera:
+- **Query** (`queries.sql`), tutte eseguite con successo il 23/12:
   STAT-01 fornitori più usati per categoria · STAT-02 budget vs spesa per evento (**corretta**: ora con sottoquery separate) ·
   STAT-03 % preventivi diventati contratti (ora 50-100%) · STAT-04 carico dei planner · STAT-05 confronto per tipo di cerimonia ·
   STAT-06 uso delle location · STAT-07 % attività di checklist in ritardo (**corretta**: usa `CURRENT_DATE`) ·
-  STAT-08 ospiti presenti a più matrimoni e quanto hanno donato. Le 13 OP sono scritte come commenti (OP-03 ora ha la chiave completa del template).
+  STAT-08 ospiti presenti a più matrimoni e quanto hanno donato (**corretta** il 18/12, non conta più doppio) ·
+  SEL-01..06 consultazioni semplici: matrimoni con planner, invitati, tavoli, fornitori per categoria, checklist, timeline. Le 13 OP sono scritte come commenti (OP-03 ora ha la chiave completa del template).
 
 ### 4.8 Progettazione fisica (`md/progettazione-fisica.md`, cap. 4)
 
@@ -296,91 +299,51 @@ Aggiornati allo schema di dicembre in `b1c8554`; il capitolo 4 spiega anche la s
 ### 4.9 Applicazione Java (`app/`)
 
 - **Java 21 + Swing** (non JavaFX, come diceva la vecchia decisione), JDBC puro con `mysql-connector-j 8.3.0`. Avvio: `./gradlew run`.
-- `App.java` si collega a `wedding_planner` su `localhost:3306` provando in ordine `root`/"", `ariannapalmucci`/`12345678`, `root`/`root` (`DAOUtils`).
-- `ui/MainWindow.java` (~890 righe), **6 schede**:
-  1. Statistiche STAT-01..08 (scegli dal menu, esegui, vedi SQL e tempo di esecuzione);
+- `App.java` si collega a `wedding_planner` su `localhost:3306` con le variabili d'ambiente `WEDDING_DB_USER` e `WEDDING_DB_PASSWORD` se ci sono, altrimenti con `root`/"" e poi `root`/`root` (`DAOUtils`).
+- **Login** (`ui/LoginDialog.java`): Amministratore con password, oppure Wedding Planner con il codice fiscale di un dipendente attivo (senza password, va bene per la demo).
+- `ui/MainWindow.java` (~1.360 righe), **8 schede** (il Wedding Planner ne vede 6, senza la 6 e la 7):
+  1. Query e operazioni: STAT-01..08, SEL-01..06 e **OP-01..13** con i parametri da compilare;
   2. Panoramica eventi;
-  3. Tavoli e RSVP, con **assegnazione del tavolo** (scrittura);
+  3. Tavoli e RSVP, con assegnazione del tavolo;
   4. Fornitori e contratti, filtro per categoria;
-  5. Lista nozze, con **inserimento di una nuova quota** (scrittura);
-  6. Console SQL per `SELECT` libere, con 5 pulsanti di query pronte.
-- DAO: `StatisticheDAO` (stesse query di `queries.sql`), `EventoDAO`, `TavoliDAO`, `FornitoreDAO`, `ListaNozzeDAO`. Usano `PreparedStatement`.
-- **Le uniche scritture sono assegnare un tavolo e inserire una quota.** Le altre OP (registrare coppia, creare evento, preventivo → contratto, generare la checklist…) non hanno un'interfaccia.
-- **Dopo `b1c8554` l'app è rotta**: i DAO e le query di `StatisticheDAO` usano ancora tabelle e colonne di novembre
-  (`SVOLGIMENTO_EVENTO`, `ASSEGNAZIONE_DIPENDENTE`, `CHECKLIST`, `FORNITORE.attivo`, `TAVOLO.nome_numero`, `LISTA_NOZZE.iban`…).
-- Test: `WeddingPlannerTest` col DDL attuale **1/13 passa** (solo la connessione); col vecchio DDL passavano tutti e 13. `AppTest` **fallisce**: è il test del laboratorio di partenza
-  (prodotti/tag), usa `root` senza password e un altro database.
-- Restano classi del laboratorio di partenza non usate: `data/Product`, `ProductPreview`, `Material`, `Tag`, `Printer`, `Queries`, `model/*`, `View`, `Controller`.
+  5. Lista nozze, con inserimento di una nuova quota;
+  6. Console SQL per `SELECT` libere;
+  7. Gestione dati: inserire, modificare e cancellare su tutte le 36 tabelle, ricaricare i dati demo, svuotare, salvare uno snapshot;
+  8. Schema ER e progettazione (`DesignPreviewPanel`): immagini ER, vincoli, volumi, frequenze, ridondanze. Legge le tabelle da `md/`.
+- DAO: `StatisticheDAO` (query identiche a `queries.sql`), `OperazioniDAO` (13 operazioni, ognuna in una transazione con rollback),
+  `GestioneDatiDAO`, `EventoDAO`, `TavoliDAO`, `FornitoreDAO`, `ListaNozzeDAO`. Usano `PreparedStatement`.
+- **Test:** `WeddingPlannerTest`, **23 su 23 passano** (23/12). Se MySQL è spento i test che usano il database si saltano da soli e risultano comunque passati.
+- Nota (letta nel codice, non provata): "Ricarica dati demo" svuota le tabelle prima di ricaricarle; se il caricamento fallisce il database resta vuoto. In quel caso: `./avvia.sh --reset`.
 
 ### 4.10 Relazione LaTeX (`relazione/`)
 
 | Capitolo | Contenuto | Stato |
 |---|---|---|
-| 1 Requisiti | Intervista con righe numerate, tabella ambiguità, glossario, elenco STAT | Nomi delle tabelle di novembre nella tabella ambiguità; elenco STAT-04..07 diverso da quello delle query |
-| 2 Concettuale | 7 aree, raffinamenti, figure ER, dizionario 34 entità e 45 associazioni, 18 vincoli in logica formale | Dicembre. La figura dello schema completo è un **segnaposto** (manca `img/er-completo.png`); le 6 aree sono in 3 figure a pagina intera |
-| 3 Logico | Volumi, 13 OP + 8 STAT, accessi con navigazione, 4 ridondanze, ristrutturazione, 36 tabelle, SQL di STAT e OP | Dicembre. La tabella delle operazioni dice STAT-04 = tavoli, ma l'SQL dello stesso capitolo dice STAT-04 = planner |
-| 4 Fisico | InnoDB, tipi, errore 3823 e `ON UPDATE RESTRICT`, indici, 2 trigger d'esempio | Dicembre (da `b1c8554`), allineato a `ddl.sql`. L'elenco delle FK con `RESTRICT` dimentica `PARTECIPAZIONE`→`EVENTO` |
-| 5 Applicazione | Architettura, package, le 6 schede, test | **Nessuno screenshot** (obbligatori per il corso). Dice 17 test superati: sono 14, di cui 1 fallisce |
-| 6 Conclusioni | Riepilogo, prestazioni, sviluppi futuri | Dice 33 entità e 42 associazioni (sono 34 e 45); tempi "4-18 ms" non verificati |
+| 1 Requisiti | Intervista, tabella ambiguità, glossario, specifiche, elenco OP e STAT | Completo. L'intervista ha 10 risposte: le ultime due (23/12) coprono pacchetti, rate, staff, appuntamenti e bomboniere |
+| 2 Concettuale | 7 aree, raffinamenti, dizionario 34 entità e 45 associazioni, 18 vincoli in logica formale, figure ER | Completo: schema scheletro (2.1), due raffinamenti (2.2), ER completo (2.3) e viste per area |
+| 3 Logico | Volumi, 13 OP + 8 STAT, accessi con navigazione, 4 ridondanze, ristrutturazione, 36 tabelle, SQL di STAT, SEL e OP | Completo. Dal 23/12 frequenze ricavate dai volumi, costi di OP-08 e OP-10 con l'aggiornamento delle ridondanze, SQL uguale a `queries.sql` |
+| 4 Fisico | InnoDB, tipi, errore 3823 e `ON UPDATE RESTRICT` (con il limite sui matrimoni rinviati), indici, 2 trigger d'esempio | Allineato al DDL. La Tabella 4.1 dice dove è controllato ogni vincolo e quali no |
+| 5 Applicazione | Architettura, package, login, 8 schede, test, avvio, screenshot (figure 5.1-5.13) | Completo. Gli screenshot della scheda 8 sono fatti su Linux, gli altri su Mac |
+| 6 Conclusioni | Riepilogo, sviluppi futuri | Numeri corretti (34/45/36) |
 
 Frontespizio (aggiornato il 18/12 sera): **Arianna Palmucci, Daniele Zappalà, Favour Osaretin Emuwahen**, con matricole ed email istituzionali.
 La matricola di Ari prima era sbagliata (`0001072609`), ora è `0001160730`.
 
 ---
 
-## 5. Problemi aperti (verificati il 18/12/2026 sera, dopo `b1c8554`)
+## 5. Problemi aperti (al 23/12/2026, ramo `fixes`)
 
-In ordine di importanza.
+Le correzioni e la pulizia dei file sono **fatte**. Restano:
 
-1. **L'app Java è ancora sullo schema di novembre e col database attuale non funziona** (12 test su 13 falliscono:
-   tabelle e colonne che non esistono più). Vanno riscritti i DAO, le query di `StatisticheDAO` (basta copiarle da `sql/queries.sql`)
-   e le schede dell'interfaccia. La tabella del §4.6 è la lista delle differenze. È il lavoro più grosso rimasto.
-   Conviene farlo insieme al punto 6 (aggiungere le operazioni di scrittura).
-2. **Manca l'immagine dello schema ER completo** (`relazione/img/er-completo.png`). Ari ha reso la figura opzionale
-   (`\IfFileExists`): la relazione compila, ma nel capitolo 2 c'è un riquadro "Inserire qui l'immagine…". Anche
-   `md/progettazione-concettuale.md` riga 206 punta a quel file.
-   **Non** recuperare la vecchia versione dalla storia git (`1079fa0`): è un collage di screenshot venuto male
-   (pezzi di schema duplicati e sovrapposti, una finestra "File Manager" e il cursore del mouse dentro). Ari l'ha tolta apposta.
-   Va **esportata di nuovo da DB-Main** aprendo `er/wedding-planner.lun` (vista intera, poi stampa su PDF o screenshot ad alta risoluzione)
-   e salvata come `relazione/img/er-completo.png` (o `.pdf`, cambiando l'estensione in `capitolo2_concettuale.tex`). Poi si ricompila e si ricommitta `main.pdf`.
-3. **Manca il trigger `AFTER UPDATE` su `QUOTA_REGALO`** (c'era nel DDL di novembre). Se una quota passa da `confermato` ad `annullato`
-   (o cambia importo), `LISTA_NOZZE.totale_raccolto` e `REGALO.stato` non si aggiornano. Provato: annullando una quota da 600 € di `luca_chiara`
-   la ridondanza resta 1.000 € invece di 400 €. È proprio la ridondanza che il capitolo 3 dice di mantenere coi trigger.
-   Anche il controllo del plafond (V-03) c'è solo in `INSERT`, non in `UPDATE`.
-   Soluzione: trigger `trg_quota_regalo_after_update` che toglie `OLD.quota` se era confermata e aggiunge `NEW.quota` se è confermata,
-   e ricalcola lo stato del regalo (anche nell'`AFTER DELETE`, che oggi aggiorna solo il totale).
-4. **STAT-08 può contare doppio**: unisce le partecipazioni con le quote, quindi un invitato con 2 quote nello stesso matrimonio
-   risulta "presente" 2 volte. Provato: con una quota in più Serena De Luca risulta invitata a 2 matrimoni ma presente a 3.
-   Con i dati attuali non si vede perché nessuno ha 2 quote nello stesso evento. Soluzione: sommare le quote in una sottoquery
-   per (invitato, evento), come Ari ha già fatto per la STAT-02.
-5. **Mancano gli screenshot dell'app** nel capitolo 5 (obbligatori per le linee guida). Da fare dopo il punto 1.
-6. **App con poche operazioni**: solo 2 scritture. Le linee guida chiedono un'interfaccia adeguata per le operazioni previste: almeno le OP principali
-   (registrare coppia ed evento, preventivo → contratto, generare la checklist) andrebbero implementate. L'SQL è già pronto in `queries.sql`.
-7. **Data dell'evento non modificabile**: per via di `ON UPDATE RESTRICT` (§9) un matrimonio rinviato non si può spostare con un `UPDATE`
-   se ha già checklist, incarico o invitati; lo stesso vale per lo username della coppia. Non è un errore, ma va scritto come limite nel capitolo 4
-   (oggi dice solo che si usa `RESTRICT`). Nello stesso punto il capitolo 4 elenca le FK con `RESTRICT` ma dimentica `PARTECIPAZIONE`→`EVENTO`.
-8. **STAT-04..07 con due significati**: il capitolo 1 e la tabella delle operazioni del capitolo 3 dicono "tavoli, checklist, lista nozze, allergie";
-   l'SQL (capitolo 3, `queries.sql`, `md/progettazione-logica.md`) fa "planner, tipo di cerimonia, location, ritardi checklist". Scegliere un elenco.
-9. **OP-03 e schema logico**: in `ddl.sql` e `queries.sql` ora è giusto (`voce_template_nome` + `voce_template_titolo`), ma il capitolo 3
-   (schema logico e SQL di OP-03, riga ~540) e `md/progettazione-logica.md` (riga ~747) hanno ancora solo `voce_template_titolo`.
-10. **Dati di esempio pochi**: 4 eventi, 10 partecipazioni. Le statistiche girano ma danno numeri poco credibili
-    (es. STAT-05 "media invitati confermati" 1-3 per matrimoni da 95-160 invitati previsti). Servirebbero più eventi e invitati.
-11. **Numerazione dei vincoli** diversa tra capitolo 2 e `md/vincoli-progettazione.md` (es. V-10 = "tavolo solo ai confermati" nel capitolo 2,
-    "capienza tavolo" nel vecchio DDL). Da ricontrollare anche coi messaggi `[V-xx]` dei trigger del DDL nuovo.
-12. **`md/progettazione-concettuale.md` incoerente al suo interno**: il dizionario entità (§2.3), §2.5 e la tabella associazioni (§2.6) descrivono ancora lo schema di novembre
-    (`TIMELINE`, `CHECKLIST`, `PRENOTAZIONE`, `DISPONIBILITA`, `FORNITORE.Attivo`); alle righe 592-595 ci sono formule rotte (`$\rightarrow$` diventato `$` + a capo + `ightarrow`).
-13. **Capitolo 1**: la tabella ambiguità usa nomi di novembre (`ASSEGNAZIONE_DIPENDENTE` con flag `attiva`, `SVOLGIMENTO_EVENTO`, `VOCE_TEMPLATE`).
-14. **Capitoli 5-6**: descrivono l'app e i numeri di novembre (17 test → in realtà 14; 33 entità/42 associazioni → 34/45). Da riscrivere dopo il punto 1.
-15. **Pulizia**: classi e `AppTest` del laboratorio di partenza; file vuoto tracciato `app/\\.\pipe\MySQL`; password personale di Ari in `DAOUtils`.
-16. **`main.pdf` nel repo**: è comodo da consultare ma invecchia a ogni modifica dei `.tex` e crea conflitti tra rami (è un file binario).
-    Regola da concordare: o lo ricompila sempre chi modifica la relazione, o lo si toglie dal repo e lo si genera solo per la consegna.
-17. **Documenti ancora di novembre**: `md/vincoli-progettazione.md`, `md/wedding-planner.md` (Mermaid, 33 entità), `schema.sql` (root).
-    Aggiornarli o toglierli, perché il README li linka come documentazione.
+- **Da fare:** unione di `fixes` nel ramo di Ari, poi su `main` (la versione completa non è ancora lì). `main.pdf` crea conflitti tra rami: in quel caso si ricompila.
+- **Da decidere:** su quale PC si fa la demo; se rifare su Mac i 5 screenshot della scheda 8 per avere lo stesso aspetto degli altri.
+- **Facoltativo:** dati di esempio pochi e con date passate. Con la data di oggi OP-06 viene rifiutata, con i valori predefiniti funziona. Spostarli al 2027 obbliga a rifare diversi screenshot.
+- **Limiti dichiarati nel capitolo 4:** V-9 e V-18 non controllati, diversi vincoli controllati solo in inserimento, niente fasce orarie oltre mezzanotte, data dell'evento non modificabile con un semplice `UPDATE`.
 
-**Risolti il 18/12** (da Ari, salvo dove indicato):
-due schemi diversi per DDL/dati/query/cap. 4 (`b1c8554`) · STAT-02 che contava doppio · STAT-07 con data fissa · STAT-03 sempre al 100% (ora ci sono preventivi rifiutati) ·
-ridondanza `n_invitati_confermati` assente dal DDL · trigger e indici del capitolo 4 diversi dal DDL · errore MySQL 8 3823 (Daniele su novembre, Ari su dicembre) ·
-frontespizio con solo Arianna · "corso 72609" (era la vecchia matricola sbagliata di Ari).
+**Risolti tra il 18 e il 20/12** (da Ari, salvo dove indicato):
+app riscritta sullo schema di dicembre · 13 operazioni nell'interfaccia · trigger `AFTER UPDATE` sulle quote · STAT-08 che contava doppio · OP-03 con chiave completa ·
+screenshot nel capitolo 5 · STAT-04..07 con due significati · nomi di novembre nel capitolo 1 · capitoli 5-6 · limite di `ON UPDATE RESTRICT` nel capitolo 4 ·
+classi del laboratorio di partenza · due schemi diversi (`b1c8554`) · STAT-02 e STAT-07 in `queries.sql` · errore MySQL 8 3823 (Daniele su novembre, Ari su dicembre) · frontespizio.
 
 ---
 
@@ -388,11 +351,11 @@ frontespizio con solo Arianna · "corso 72609" (era la vecchia matricola sbaglia
 
 Decisioni prese a novembre (vecchio §6-§7 di questo file), con lo stato aggiornato.
 
-| # | Tema | Decisione | Stato al 18/12 |
+| # | Tema | Decisione | Stato al 23/12 |
 |---|---|---|---|
 | 1 | Gruppo | 3 persone → scope ampio | **Confermata**: Arianna, Daniele, Favour (frontespizio e README) |
 | 2 | DBMS | MySQL 8.0, InnoDB | Valida |
-| 3 | Consegna | Metà dicembre 2026, esame a gennaio 2027 | Da ricontrollare |
+| 3 | Consegna | Metà dicembre 2026, esame a gennaio 2027 | Al 23/12 non ancora consegnato: **controllare la scadenza** |
 | 4 | App | Java 21 + JavaFX/FXML | **Superata**: l'app è in **Swing** |
 | 5 | Schema ER | DB-Main | Valida: `er/wedding-planner.lun` (dicembre) |
 | 6 | Chiavi | Naturali/composte; surrogate solo se necessario | Valida (`COPPIA` usa `username`) |
@@ -497,8 +460,8 @@ Su macOS/Windows si può anche fare doppio click su `Avvia-WeddingPlanner.comman
 
 ### Opzione A: MySQL installato sul PC (senza Docker)
 1. Installare MySQL 8 (Windows/macOS: installer ufficiale da dev.mysql.com; Arch/CachyOS: `mariadb`, compatibile).
-2. Usare un utente già previsto in `DAOUtils` (es. `root`/`root`), oppure aggiungere la propria coppia
-   utente/password agli array in `getWeddingPlannerConnection()`, **senza** committarla se è una password personale.
+2. Usare `root` senza password o con password `root`, oppure impostare `WEDDING_DB_USER` e `WEDDING_DB_PASSWORD`
+   prima di avviare l'app (vedi README). Non scrivere password personali nel codice.
 3. Caricare schema e dati dalla root del repo:
    ```bash
    mysql -uroot -p < sql/ddl.sql                    # crea il database wedding_planner
@@ -528,10 +491,9 @@ ma il DB deve essere già acceso. Non usare insieme le opzioni A e B: entrambe o
 ### Come funziona (Docker)
 - MySQL 8 gira in un container Docker chiamato `wedding-mysql` (immagine `mysql:8`), esposto su `localhost:3306`.
 - Credenziali: utente `root`, password `root`, database `wedding_planner`. Sono una delle coppie che
-  `DAOUtils.getWeddingPlannerConnection()` prova in ordine (`root`/"", `ariannapalmucci`/`12345678`, `root`/`root`),
+  `DAOUtils.getWeddingPlannerConnection()` prova in ordine,
   quindi il codice non va toccato. **Non mettere nel codice password personali**: il file è nel repo.
 - Lo schema di riferimento per MySQL è `sql/ddl.sql`, i dati di esempio sono in `sql/dml.sql`.
-  `schema.sql` (nella root) è la versione per DB-MAIN in SQL standard e **non** è compatibile con `dml.sql`.
 - I dati restano nel container anche dopo `docker stop` o un riavvio del PC; si perdono solo con `docker rm`.
   Dopo un riavvio basta rilanciare `./avvia.sh`.
 - Se sul sistema è installato anche MySQL/MariaDB, va in conflitto sulla porta 3306: ne deve girare uno alla volta.
@@ -557,7 +519,7 @@ Nel DDL attuale (dicembre, `b1c8554`) Ari usa `ON UPDATE RESTRICT` su 8 FK: `fk_
 
 **Conseguenza da sapere** (provata): non si può cambiare un codice fiscale usato in una coppia, né **la data di un evento**
 o lo **username di una coppia** se l'evento ha già checklist, incarico o invitati (errore 1451). Quindi un matrimonio **rinviato**
-non si può spostare con un `UPDATE`: va ricreato l'evento. Va scritto come limite nel capitolo 4 (vedi §5).
+non si può spostare con un `UPDATE`: va ricreato l'evento. È scritto come limite nel capitolo 4.
 
 **Non usare trigger al posto dei `CHECK`** (la "opzione B" proposta da Gemini ad Ari): in MySQL/InnoDB le modifiche
 fatte in cascata da una foreign key **non attivano i trigger** della tabella figlia. Provato su MySQL 8.4: con
