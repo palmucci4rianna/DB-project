@@ -376,156 +376,176 @@ Di seguito lo schema logico relazionale completo (chiavi primarie sottolineate, 
 \section{Interrogazioni SQL Analitiche (Esempi Principali)}
 \subsection{STAT-01: Fornitori Maggiormente Contrattualizzati e Spesa Media}
 \begin{lstlisting}
-SELECT 
+SELECT
     f.nome_categoria AS Categoria,
     f.partita_iva AS PartitaIVA,
     f.ragione_sociale AS Fornitore,
     COUNT(c.numero_preventivo) AS NumeroContrattiStipulati,
     COALESCE(SUM(c.importo_definitivo), 0.00) AS TotaleFatturato,
-    ROUND(COALESCE(AVG(c.importo_definitivo), 0.00), 2) AS SpesaMedia,
+    ROUND(COALESCE(AVG(c.importo_definitivo), 0.00), 2) AS SpesaMediaPerContratto,
     DENSE_RANK() OVER (
-        PARTITION BY f.nome_categoria 
-        ORDER BY COUNT(c.numero_preventivo) DESC, SUM(c.importo_definitivo) DESC
+        PARTITION BY f.nome_categoria
+        ORDER BY COUNT(c.numero_preventivo) DESC, COALESCE(SUM(c.importo_definitivo), 0.00) DESC
     ) AS PosizioneClassifica
 FROM FORNITORE f
 LEFT JOIN PREVENTIVO p ON f.partita_iva = p.fornitore_piva
-LEFT JOIN CONTRATTO c ON p.numero = c.numero_preventivo AND p.fornitore_piva = c.fornitore_piva
+LEFT JOIN CONTRATTO c ON p.fornitore_piva = c.fornitore_piva AND p.numero = c.numero_preventivo
 GROUP BY f.nome_categoria, f.partita_iva, f.ragione_sociale
 ORDER BY f.nome_categoria, PosizioneClassifica;
 \end{lstlisting}
 
 \subsection{STAT-02: Monitoraggio Scostamento Budget (Variance Analysis)}
 \begin{lstlisting}
-SELECT 
+SELECT
     e.username_coppia AS Coppia,
     e.data AS DataEvento,
+    e.stato AS StatoEvento,
     e.budget_approvato AS BudgetAllocato,
-    COALESCE(SUM(DISTINCT l.prezzo_affitto), 0.00) AS CostoLocation,
-    COALESCE(SUM(c.importo_definitivo), 0.00) AS CostoFornitori,
-    (COALESCE(SUM(DISTINCT l.prezzo_affitto), 0.00) 
-     + COALESCE(SUM(c.importo_definitivo), 0.00)) AS TotaleImpegnato,
-    (e.budget_approvato - (COALESCE(SUM(DISTINCT l.prezzo_affitto), 0.00) 
-     + COALESCE(SUM(c.importo_definitivo), 0.00))) AS ResiduoMargine
+    COALESCE(loc.CostoLocation, 0.00) AS CostoTotaleLocation,
+    COALESCE(ctr.CostoFornitori, 0.00) AS CostoTotaleFornitori,
+    (COALESCE(loc.CostoLocation, 0.00)
+     + COALESCE(ctr.CostoFornitori, 0.00)) AS CostoTotaleImpegnato,
+    (e.budget_approvato - (COALESCE(loc.CostoLocation, 0.00)
+     + COALESCE(ctr.CostoFornitori, 0.00))) AS ResiduoMargine,
+    ROUND(((COALESCE(loc.CostoLocation, 0.00) + COALESCE(ctr.CostoFornitori, 0.00))
+          / e.budget_approvato) * 100, 2) AS PercentualeBudgetConsumato
 FROM EVENTO e
-LEFT JOIN SI_SVOLGE ss ON e.username_coppia = ss.username_coppia AND e.data = ss.data_evento
-LEFT JOIN LOCATION l ON ss.nome_location = l.nome
-LEFT JOIN PREVENTIVO p ON e.username_coppia = p.username_coppia AND e.data = p.data_evento
-LEFT JOIN CONTRATTO c ON p.numero = c.numero_preventivo AND p.fornitore_piva = c.fornitore_piva
+LEFT JOIN (
+    SELECT ss.username_coppia, ss.data_evento, SUM(l.prezzo_affitto) AS CostoLocation
+    FROM SI_SVOLGE ss
+    JOIN LOCATION l ON ss.nome_location = l.nome
+    GROUP BY ss.username_coppia, ss.data_evento
+) loc ON e.username_coppia = loc.username_coppia AND e.data = loc.data_evento
+LEFT JOIN (
+    SELECT p.username_coppia, p.data_evento, SUM(c.importo_definitivo) AS CostoFornitori
+    FROM PREVENTIVO p
+    JOIN CONTRATTO c ON p.fornitore_piva = c.fornitore_piva AND p.numero = c.numero_preventivo
+    GROUP BY p.username_coppia, p.data_evento
+) ctr ON e.username_coppia = ctr.username_coppia AND e.data = ctr.data_evento
 WHERE e.stato IN ('in_pianificazione', 'confermato', 'completato')
-GROUP BY e.username_coppia, e.data, e.stato, e.budget_approvato
 ORDER BY e.data ASC;
 \end{lstlisting}
 
 
 \subsection{STAT-03: Tasso di Conversione Commerciale per Fornitore}
 \begin{lstlisting}
-SELECT 
+SELECT
     f.partita_iva AS PartitaIVA,
     f.ragione_sociale AS Fornitore,
+    f.nome_categoria AS Categoria,
     COUNT(p.numero) AS PreventiviEmessi,
-    COUNT(c.numero_preventivo) AS ContrattiStipulati,
-    ROUND((COUNT(c.numero_preventivo) * 100.0) / COUNT(p.numero), 2) AS TassoConversione
+    COUNT(c.numero_preventivo) AS ContrattiFinalizzati,
+    ROUND(
+        CASE WHEN COUNT(p.numero) > 0
+             THEN (COUNT(c.numero_preventivo) * 100.0) / COUNT(p.numero)
+             ELSE 0.00
+        END, 2
+    ) AS TassoConversionePercentuale
 FROM FORNITORE f
 JOIN PREVENTIVO p ON f.partita_iva = p.fornitore_piva
 LEFT JOIN CONTRATTO c ON p.fornitore_piva = c.fornitore_piva AND p.numero = c.numero_preventivo
-GROUP BY f.partita_iva, f.ragione_sociale
-HAVING COUNT(p.numero) >= 5
-ORDER BY TassoConversione ASC;
+GROUP BY f.partita_iva, f.ragione_sociale, f.nome_categoria
+ORDER BY TassoConversionePercentuale DESC, ContrattiFinalizzati DESC;
 \end{lstlisting}
 
 \subsection{STAT-04: Carico di Lavoro e Produttività Wedding Planner}
 \begin{lstlisting}
-SELECT 
+SELECT
     d.codice_fiscale AS CodiceFiscale,
-    p.nome AS Nome,
-    p.cognome AS Cognome,
-    COUNT(DISTINCT CONCAT(e.username_coppia, e.data)) AS EventiCompletati,
+    CONCAT(p.nome, ' ', p.cognome) AS Dipendente,
+    COUNT(DISTINCT CONCAT(e.username_coppia, e.data)) AS EventiSeguiti,
+    COUNT(DISTINCT CASE WHEN e.stato = 'completato'
+                        THEN CONCAT(e.username_coppia, e.data) END) AS EventiCompletati,
     ROUND(AVG(r.voto), 2) AS ValutazioneMediaPortfolio
 FROM DIPENDENTE d
 JOIN PERSONA p ON d.codice_fiscale = p.codice_fiscale
 JOIN ASSEGNAZIONE a ON d.codice_fiscale = a.dipendente_cf
 JOIN EVENTO e ON a.username_coppia = e.username_coppia AND a.data_evento = e.data
 LEFT JOIN RECENSIONE r ON e.username_coppia = r.username_coppia AND e.data = r.data_evento
-WHERE e.stato = 'completato'
 GROUP BY d.codice_fiscale, p.nome, p.cognome
-ORDER BY EventiCompletati DESC, ValutazioneMediaPortfolio DESC;
+ORDER BY EventiCompletati DESC, EventiSeguiti DESC;
 \end{lstlisting}
 
 \subsection{STAT-05: Benchmark per Tipologia di Cerimonia}
 \begin{lstlisting}
-SELECT 
+SELECT
     e.tipo_cerimonia AS TipoCerimonia,
-    COUNT(e.data) AS NumeroMatrimoni,
+    COUNT(e.data) AS NumeroEventi,
     ROUND(AVG(e.budget_approvato), 2) AS BudgetMedio,
-    ROUND(AVG(e.n_invitati_confermati), 1) AS MediaInvitatiEffettivi,
-    ROUND(AVG(r.voto), 2) AS SoddisfazioneMedia
+    ROUND(AVG(e.n_invitati_confermati), 1) AS MediaInvitatiConfermati,
+    ROUND(AVG(r.voto), 2) AS ValutazioneMedia
 FROM EVENTO e
 LEFT JOIN RECENSIONE r ON e.username_coppia = r.username_coppia AND e.data = r.data_evento
-WHERE e.stato = 'completato'
 GROUP BY e.tipo_cerimonia
-ORDER BY NumeroMatrimoni DESC;
+ORDER BY NumeroEventi DESC;
 \end{lstlisting}
 
 \subsection{STAT-06: Frequenza d'Uso e Capienza Media delle Location}
 \begin{lstlisting}
-SELECT 
+SELECT
     l.nome AS Location,
-    e.tipo_cerimonia AS TipoCerimonia,
-    COUNT(DISTINCT CONCAT(ss.username_coppia, ss.data_evento)) AS MatrimoniOspitati,
-    ROUND(AVG(e.n_invitati_confermati), 1) AS MediaInvitatiPresenti,
-    l.prezzo_affitto AS CanoneAffitto
+    l.capienza_max AS CapienzaMassima,
+    l.prezzo_affitto AS CanoneAffitto,
+    COUNT(DISTINCT CONCAT(ss.username_coppia, ss.data_evento)) AS EventiOspitati,
+    ROUND(COALESCE(AVG(e.n_invitati_confermati), 0), 1) AS MediaInvitatiConfermati
 FROM LOCATION l
-JOIN SI_SVOLGE ss ON l.nome = ss.nome_location
-JOIN EVENTO e ON ss.username_coppia = e.username_coppia AND ss.data_evento = e.data
-GROUP BY l.nome, e.tipo_cerimonia, l.prezzo_affitto
-ORDER BY MatrimoniOspitati DESC;
+LEFT JOIN SI_SVOLGE ss ON l.nome = ss.nome_location
+LEFT JOIN EVENTO e ON ss.username_coppia = e.username_coppia AND ss.data_evento = e.data
+GROUP BY l.nome, l.capienza_max, l.prezzo_affitto
+ORDER BY EventiOspitati DESC, l.prezzo_affitto DESC;
 \end{lstlisting}
 
 \subsection{STAT-07: Monitoraggio Criticità e Ritardi Checklist}
 \begin{lstlisting}
-SELECT 
+SELECT
     e.tipo_cerimonia AS TipoCerimonia,
     ac.fase AS FaseOrganizzativa,
     COUNT(ac.titolo) AS TotaleAttivita,
-    SUM(CASE 
+    SUM(CASE
         WHEN (ac.data_completamento IS NOT NULL AND ac.data_completamento > ac.scadenza)
-          OR (ac.data_completamento IS NULL AND CURRENT_DATE > ac.scadenza) THEN 1 
-        ELSE 0 
+          OR (ac.data_completamento IS NULL AND CURRENT_DATE > ac.scadenza) THEN 1
+        ELSE 0
     END) AS AttivitaInRitardo,
-    ROUND((SUM(CASE 
+    ROUND((SUM(CASE
         WHEN (ac.data_completamento IS NOT NULL AND ac.data_completamento > ac.scadenza)
-          OR (ac.data_completamento IS NULL AND CURRENT_DATE > ac.scadenza) THEN 1 
-        ELSE 0 
+          OR (ac.data_completamento IS NULL AND CURRENT_DATE > ac.scadenza) THEN 1
+        ELSE 0
     END) * 100.0) / COUNT(ac.titolo), 2) AS PercentualeRitardi
 FROM EVENTO e
 JOIN ATTIVITA_CHECKLIST ac ON e.username_coppia = ac.username_coppia AND e.data = ac.data_evento
-WHERE e.stato IN ('in_pianificazione', 'confermato')
 GROUP BY e.tipo_cerimonia, ac.fase
-ORDER BY PercentualeRitardi DESC;
+ORDER BY PercentualeRitardi DESC, TotaleAttivita DESC;
 \end{lstlisting}
 
 \subsection{STAT-08: Ospiti Ricorrenti e Generosità Quote Lista Nozze}
 \begin{lstlisting}
-SELECT 
+SELECT
     p.codice_fiscale AS CodiceFiscale,
-    p.nome AS Nome,
-    p.cognome AS Cognome,
-    COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) AS MatrimoniPartecipati,
-    COALESCE(SUM(qr.TotaleQuote), 0) AS TotaleQuoteVersate
+    CONCAT(p.nome, ' ', p.cognome) AS Invitato,
+    p.email AS Email,
+    COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) AS MatrimoniCuiRisultaInvitato,
+    SUM(CASE WHEN part.stato = 'CONFERMATO' THEN 1 ELSE 0 END) AS MatrimoniConPresenzaConfermata,
+    COALESCE(SUM(qr.NumeroDonazioni), 0) AS NumeroDonazioniEffettuate,
+    COALESCE(SUM(qr.TotaleQuote), 0.00) AS TotaleQuoteRegaloVersate
 FROM PERSONA p
 JOIN INVITATO i ON p.codice_fiscale = i.codice_fiscale
 JOIN PARTECIPAZIONE part ON i.codice_fiscale = part.codice_fiscale
 LEFT JOIN (
-    SELECT codice_fiscale, username_coppia, data_evento, SUM(quota) AS TotaleQuote
+    SELECT
+        codice_fiscale,
+        username_coppia,
+        data_evento,
+        COUNT(*) AS NumeroDonazioni,
+        SUM(quota) AS TotaleQuote
     FROM QUOTA_REGALO
     WHERE stato = 'confermato'
     GROUP BY codice_fiscale, username_coppia, data_evento
 ) qr ON part.codice_fiscale = qr.codice_fiscale
     AND part.username_coppia = qr.username_coppia
     AND part.data_evento = qr.data_evento
-GROUP BY p.codice_fiscale, p.nome, p.cognome
+GROUP BY p.codice_fiscale, p.nome, p.cognome, p.email
 HAVING COUNT(DISTINCT CONCAT(part.username_coppia, part.data_evento)) > 1
-ORDER BY TotaleQuoteVersate DESC, MatrimoniPartecipati DESC;
+ORDER BY TotaleQuoteRegaloVersate DESC, MatrimoniCuiRisultaInvitato DESC;
 \end{lstlisting}
 
 \subsection{Interrogazioni Semplici di Consultazione (SEL-01 .. SEL-06)}
