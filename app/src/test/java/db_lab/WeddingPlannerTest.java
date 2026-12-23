@@ -194,4 +194,28 @@ public class WeddingPlannerTest {
         assertThat(marco.nomeCompleto()).contains("Marco");
         assertThat(LoginDialog.verifyDipendente(conn, "CF_INESISTENTE")).isNull();
     }
+
+    @Test
+    @DisplayName("Verifica CustomQueryDAO: salvataggio, lettura ed esecuzione CUST-01")
+    public void testCustomQueryPersistence() throws Exception {
+        java.nio.file.Path tempFile = java.nio.file.Files.createTempFile("custom-queries-test", ".properties");
+        try {
+            var saved = db_lab.dao.CustomQueryDAO.saveCustomQuery(
+                tempFile,
+                "Eventi Confermati",
+                "Elenco rapido degli eventi confermati",
+                "SELECT username_coppia, data FROM EVENTO WHERE stato = 'confermato';"
+            );
+            assertThat(saved.id()).isEqualTo("CUST-01");
+            var loaded = db_lab.dao.CustomQueryDAO.loadAll(tempFile);
+            assertThat(loaded).containsKey("CUST-01");
+            assertThat(loaded.get("CUST-01").title()).isEqualTo("Eventi Confermati");
+            if (conn != null) {
+                QueryResult qr = db_lab.data.DAOUtils.executeGenericQuery(conn, loaded.get("CUST-01").sql());
+                assertThat(qr.columnNames()).containsExactly("username_coppia", "data");
+            }
+        } finally {
+            java.nio.file.Files.deleteIfExists(tempFile);
+        }
+    }
 }

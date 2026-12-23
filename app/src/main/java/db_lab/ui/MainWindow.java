@@ -1,5 +1,6 @@
 package db_lab.ui;
 
+import db_lab.dao.CustomQueryDAO;
 import db_lab.dao.EventoDAO;
 import db_lab.dao.FornitoreDAO;
 import db_lab.dao.GestioneDatiDAO;
@@ -227,12 +228,7 @@ public class MainWindow extends JFrame {
 
         statSelector = new JComboBox<>();
         statSelector.setFont(new Font("SansSerif", Font.BOLD, 12));
-        for (var entry : StatisticheDAO.QUERIES.entrySet()) {
-            statSelector.addItem(entry.getKey() + ": " + entry.getValue().title());
-        }
-        for (var entry : OperazioniDAO.OPERATIONS.entrySet()) {
-            statSelector.addItem(entry.getKey() + ": " + entry.getValue().title());
-        }
+        populateStatSelector(null);
         statSelector.setPreferredSize(new Dimension(580, 28));
         selectorPanel.add(statSelector);
 
@@ -299,13 +295,75 @@ public class MainWindow extends JFrame {
         statSelector.addActionListener(e -> {
             updateStatDescription();
             String selected = (String) statSelector.getSelectedItem();
-            if (selected != null && (selected.startsWith("STAT-") || selected.startsWith("SEL-"))) {
+            if (selected != null && (selected.startsWith("STAT-") || selected.startsWith("SEL-") || selected.startsWith("CUST-"))) {
                 executeSelectedStat();
             }
         });
 
         updateStatDescription();
         return panel;
+    }
+
+    private void populateStatSelector(String selectId) {
+        if (statSelector == null) return;
+        statSelector.removeAllItems();
+        for (var entry : StatisticheDAO.QUERIES.entrySet()) {
+            statSelector.addItem(entry.getKey() + ": " + entry.getValue().title());
+        }
+        for (var entry : CustomQueryDAO.loadAll().entrySet()) {
+            statSelector.addItem(entry.getKey() + ": " + entry.getValue().title());
+        }
+        for (var entry : OperazioniDAO.OPERATIONS.entrySet()) {
+            statSelector.addItem(entry.getKey() + ": " + entry.getValue().title());
+        }
+        if (selectId != null) {
+            for (int i = 0; i < statSelector.getItemCount(); i++) {
+                if (statSelector.getItemAt(i).startsWith(selectId + ":")) {
+                    statSelector.setSelectedIndex(i);
+                    break;
+                }
+            }
+        }
+    }
+
+    private void saveConsoleQueryAsCustom() {
+        String sql = sqlConsoleArea.getText().trim();
+        String upper = sql.toUpperCase();
+        if (!upper.startsWith("SELECT") && !upper.startsWith("WITH")) {
+            JOptionPane.showMessageDialog(this,
+                "Puoi salvare solo interrogazioni di lettura (SELECT o WITH).",
+                "Query non valida", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        JTextField titleField = new JTextField(28);
+        JTextArea descArea = new JTextArea(3, 28);
+        descArea.setLineWrap(true);
+        descArea.setWrapStyleWord(true);
+        JPanel form = new JPanel(new BorderLayout(6, 6));
+        JPanel top = new JPanel(new BorderLayout(4, 4));
+        top.add(new JLabel("Titolo (es. Analisi Fornitori Emilia):"), BorderLayout.NORTH);
+        top.add(titleField, BorderLayout.CENTER);
+        JPanel mid = new JPanel(new BorderLayout(4, 4));
+        mid.add(new JLabel("Descrizione obiettivo di business:"), BorderLayout.NORTH);
+        mid.add(new JScrollPane(descArea), BorderLayout.CENTER);
+        form.add(top, BorderLayout.NORTH);
+        form.add(mid, BorderLayout.CENTER);
+
+        int choice = JOptionPane.showConfirmDialog(this, form,
+            "Salva Query Personalizzata in Scheda 1", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (choice != JOptionPane.OK_OPTION) return;
+
+        try {
+            var saved = CustomQueryDAO.saveCustomQuery(titleField.getText(), descArea.getText(), sql);
+            populateStatSelector(saved.id());
+            JOptionPane.showMessageDialog(this,
+                "Query salvata come " + saved.id() + "!\nOra è disponibile nella Scheda 1 («Query & Operazioni»).",
+                "Query Salvata", JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this,
+                "Impossibile salvare la query: " + ex.getMessage(),
+                "Errore Salvataggio", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private String extractSelectedQueryId() {
@@ -321,9 +379,11 @@ public class MainWindow extends JFrame {
         opParamFields.clear();
         opParamsPanel.removeAll();
 
-        if (id.startsWith("STAT-") || id.startsWith("SEL-")) {
+        if (id.startsWith("STAT-") || id.startsWith("SEL-") || id.startsWith("CUST-")) {
             opParamsPanel.setVisible(false);
-            var info = StatisticheDAO.QUERIES.get(id);
+            var info = id.startsWith("CUST-")
+                ? CustomQueryDAO.loadAll().get(id)
+                : StatisticheDAO.QUERIES.get(id);
             if (info != null) {
                 statTitleLabel.setText(info.id() + " — " + info.title());
                 statDescArea.setText(info.description());
@@ -363,8 +423,10 @@ public class MainWindow extends JFrame {
         String id = extractSelectedQueryId();
         if (id == null) return;
         try {
-            if (id.startsWith("STAT-") || id.startsWith("SEL-")) {
-                QueryResult qr = StatisticheDAO.executeStat(connection, id);
+            if (id.startsWith("STAT-") || id.startsWith("SEL-") || id.startsWith("CUST-")) {
+                QueryResult qr = id.startsWith("CUST-")
+                    ? CustomQueryDAO.executeCustom(connection, id)
+                    : StatisticheDAO.executeStat(connection, id);
                 applyQueryResultToTable(qr, statTableModel, statTable);
                 statStatusLabel.setText(String.format("✓ %s completata con successo | Righe restituite: %d | Tempo di esecuzione: %d ms",
                     id, qr.rowCount(), qr.executionTimeMs()));
@@ -969,6 +1031,11 @@ public class MainWindow extends JFrame {
         editorPanel.add(new JScrollPane(sqlConsoleArea), BorderLayout.CENTER);
 
         JPanel execBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 4));
+        JButton saveCustomBtn = new JButton("💾 Salva in Query & Operazioni (CUST-XX)");
+        saveCustomBtn.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        saveCustomBtn.addActionListener(e -> saveConsoleQueryAsCustom());
+        execBar.add(saveCustomBtn);
+
         JButton execSqlBtn = new JButton("▶ Esegui Query SQL");
         execSqlBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
         execSqlBtn.addActionListener(e -> executeConsoleSql());
