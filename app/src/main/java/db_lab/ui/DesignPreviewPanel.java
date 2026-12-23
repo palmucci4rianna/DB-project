@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Vector;
+import java.util.stream.Collectors;
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -279,24 +280,24 @@ public final class DesignPreviewPanel extends JPanel {
 
         Vector<String> cols = new Vector<>(List.of(
             "ID", "Attributo / Entità Ridondante", "Operazioni Impattate",
-            "Costo Senza (S1)", "Costo Con (S2)", "Delta Costo / Risparmio", "Decisione"
+            "Costo Senza (S1)", "Costo Con (S2)", "Accessi Risparmiati/Anno", "Decisione"
         ));
         Vector<Vector<Object>> rows = new Vector<>();
         rows.add(new Vector<>(List.of(
             "R1", "LISTA_NOZZE.totale_raccolto", "OP-10 (1.800/anno) vs riepilogo lista (5.400/anno)",
-            "273.600", "14.400", "+259.200 accessi risparmiati/anno (-94,7%)", "ACCETTATA (Trigger)"
+            "273.600", "14.400", "+259.200 (-94,7%)", "ACCETTATA (Trigger)"
         )));
         rows.add(new Vector<>(List.of(
             "R2", "EVENTO.n_invitati_confermati", "OP-08 (4.000/anno) vs scheda evento (2.400/anno)",
-            "312.800", "22.400", "+290.400 accessi risparmiati/anno (-92,8%)", "ACCETTATA (Trigger)"
+            "312.800", "22.400", "+290.400 (-92,8%)", "ACCETTATA (Trigger)"
         )));
         rows.add(new Vector<>(List.of(
             "R3", "INCARICO.totale_versato", "Registrazione rata (100/anno) vs verifica saldo (400/anno)",
-            "1.400", "900", "+500 accessi (risparmio trascurabile)", "SCARTATA"
+            "1.400", "900", "+500 (trascurabile)", "SCARTATA"
         )));
         rows.add(new Vector<>(List.of(
             "R4", "TAVOLO.posti_occupati", "OP-08 (4.000/anno) vs mappa tavoli (4.000/anno)",
-            "48.000", "36.000", "+12.000 accessi (rischio di blocchi sui tavoli)", "SCARTATA"
+            "48.000", "36.000", "+12.000 (blocchi sui tavoli)", "SCARTATA"
         )));
 
         DefaultTableModel model = new DefaultTableModel(rows, cols) {
@@ -344,7 +345,8 @@ public final class DesignPreviewPanel extends JPanel {
                 empty.addRow(new Object[]{"Tabella non trovata sotto: " + headingMarker});
                 return empty;
             }
-            Vector<String> headers = new Vector<>(splitMarkdownRow(tableLines.get(0)));
+            Vector<String> headers = splitMarkdownRow(tableLines.get(0)).stream()
+                .map(DesignPreviewPanel::cleanMarkdown).collect(Collectors.toCollection(Vector::new));
             Vector<Vector<Object>> data = new Vector<>();
             for (int i = 2; i < tableLines.size(); i++) {
                 List<String> cells = splitMarkdownRow(tableLines.get(i));
@@ -392,6 +394,19 @@ public final class DesignPreviewPanel extends JPanel {
         table.setGridColor(new Color(225, 230, 238));
         table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         table.setRowSorter(new TableRowSorter<>(table.getModel()));
+        adattaColonne(table);
+    }
+
+    // Larghezza delle colonne in proporzione al testo più lungo, così le descrizioni non vengono tagliate.
+    private static void adattaColonne(JTable table) {
+        var font = table.getFontMetrics(table.getTableHeader().getFont());
+        for (int c = 0; c < table.getColumnCount(); c++) {
+            int width = font.stringWidth(table.getColumnName(c));
+            for (int r = 0; r < table.getRowCount(); r++) {
+                width = Math.max(width, table.prepareRenderer(table.getCellRenderer(r, c), r, c).getPreferredSize().width);
+            }
+            table.getColumnModel().getColumn(c).setPreferredWidth(width + 16);
+        }
     }
 
     private static Path resolveRepoFile(Path relative) {
