@@ -1,5 +1,9 @@
 # Progetto di Basi di Dati: Wedding Planner
 ## Documentazione di Analisi dei Requisiti e Progettazione Concettuale
+
+> **Bozza di lavoro.** La versione definitiva è nei capitoli 1 e 2 della relazione. In questo file il dizionario delle entità (§2.3), gli approfondimenti (§2.4 e §2.5)
+> e la tabella delle associazioni (§2.6) sono ancora quelli di novembre: per esempio `PRENOTAZIONE` oggi è `QUOTA_REGALO` e `DISPONIBILITA` oggi è `ASSENZA`.
+
 **Corso di Basi di Dati — Università di Bologna (Prof. D. Maio, Prof.ssa A. Franco)**
 
 ---
@@ -203,7 +207,7 @@ Come prescritto dalla metodologia accademica di Basi di Dati, i requisiti espres
 
 ### Schema Concettuale Finale (DB-MAIN — 34 Entità, 45 Associazioni)
 
-![Schema Concettuale E/R Completo (DB-MAIN)](../er/er-completo.png)
+![Schema Concettuale E/R Completo (DB-MAIN)](../relazione/img/er-completo.png)
 
 > **Raffinamenti dallo schema scheletro allo schema finale (`er/wedding-planner.lun`):**
 > - Gerarchia totale e sovrapposta $(t, o)$ su `PERSONA` con sottotipi `DIPENDENTE`, `CONIUGE` (neutro) e `INVITATO`.

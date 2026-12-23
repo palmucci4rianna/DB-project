@@ -43,14 +43,20 @@ public final class DAOUtils {
         }
     }
 
+    // Se sono impostate le variabili d'ambiente WEDDING_DB_USER e WEDDING_DB_PASSWORD si usano quelle,
+    // altrimenti si prova con l'utente root locale, prima senza password e poi con password "root".
+    //
     public static Connection getWeddingPlannerConnection() {
-        String[] users = {"root", "ariannapalmucci", "root"};
-        String[] passes = {"", "12345678", "root"};
+        String envUser = System.getenv("WEDDING_DB_USER");
+        String envPassword = System.getenv("WEDDING_DB_PASSWORD");
+        String[][] credentials = envUser != null && !envUser.isBlank()
+            ? new String[][] {{envUser, envPassword == null ? "" : envPassword}}
+            : new String[][] {{"root", ""}, {"root", "root"}};
         Exception lastException = null;
 
-        for (int i = 0; i < users.length; i++) {
+        for (String[] c : credentials) {
             try {
-                return localMySQLConnection("wedding_planner", users[i], passes[i]);
+                return localMySQLConnection("wedding_planner", c[0], c[1]);
             } catch (Exception e) {
                 lastException = e;
             }
