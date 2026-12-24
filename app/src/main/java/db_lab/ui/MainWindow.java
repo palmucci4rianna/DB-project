@@ -335,6 +335,15 @@ public class MainWindow extends JFrame {
                 "Query non valida", JOptionPane.WARNING_MESSAGE);
             return;
         }
+        try {
+            // Si prova prima la query, cosi in Scheda 1 non finiscono interrogazioni con errori
+            DAOUtils.executeGenericQuery(connection, sql);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this,
+                "La query non viene salvata perché contiene un errore:\n" + ex.getMessage(),
+                "Query non valida", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
         JTextField titleField = new JTextField(28);
         JTextArea descArea = new JTextArea(3, 28);
         descArea.setLineWrap(true);
