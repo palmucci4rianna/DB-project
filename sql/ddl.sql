@@ -723,7 +723,7 @@ BEGIN
           AND data_evento = NEW.data_evento
           AND nome = NEW.tavolo_nome
         FOR UPDATE;
-        -- FOR SHARE legge i posti gia confermati da altre transazioni, non una copia vecchia
+        -- LOCK IN SHARE MODE legge i posti gia confermati da altre transazioni, non una copia vecchia
         SELECT COUNT(*) INTO v_occupati
         FROM PARTECIPAZIONE
         WHERE username_coppia = NEW.username_coppia
@@ -751,7 +751,7 @@ BEGIN
           AND data_evento = NEW.data_evento
           AND nome = NEW.tavolo_nome
         FOR UPDATE;
-        -- FOR SHARE legge i posti gia confermati da altre transazioni, non una copia vecchia
+        -- LOCK IN SHARE MODE legge i posti gia confermati da altre transazioni, non una copia vecchia
         SELECT COUNT(*) INTO v_occupati
         FROM PARTECIPAZIONE
         WHERE username_coppia = NEW.username_coppia

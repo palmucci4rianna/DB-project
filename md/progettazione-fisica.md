@@ -168,7 +168,7 @@ Esempi di transazioni atomiche progettate:
    * Esecuzione atomica: se una delle due istruzioni fallisce, l'intero avvicendamento è annullato.
 2. **Assegnazione Tavoli con Locking Pessimistico** (dentro i trigger `trg_partecipazione_before_insert` e `trg_partecipazione_before_update`):
    * Lettura della capienza con blocco esclusivo della riga del tavolo: `SELECT capienza INTO v_capienza FROM TAVOLO WHERE ... FOR UPDATE;`
-   * Conteggio dei posti occupati con lettura aggiornata: `SELECT COUNT(*) INTO v_occupati FROM PARTECIPAZIONE WHERE ... FOR SHARE;`
+   * Conteggio dei posti occupati con lettura aggiornata: `SELECT COUNT(*) INTO v_occupati FROM PARTECIPAZIONE WHERE ... LOCK IN SHARE MODE;`
    * Se c'è posto l'assegnazione prosegue, altrimenti il trigger dà errore. Il blocco si libera con `COMMIT` o `ROLLBACK`: una seconda assegnazione allo stesso tavolo aspetta quel momento.
 
 ---

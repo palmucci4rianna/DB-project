@@ -488,9 +488,9 @@ Di seguito viene formalizzato lo schema logico relazionale finale in notazione a
 13. $\text{TIPO\_CERIMONIA}(\underline{\text{nome}}, \text{descrizione})$
 14. $\text{EVENTO}(\underline{\text{username\_coppia}}^*, \underline{\text{data}}, \text{tipologia}, \text{budget\_approvato}, \text{n\_invitati\_previsti}, \text{n\_invitati\_confermati}^{\text{RID}}, \text{stato}, \text{tipo\_cerimonia}^*)$  
     *FK: $\text{username\_coppia} \rightarrow \text{COPPIA}$, $\text{tipo\_cerimonia} \rightarrow \text{TIPO\_CERIMONIA}$*
-15. $\text{LOCATION}(\underline{\text{nome}}, \text{indirizzo}, \text{capienza\_max}, \text{prezzo\_affitto}, \text{servizi\_inclusi})$
-16. $\text{SI\_SVOLGE}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{nome\_location}}^*, \text{ora\_inizio}, \text{ora\_fine}, \text{note})$  
-    *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$, $\text{nome\_location} \rightarrow \text{LOCATION}$*
+15. $\text{LOCATION}(\underline{\text{nome}}, \underline{\text{indirizzo}}, \text{capienza\_max}, \text{prezzo\_affitto}, \text{servizi\_inclusi})$
+16. $\text{SI\_SVOLGE}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{nome\_location}}^*, \underline{\text{indirizzo\_location}}^*, \text{ora\_inizio}, \text{ora\_fine}, \text{uso})$  
+    *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$, $(\text{nome\_location}, \text{indirizzo\_location}) \rightarrow \text{LOCATION}$*
 17. $\text{TAVOLO}(\underline{\text{username\_coppia}}^*, \underline{\text{data\_evento}}^*, \underline{\text{nome}}, \text{capienza}, \text{posizione})$  
     *FK: $(\text{username\_coppia}, \text{data\_evento}) \rightarrow \text{EVENTO}$*
 18. $\text{BOMBONIERA}(\underline{\text{tipologia}}, \text{descrizione}, \text{target})$
@@ -595,7 +595,7 @@ FROM EVENTO e
 LEFT JOIN (
     SELECT ss.username_coppia, ss.data_evento, SUM(l.prezzo_affitto) AS CostoLocation
     FROM SI_SVOLGE ss
-    JOIN LOCATION l ON ss.nome_location = l.nome
+    JOIN LOCATION l ON ss.nome_location = l.nome AND ss.indirizzo_location = l.indirizzo
     GROUP BY ss.username_coppia, ss.data_evento
 ) loc ON e.username_coppia = loc.username_coppia AND e.data = loc.data_evento
 LEFT JOIN (
@@ -677,14 +677,15 @@ ORDER BY NumeroEventi DESC;
 ```sql
 SELECT
     l.nome AS Location,
+    l.indirizzo AS Indirizzo,
     l.capienza_max AS CapienzaMassima,
     l.prezzo_affitto AS CanoneAffitto,
     COUNT(DISTINCT CONCAT(ss.username_coppia, ss.data_evento)) AS EventiOspitati,
     ROUND(COALESCE(AVG(e.n_invitati_confermati), 0), 1) AS MediaInvitatiConfermati
 FROM LOCATION l
-LEFT JOIN SI_SVOLGE ss ON l.nome = ss.nome_location
+LEFT JOIN SI_SVOLGE ss ON l.nome = ss.nome_location AND l.indirizzo = ss.indirizzo_location
 LEFT JOIN EVENTO e ON ss.username_coppia = e.username_coppia AND ss.data_evento = e.data
-GROUP BY l.nome, l.capienza_max, l.prezzo_affitto
+GROUP BY l.nome, l.indirizzo, l.capienza_max, l.prezzo_affitto
 ORDER BY EventiOspitati DESC, l.prezzo_affitto DESC;
 ```
 
@@ -767,8 +768,8 @@ INSERT INTO EVENTO (username_coppia, data, tipologia, budget_approvato, n_invita
 VALUES (?, ?, ?, ?, ?, 0, 'in_pianificazione', ?);
 INSERT INTO ASSEGNAZIONE (username_coppia, data_evento, dipendente_cf, data_inizio, nome_ruolo)
 VALUES (?, ?, ?, CURRENT_DATE, ?);
-INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, ora_inizio, ora_fine, note)
-VALUES (?, ?, ?, ?, ?, ?);
+INSERT INTO SI_SVOLGE (username_coppia, data_evento, nome_location, indirizzo_location, ora_inizio, ora_fine, uso)
+VALUES (?, ?, ?, ?, ?, ?, ?);
 
 -- OP-03: Istanziazione automatica attività checklist da template del tipo cerimonia
 INSERT INTO ATTIVITA_CHECKLIST (username_coppia, data_evento, titolo, descrizione, fase, priorita, scadenza, dipendente_cf, voce_template_nome, voce_template_titolo)
