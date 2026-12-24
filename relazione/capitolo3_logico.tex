@@ -315,9 +315,7 @@ Sono stati valutati quantitativamente quattro attributi candidati di ridondanza,
 \label{tab:quadro_ridondanze}
 \end{table}
 
-\noindent\textbf{Altri attributi derivabili:} oltre ai quattro candidati principali, \texttt{CONTRATTO.saldo} ($= \text{importo\_definitivo} - \text{acconto}$) è garantito da un vincolo \texttt{CHECK} sulla stessa tupla, \texttt{REGALO.stato} è mantenuto allineato dai trigger su \texttt{QUOTA\_REGALO} e \texttt{RECENSIONE.stagione} è vincolata al mese di \texttt{data\_evento} tramite \texttt{CHECK}.
-
-Restano due attributi derivabili mantenuti per comodità di lettura, senza un'analisi dei costi dedicata. \texttt{CONTRATTO.saldo} è uguale a $\text{importo\_definitivo} - \text{acconto}$ e un vincolo \texttt{CHECK} sulla stessa riga ne garantisce la coerenza. \texttt{REGALO.stato} dipende dalla somma delle quote confermate ed è aggiornato dagli stessi trigger che mantengono \texttt{totale\_raccolto}.
+\noindent\textbf{Altri attributi derivabili:} oltre ai quattro candidati analizzati, restano tre attributi derivabili mantenuti per comodità di lettura, senza un'analisi dei costi dedicata. \texttt{CONTRATTO.saldo} è uguale a $\text{importo\_definitivo} - \text{acconto}$ e un vincolo \texttt{CHECK} sulla stessa riga ne garantisce la coerenza. \texttt{REGALO.stato} dipende dalla somma delle quote confermate ed è aggiornato dagli stessi trigger che mantengono \texttt{totale\_raccolto}. \texttt{RECENSIONE.stagione} dipende dal mese di \texttt{data\_evento} ed è controllata da un vincolo \texttt{CHECK}.
 
 \section{Raffinamento e Ristrutturazione dello Schema E/R}
 
