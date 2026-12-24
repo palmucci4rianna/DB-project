@@ -142,7 +142,6 @@ public final class StatisticheDAO {
             """
             SELECT 
                 l.nome AS Location,
-                l.nome AS Location,
                 l.indirizzo AS Indirizzo,
                 l.capienza_max AS CapienzaMassima,
                 l.prezzo_affitto AS CanoneAffitto,
