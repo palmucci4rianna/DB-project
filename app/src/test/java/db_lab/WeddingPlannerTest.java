@@ -214,6 +214,8 @@ public class WeddingPlannerTest {
                 QueryResult qr = db_lab.data.DAOUtils.executeGenericQuery(conn, loaded.get("CUST-01").sql());
                 assertThat(qr.columnNames()).containsExactly("username_coppia", "data");
             }
+            assertThat(db_lab.dao.CustomQueryDAO.deleteCustomQuery(tempFile, "CUST-01")).isTrue();
+            assertThat(db_lab.dao.CustomQueryDAO.loadAll(tempFile)).isEmpty();
         } finally {
             java.nio.file.Files.deleteIfExists(tempFile);
         }

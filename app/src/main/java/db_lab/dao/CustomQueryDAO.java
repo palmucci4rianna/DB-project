@@ -125,4 +125,27 @@ public final class CustomQueryDAO {
         }
         return DAOUtils.executeGenericQuery(conn, info.sql());
     }
+
+    public static boolean deleteCustomQuery(String custId) throws IOException {
+        return deleteCustomQuery(getStoragePath(), custId);
+    }
+
+    public static boolean deleteCustomQuery(Path file, String custId) throws IOException {
+        if (file == null || !Files.exists(file) || custId == null || custId.isBlank()) {
+            return false;
+        }
+        Properties props = new Properties();
+        try (InputStream in = Files.newInputStream(file)) {
+            props.load(in);
+        }
+        boolean removed = props.remove(custId + ".title") != null
+            | props.remove(custId + ".description") != null
+            | props.remove(custId + ".sql") != null;
+        if (removed) {
+            try (OutputStream out = Files.newOutputStream(file)) {
+                props.store(out, "Wedding Planner Studio - Query Personalizzate (CUST-XX)");
+            }
+        }
+        return removed;
+    }
 }

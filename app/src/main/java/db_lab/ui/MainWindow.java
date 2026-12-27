@@ -59,10 +59,11 @@ public class MainWindow extends JFrame {
     private JPanel sqlConsolePanel;
     private JPanel gestioneDatiPanel;
     private static final String TAB_SQL_TITLE = "💻 Console SQL Interattiva";
-    private static final String TAB_GESTIONE_TITLE = "🗄️ Gestione Dati (CRUD / Demo / Personalizzati)";
+    private static final String TAB_GESTIONE_TITLE = "📂 Gestione Dati (CRUD / Demo / Personalizzati)";
 
     // Statistiche tab components
     private JComboBox<String> statSelector;
+    private JButton deleteCustomBtn;
     private JLabel statTitleLabel;
     private JTextArea statDescArea;
     private JTextArea statSqlArea;
@@ -229,7 +230,7 @@ public class MainWindow extends JFrame {
         statSelector = new JComboBox<>();
         statSelector.setFont(new Font("SansSerif", Font.BOLD, 12));
         populateStatSelector(null);
-        statSelector.setPreferredSize(new Dimension(580, 28));
+        statSelector.setPreferredSize(new Dimension(470, 28));
         selectorPanel.add(statSelector);
 
         JButton execBtn = new JButton("⚡ Esegui");
@@ -243,6 +244,12 @@ public class MainWindow extends JFrame {
             topPanel.revalidate();
         });
         selectorPanel.add(toggleSqlBtn);
+
+        deleteCustomBtn = new JButton("✕ Elimina CUST");
+        deleteCustomBtn.setForeground(new Color(180, 40, 40));
+        deleteCustomBtn.setVisible(false);
+        deleteCustomBtn.addActionListener(e -> deleteSelectedCustomQuery());
+        selectorPanel.add(deleteCustomBtn);
 
         topPanel.add(selectorPanel, BorderLayout.NORTH);
 
@@ -375,6 +382,25 @@ public class MainWindow extends JFrame {
         }
     }
 
+    private void deleteSelectedCustomQuery() {
+        String id = extractSelectedQueryId();
+        if (id == null || !id.startsWith("CUST-")) return;
+        int confirm = JOptionPane.showConfirmDialog(this,
+            "Vuoi eliminare definitivamente la query personalizzata " + id + "?",
+            "Elimina Query Personalizzata", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (confirm != JOptionPane.YES_OPTION) return;
+        try {
+            CustomQueryDAO.deleteCustomQuery(id);
+            populateStatSelector(null);
+            updateStatDescription();
+            statStatusLabel.setText("✓ Query " + id + " eliminata.");
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this,
+                "Errore durante l'eliminazione: " + ex.getMessage(),
+                "Errore", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     private String extractSelectedQueryId() {
         String selected = (String) statSelector.getSelectedItem();
         if (selected == null) return null;
@@ -388,6 +414,13 @@ public class MainWindow extends JFrame {
         opParamFields.clear();
         opParamsPanel.removeAll();
 
+        if (deleteCustomBtn != null) {
+            deleteCustomBtn.setVisible(id.startsWith("CUST-") && currentSession != null && currentSession.isAdmin());
+            if (deleteCustomBtn.getParent() != null) {
+                deleteCustomBtn.getParent().revalidate();
+                deleteCustomBtn.getParent().repaint();
+            }
+        }
         if (id.startsWith("STAT-") || id.startsWith("SEL-") || id.startsWith("CUST-")) {
             opParamsPanel.setVisible(false);
             var info = id.startsWith("CUST-")
@@ -432,7 +465,14 @@ public class MainWindow extends JFrame {
         String id = extractSelectedQueryId();
         if (id == null) return;
         try {
-            if (id.startsWith("STAT-") || id.startsWith("SEL-") || id.startsWith("CUST-")) {
+            if (deleteCustomBtn != null) {
+            deleteCustomBtn.setVisible(id.startsWith("CUST-") && currentSession != null && currentSession.isAdmin());
+            if (deleteCustomBtn.getParent() != null) {
+                deleteCustomBtn.getParent().revalidate();
+                deleteCustomBtn.getParent().repaint();
+            }
+        }
+        if (id.startsWith("STAT-") || id.startsWith("SEL-") || id.startsWith("CUST-")) {
                 QueryResult qr = id.startsWith("CUST-")
                     ? CustomQueryDAO.executeCustom(connection, id)
                     : StatisticheDAO.executeStat(connection, id);
@@ -1084,7 +1124,7 @@ public class MainWindow extends JFrame {
         JButton reloadDemoBtn = new JButton("📥 Ricarica Dati Demo");
         reloadDemoBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
         reloadDemoBtn.addActionListener(e -> handleReloadDemoData());
-        JButton clearAllBtn = new JButton("🗑️ Svuota Tutto (DB Vuoto)");
+        JButton clearAllBtn = new JButton("❌ Svuota Tutto (DB Vuoto)");
         clearAllBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
         clearAllBtn.addActionListener(e -> handleClearAllData());
         demoBox.add(reloadDemoBtn);
@@ -1122,7 +1162,7 @@ public class MainWindow extends JFrame {
         insertBtn.addActionListener(e -> openCrudDialog(false));
         crudBar.add(insertBtn);
 
-        JButton editBtn = new JButton("✏️ Modifica Selezionato");
+        JButton editBtn = new JButton("📝 Modifica Selezionato");
         editBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
         editBtn.addActionListener(e -> openCrudDialog(true));
         crudBar.add(editBtn);
