@@ -56,7 +56,7 @@ export WEDDING_DB_PASSWORD=password       # Windows: set WEDDING_DB_PASSWORD=pas
   - [Capitolo 5 — Applicazione Software](relazione/capitolo5_applicazione.tex)
   - [Capitolo 6 — Conclusioni](relazione/capitolo6_conclusioni.tex)
 - **Documenti Tecnici Markdown:**
-  - [Progettazione Concettuale e Analisi Requisiti](docs/md/progettazione-concettuale.md) *(bozza di lavoro: la versione definitiva è nei capitoli 1 e 2)*
+  - [Progettazione Concettuale e Analisi Requisiti](docs/md/progettazione-concettuale.md)
   - [Progettazione Logica (Volumi, Accessi, Ridondanze, SQL)](docs/md/progettazione-logica.md)
   - [Progettazione Fisica](docs/md/progettazione-fisica.md)
   - [Vincoli di Integrità e Regole Aziendali](docs/md/vincoli-progettazione.md)

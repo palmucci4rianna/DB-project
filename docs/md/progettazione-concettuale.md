@@ -1,7 +1,7 @@
 # Progetto di Basi di Dati: Wedding Planner
 ## Documentazione di Analisi dei Requisiti e Progettazione Concettuale
 
-> **Nota di allineamento:** La versione definitiva con le figure complete DB-MAIN (34 entità, 45 associazioni, 18 vincoli inespressi) e lo schema scheletro è nei Capitoli 1 e 2 di [relazione/main.pdf](../relazione/main.pdf).
+> **Documento allineato:** Questa specifica rispecchia la versione definitiva dello schema concettuale E/R (`er/wedding-planner.lun`, 34 entità, 45 associazioni, 18 vincoli inespressi) documentata nei Capitoli 1 e 2 di [relazione/main.pdf](../../relazione/main.pdf).
 
 **Corso di Basi di Dati — Università di Bologna (Prof.ssa A. Franco)**
 
@@ -206,7 +206,7 @@ Come prescritto dalla metodologia accademica di Basi di Dati, i requisiti espres
 
 ### Schema Concettuale Finale (DB-MAIN — 34 Entità, 45 Associazioni)
 
-![Schema Concettuale E/R Completo (DB-MAIN)](../relazione/img/er-completo.png)
+![Schema Concettuale E/R Completo (DB-MAIN)](../../relazione/img/er-completo.png)
 
 > **Raffinamenti dallo schema scheletro allo schema finale (`er/wedding-planner.lun`):**
 > - Gerarchia totale e sovrapposta $(t, o)$ su `PERSONA` con sottotipi `DIPENDENTE`, `CONIUGE` (neutro) e `INVITATO`.
@@ -218,525 +218,116 @@ Come prescritto dalla metodologia accademica di Basi di Dati, i requisiti espres
 
 ---
 
-## 2.3 Dizionario Dettagliato delle Entità
+## 2.3 Dizionario Completo delle Entità (34 Entità)
 
-### Gruppo 1: Soggetti Umani, Coppie ed Eventi
-
-#### `PERSONA`
-* **Tipo:** Entità Forte (radice della gerarchia di generalizzazione dei soggetti umani).
-* **Identificatore Naturale:** `CodiceFiscale` (identificatore univoco nazionale).
-* **Attributi:**
-  * `CodiceFiscale`: stringa `(1,1)` — **Identificatore**
-  * `Nome`: stringa `(1,1)`
-  * `Cognome`: stringa `(1,1)`
-  * `Email`: stringa `(1,1)` — Chiave alternativa
-  * `Telefono`: stringa `(0,1)`
-
-#### `COPPIA`
-* **Tipo:** Entità Forte (committente contrattuale).
-* **Identificatore Naturale:** `Username` (credenziali portale clienti).
-* **Attributi:**
-  * `Username`: stringa `(1,1)` — **Identificatore**
-  * `DataPrevista`: data `(1,1)`
-  * `BudgetIndicativo`: decimale `(1,1)`
-* **Associazione Identificante con Persona:** Connessa a esattamente due istanze di `PERSONA` tramite associazione `CONIUGI` con cardinalità `(2, 2)`.
-
-#### `EVENTO`
-* **Tipo:** Entità Debole (identificazione esterna mista).
-* **Entità Dominante:** `COPPIA`.
-* **Identificatore:** `{COPPIA, Data}` tramite associazione `ORGANIZZAZIONE`.
-* **Attributi:**
-  * `Data`: data `(1,1)` — **Componente interna identificatore**
-  * `BudgetApprovato`: decimale `(1,1)`
-  * `NInvitatiPrevisti`: intero `(1,1)`
-  * `NInvitatiConfermati`: intero `(1,1)`
-  * `TipoCerimonia`: stringa `(1,1)` (civile, religiosa, simbolica, all'aperto)
-  * `Stato`: stringa `(1,1)` (in pianificazione, confermato, completato, annullato)
-
----
-
-### Gruppo 2: Personale, Ruoli e Calendario
-
-#### `DIPENDENTE`
-* **Tipo:** Specializzazione (IS-A) di `PERSONA`.
-* **Identificatore:** Ereditato da `PERSONA` (`CodiceFiscale`).
-* **Attributi Specifici:**
-  * `EmailAziendale`: stringa `(1,1)` — Chiave alternativa univoca aziendale
-  * `DataAssunzione`: data `(1,1)`
-  * `DataFineRapporto`: data `(0,1)`
-  * `Stato`: stringa `(1,1)` (attivo, sospeso, dimesso)
-
-#### `RUOLO`
-* **Tipo:** Entità Forte.
-* **Identificatore Naturale:** `NomeRuolo` (es. Senior Planner, Assistente, Coordinatore On-Site, Amministrativo).
-* **Attributi:**
-  * `NomeRuolo`: stringa `(1,1)` — **Identificatore**
-  * `Descrizione`: stringa `(1,1)`
-  * `MaxEventiContemporanei`: intero `(1,1)`
-
-#### `RUOLO_DIPENDENTE`
-* **Tipo:** Entità Reificata (associazione molti-a-molti tra Dipendente e Ruolo).
-* **Entità Dominanti:** `DIPENDENTE` e `RUOLO`.
-* **Identificatore:** `{DIPENDENTE, RUOLO}` tramite associazioni `ASSEGNAZIONE_RUOLO` e `INQUADRAMENTO_RUOLO`.
-* **Attributi:**
-  * `DataAssegnazione`: data `(1,1)`
-  * `Principale`: booleano `(1,1)` (indica il ruolo primario contrattuale)
-
-#### `MOTIVO_ASSENZA`
-* **Tipo:** Entità Forte (causale codificata collegata sia a DIPENDENTE/DISPONIBILITA per le assenze lavorative, sia ad APPUNTAMENTO per giustificare incontri annullati o mancati).
-* **Identificatore Naturale:** `Categoria` (ferie, malattia, congedo, permessi, dimissioni).
-* **Attributi:**
-  * `Categoria`: stringa `(1,1)` — **Identificatore**
-  * `Descrizione`: stringa `(1,1)`
-  * `Remunerata`: booleano `(1,1)`
-
-#### `DISPONIBILITA`
-* **Tipo:** Entità Debole (identificazione esterna mista).
-* **Entità Dominante:** `DIPENDENTE`.
-* **Identificatore:** `{DIPENDENTE, DataInizio}` tramite associazione `CALENDARIO`.
-* **Attributi:**
-  * `DataInizio`: data `(1,1)` — **Componente interna identificatore**
-  * `DataFine`: data `(1,1)`
-  * `Tipo`: stringa `(1,1)` (disponibile, indisponibile)
-  * `Stato`: stringa `(1,1)` (approvato, in attesa)
-
-#### `ASSEGNAZIONE_DIPENDENTE`
-* **Tipo:** Entità Reificata (storico presa in carico della coppia da parte del planner).
-* **Entità Dominanti:** `COPPIA` e `DIPENDENTE`.
-* **Identificatore:** `{COPPIA, DIPENDENTE, DataInizio}`.
-* **Attributi:**
-  * `DataInizio`: data `(1,1)` — **Componente interna identificatore**
-  * `DataFine`: data `(0,1)`
-  * `MotivoCambio`: stringa `(0,1)`
-  * `Attiva`: booleano `(1,1)` (al massimo 1 attiva per coppia)
+| Entità | Descrizione | Identificatore | Attributi |
+|---|---|---|---|
+| `PERSONA` | Generalizzazione $(t, o)$ che unifica dipendenti, coniugi e invitati. | `CF` | `CF`, `nome`, `cognome`, `email[0-1]`, `telefono[0-1]` |
+| `DIPENDENTE` | Sottotipo: membro dello staff interno dell'agenzia. | `CF` (da `PERSONA`) | `data_assunzione`, `data_fine_rapporto[0-1]` |
+| `CONIUGE` | Sottotipo neutro: componente di una coppia committente. | `CF` (da `PERSONA`) | Nessun attributo proprio (eredita da `PERSONA`) |
+| `INVITATO` | Sottotipo: ospite censito per almeno un matrimonio. | `CF` (da `PERSONA`) | `fascia_eta` |
+| `RUOLO` | Mansione operativa aziendale con soglia di carico. | `nome` | `nome`, `descrizione[0-1]`, `max_eventi_contemporanei` |
+| `MOTIVO_ASSENZA` | Causale codificata di indisponibilità del personale. | `categoria` | `categoria`, `descrizione[0-1]`, `remunerata` |
+| `ASSENZA` | Periodo di indisponibilità registrato da un dipendente. | `(DIPENDENTE, data_inizio)` | `data_inizio`, `data_fine`, `note[0-1]` |
+| `ASSEGNAZIONE` | Storico assegnazione dipendente-evento con ruolo ricoperto. | `(DIPENDENTE, EVENTO, data_inizio)` | `data_inizio`, `data_fine[0-1]`, `motivo_cambio[0-1]` |
+| `COPPIA` | Soggetto committente formato da due coniugi distinti. | `(coniuge_1, coniuge_2)`; alternativo: `username` | `username`, `data_registrazione`, `data_prevista[0-1]`, `budget_indicativo[0-1]` |
+| `COMUNICAZIONE` | Messaggio formale scambiato tra coppia e planner. | `(COPPIA, data_ora)` | `data_ora`, `direzione`, `oggetto`, `contenuto`, `argomento`, `allegati[0-1][N]` |
+| `APPUNTAMENTO` | Incontro di consulenza in sede o da remoto con la coppia. | `(COPPIA, data_ora)` | `data_ora`, `modalita`, `luogo[0-1]`, `durata_minuti`, `resoconto[0-1]` |
+| `TIPO_CERIMONIA` | Tipologia di rito (civile, religioso, simbolico, ecc.). | `nome` | `nome`, `descrizione[0-1]` |
+| `EVENTO` | Progetto nuziale o evento correlato organizzato per la coppia. | `(COPPIA, data)` | `data`, `tipologia`, `budget_approvato`, `n_invitati_previsti`, `n_invitati_confermati`, `stato` |
+| `LOCATION` | Struttura ricettiva o sede fisica convenzionata. | `(nome, indirizzo)` | `nome`, `indirizzo (via, civico, citta, cap)`, `capienza_max`, `prezzo_affitto`, `servizi_inclusi[0-1][N]` |
+| `TAVOLO` | Tavolo della sala ricevimento associato all'evento. | `(EVENTO, nome)` | `nome`, `capienza`, `posizione[0-1]` |
+| `PACCHETTO` | Servizio standard dell'agenzia (es. Full, Partial, Day-of). | `nome` | `nome`, `descrizione[0-1]`, `prezzo_base` |
+| `INCARICO` | Contratto di mandato tra coppia e agenzia per un evento. | `EVENTO` (1:1) | `data_firma`, `compenso_pattuito`, `stato` |
+| `PAGAMENTO` | Versamento effettuato dalla coppia per saldare l'incarico. | `(INCARICO, data)` | `data`, `importo`, `tipo`, `metodo` |
+| `CATEGORIA_FORNITORE` | Settore merceologico dei fornitori (Catering, Foto, ecc.). | `nome` | `nome`, `descrizione[0-1]` |
+| `FORNITORE` | Impresa partner esterna per servizi nuziali. | `partita_iva` | `partita_iva`, `ragione_sociale`, `email`, `telefono`, `zona_operativa`, `valutazione_interna[0-1]` |
+| `COLLABORAZIONE` | Storico convenzioni contrattuali tra agenzia e fornitore. | `(FORNITORE, data_inizio)` | `data_inizio`, `data_fine[0-1]`, `stato`, `valutazione[0-1]`, `note[0-1]` |
+| `PREVENTIVO` | Offerta economica proposta da un fornitore per un evento. | `(FORNITORE, numero)` | `numero`, `data_emissione`, `importo`, `descrizione_servizi`, `stato` |
+| `CONTRATTO` | Accordo vincolante generato da un preventivo accettato. | `PREVENTIVO` (1:1) | `data_firma`, `importo_definitivo`, `acconto`, `saldo`, `stato_pagamento`, `penali[0-1]`, `commissione_agenzia[0-1]` |
+| `TEMPLATE_CHECKLIST` | Modello di pianificazione associato a un tipo di cerimonia. | `nome` | `nome`, `descrizione[0-1]` |
+| `VOCE_CHECKLIST` | Attività standard di template con anticipo in giorni. | `(TEMPLATE_CHECKLIST, titolo)` | `titolo`, `descrizione[0-1]`, `fase`, `priorita`, `giorni_prima` |
+| `ATTIVITA_CHECKLIST` | Compito operativo dell'evento con scadenza e completamento. | `(EVENTO, titolo)` | `titolo`, `descrizione[0-1]`, `fase`, `priorita`, `scadenza`, `data_completamento[0-1]` |
+| `ATTIVITA_TIMELINE` | Momento della scaletta oraria del giorno dell'evento. | `(EVENTO, orario_previsto, titolo)` | `titolo`, `orario_previsto`, `durata_minuti`, `luogo[0-1]`, `stato`, `nota_staff[0-1]`, `nota_coppia[0-1]` |
+| `BOMBONIERA` | Tipologia di omaggio previsto per gli invitati. | `tipologia` | `tipologia`, `descrizione[0-1]`, `target` |
+| `PARTECIPAZIONE` | Invito e stato di presenza di un ospite ad un evento. | `(INVITATO, EVENTO)` | `stato`, `relazione_sposi`, `allergie[0-1][N]`, `preferenza_menu[0-1]`, `trasporto`, `presente[0-1]`, `note[0-1]` |
+| `LISTA_NOZZE` | Registro doni e riepilogo raccolta fondi dell'evento. | `EVENTO` (1:1) | `totale_desiderato`, `totale_raccolto`, `note[0-1]` |
+| `REGALO` | Singolo articolo o voce desiderata nella lista nozze. | `(LISTA_NOZZE, nome)` | `nome`, `descrizione[0-1]`, `prezzo`, `tipologia`, `link[0-1]`, `negozio[0-1]`, `stato` |
+| `QUOTA_REGALO` | Contributo economico versato da un invitato (su regalo o libero). | `(PARTECIPAZIONE, data_prenotazione)` | `quota`, `messaggio_auguri[0-1]`, `data_prenotazione`, `stato` |
+| `RECENSIONE` | Valutazione rilasciata dalla coppia a evento completato. | `EVENTO` (1:1) | `voto`, `testo[0-1]`, `data`, `tag_stile[0-1][N]`, `stagione` |
+| `FOTO` | Scatto fotografico ufficiale archiviato nel portfolio evento. | `(EVENTO, percorso_file)` | `percorso_file`, `didascalia[0-1]`, `autore[0-1]`, `data_scatto[0-1]` |
 
 ---
 
-### Gruppo 3: Fornitori, Preventivi (1:N) e Contratti
+## 2.4 Dizionario Completo delle Associazioni (45 Associazioni)
 
-#### `CATEGORIA_FORNITORE`
-* **Tipo:** Entità Forte (settore merceologico con associazione diretta 1:N verso FORNITORE).
-* **Identificatore Naturale:** `NomeCategoria` (catering, foto/video, fiori, musica, trasporti, abiti, cake design, celebrante).
-* **Attributi:**
-  * `NomeCategoria`: stringa `(1,1)` — **Identificatore**
-  * `Descrizione`: stringa `(1,1)`
-
-#### `FORNITORE`
-* **Tipo:** Entità Forte.
-* **Identificatore Naturale:** `PartitaIVA` (identificatore fiscale nazionale).
-* **Attributi:**
-  * `PartitaIVA`: stringa `(1,1)` — **Identificatore**
-  * `RagioneSociale`: stringa `(1,1)`
-  * `Email`: stringa `(1,1)`
-  * `Telefono`: stringa `(1,1)`
-  * `ZonaOperativita`: stringa `(1,1)`
-  * `ValutazioneInterna`: decimale `(1,1)`
-  * `Attivo`: booleano `(1,1)`
-
-#### `COLLABORAZIONE`
-* **Tipo:** Entità Debole (identificazione esterna mista).
-* **Entità Dominante:** `FORNITORE`.
-* **Identificatore:** `{FORNITORE, DataInizio}` tramite associazione `STORICO_FORNITORE`.
-* **Attributi:**
-  * `DataInizio`: data `(1,1)` — **Componente interna identificatore**
-  * `DataFine`: data `(0,1)`
-  * `Stato`: stringa `(1,1)` (attiva, sospesa, terminata)
-  * `Note`: stringa `(0,1)`
-  * `Valutazione`: decimale `(1,1)`
-
-#### `PREVENTIVO`
-* **Tipo:** Entità Debole (identificazione esterna mista).
-* **Entità Dominante:** `FORNITORE` ed `EVENTO` (cardinalità 1:N dall'evento, ogni preventivo è emesso per un preciso evento).
-* **Identificatore:** `{FORNITORE, NumeroPreventivo}` tramite associazione `EMISSIONE_PREV`.
-* **Attributi:**
-  * `NumeroPreventivo`: intero `(1,1)` — **Componente interna identificatore**
-  * `DataEmissione`: data `(1,1)`
-  * `DataScadenza`: data `(1,1)`
-  * `Importo`: decimale `(1,1)`
-  * `Descrizione`: stringa `(1,1)`
-  * `Stato`: stringa `(1,1)` (in attesa, confermato, rifiutato)
-
-#### `CONTRATTO`
-* **Tipo:** Entità Debole (identificazione esterna pura 1:1 da Preventivo accettato).
-* **Entità Dominante:** `PREVENTIVO`.
-* **Identificatore:** `{PREVENTIVO}` tramite associazione `STIPULA_CONTRATTO`.
-* **Attributi:**
-  * `DataFirma`: data `(1,1)`
-  * `ImportoDefinitivo`: decimale `(1,1)`
-  * `Acconto`: decimale `(1,1)`
-  * `Saldo`: decimale `(1,1)`
-  * `StatoPagamento`: stringa `(1,1)` (acconto versato, saldato, insoluto)
-  * `Penali`: stringa `(0,1)`
+| Associazione | Entità A (Card.) | Entità B (Card.) | Significato e Attributi |
+|---|---|---|---|
+| `coniuge_1` | `CONIUGE` `(0, N)` | `COPPIA` `(1, 1)` | Primo coniuge componente della coppia. |
+| `coniuge_2` | `CONIUGE` `(0, N)` | `COPPIA` `(1, 1)` | Secondo coniuge componente della coppia. |
+| `ricopre` | `DIPENDENTE` `(1, N)` | `RUOLO` `(0, N)` | Abilitazione del dipendente ai ruoli aziendali. |
+| `registra` | `DIPENDENTE` `(0, N)` | `ASSENZA` `(1, 1)` | Associazione identificante delle assenze del dipendente. |
+| `motivata_da` | `ASSENZA` `(1, 1)` | `MOTIVO_ASSENZA` `(0, N)` | Causale associata al periodo di assenza. |
+| `seguito_da` | `EVENTO` `(1, N)` | `ASSEGNAZIONE` `(1, 1)` | Evento seguito tramite assegnazione di staff. |
+| `incaricato` | `DIPENDENTE` `(0, N)` | `ASSEGNAZIONE` `(1, 1)` | Dipendente incaricato nell'assegnazione. |
+| `in_ruolo` | `ASSEGNAZIONE` `(1, 1)` | `RUOLO` `(0, N)` | Ruolo specifico svolto dal dipendente nell'evento. |
+| `corrispondenza` | `COPPIA` `(0, N)` | `COMUNICAZIONE` `(1, 1)` | Comunicazione afferente alla coppia (identificante). |
+| `gestisce` | `DIPENDENTE` `(0, N)` | `COMUNICAZIONE` `(1, 1)` | Planner che gestisce il messaggio. |
+| `incontra` | `COPPIA` `(0, N)` | `APPUNTAMENTO` `(1, 1)` | Appuntamento fissato con la coppia (identificante). |
+| `conduce` | `DIPENDENTE` `(0, N)` | `APPUNTAMENTO` `(1, 1)` | Dipendente che conduce la consulenza. |
+| `organizza` | `COPPIA` `(0, N)` | `EVENTO` `(1, 1)` | Identifica gli eventi organizzati dalla coppia, che può essere registrata prima di fissare il primo evento. |
+| `di_tipo` | `EVENTO` `(0, 1)` | `TIPO_CERIMONIA` `(0, N)` | Rito associato all'evento (civile, religioso, ecc.). |
+| `si_svolge` | `EVENTO` `(1, N)` | `LOCATION` `(0, N)` | Sedi in cui si svolge l'evento. Attributi: `ora_inizio`, `ora_fine`, `uso`. |
+| `disposizione` | `EVENTO` `(0, N)` | `TAVOLO` `(1, 1)` | Tavoli allestiti per l'evento (identificante). |
+| `include` | `PACCHETTO` `(0, N)` | `CATEGORIA_FORNITORE` `(0, N)` | Categorie di fornitori comprese nel pacchetto agenzia. |
+| `affidato` | `EVENTO` `(0, 1)` | `INCARICO` `(1, 1)` | Incarico formale agenzia-coppia sull'evento. |
+| `secondo` | `INCARICO` `(1, 1)` | `PACCHETTO` `(0, N)` | Pacchetto commerciale scelto per l'incarico. |
+| `saldato_con` | `INCARICO` `(0, N)` | `PAGAMENTO` `(1, 1)` | Pagamenti effettuati a saldo dell'incarico. |
+| `appartiene` | `FORNITORE` `(1, 1)` | `CATEGORIA_FORNITORE` `(0, N)` | Settore merceologico di appartenenza del fornitore. |
+| `storico` | `FORNITORE` `(1, N)` | `COLLABORAZIONE` `(1, 1)` | Convenzioni storiche del fornitore (identificante). |
+| `emette` | `FORNITORE` `(0, N)` | `PREVENTIVO` `(1, 1)` | Fornitore emittente del preventivo (identificante). |
+| `per_evento` | `EVENTO` `(0, N)` | `PREVENTIVO` `(1, 1)` | Evento cui si riferisce la proposta economica. |
+| `richiede` | `DIPENDENTE` `(0, N)` | `PREVENTIVO` `(1, 1)` | Planner che ha sollecitato il preventivo. |
+| `genera` | `PREVENTIVO` `(0, 1)` | `CONTRATTO` `(1, 1)` | Formalizzazione del contratto da preventivo accettato. |
+| `checklist_per` | `TEMPLATE_CHECKLIST` `(1, 1)` | `TIPO_CERIMONIA` `(0, N)` | Template checklist associato al tipo di rito. |
+| `composto_da` | `TEMPLATE_CHECKLIST` `(1, N)` | `VOCE_CHECKLIST` `(1, 1)` | Voci standard che compongono il template. |
+| `checklist` | `EVENTO` `(0, N)` | `ATTIVITA_CHECKLIST` `(1, 1)` | Attività operative nella checklist dell'evento. |
+| `generata_da` | `VOCE_CHECKLIST` `(0, N)` | `ATTIVITA_CHECKLIST` `(0, 1)` | Tracciamento opzionale della voce template sorgente. |
+| `responsabile` | `DIPENDENTE` `(0, N)` | `ATTIVITA_CHECKLIST` `(1, 1)` | Dipendente responsabile della scadenza checklist. |
+| `coinvolge` | `FORNITORE` `(0, N)` | `ATTIVITA_CHECKLIST` `(0, 1)` | Eventuale fornitore coinvolto nell'attività. |
+| `timeline` | `EVENTO` `(0, N)` | `ATTIVITA_TIMELINE` `(1, 1)` | Voci della regia oraria del giorno dell'evento. |
+| `gestita_da` | `DIPENDENTE` `(0, N)` | `ATTIVITA_TIMELINE` `(0, 1)` | Dipendente supervisore (gruppo esclusivo `exact-1`). |
+| `svolta_da` | `FORNITORE` `(0, N)` | `ATTIVITA_TIMELINE` `(0, 1)` | Fornitore esecutore (gruppo esclusivo `exact-1`). |
+| `invitato_a` | `INVITATO` `(1, N)` | `PARTECIPAZIONE` `(1, 1)` | Persona fisica invitata all'evento. |
+| `lista_invitati` | `EVENTO` `(0, N)` | `PARTECIPAZIONE` `(1, 1)` | Lista degli invitati dell'evento. |
+| `siede` | `PARTECIPAZIONE` `(0, 1)` | `TAVOLO` `(0, N)` | Assegnazione del partecipante al tavolo. |
+| `riceve` | `PARTECIPAZIONE` `(0, 1)` | `BOMBONIERA` `(0, N)` | Tipologia di bomboniera assegnata all'ospite. |
+| `ha_lista` | `EVENTO` `(0, 1)` | `LISTA_NOZZE` `(1, 1)` | Lista nozze associata al matrimonio. |
+| `contiene` | `LISTA_NOZZE` `(0, N)` | `REGALO` `(1, 1)` | Articoli inseriti nella lista nozze. |
+| `versa_quota` | `PARTECIPAZIONE` `(0, N)` | `QUOTA_REGALO` `(1, 1)` | Quota versata da un invitato (anche se assente). |
+| `destinata_a` | `REGALO` `(0, N)` | `QUOTA_REGALO` `(0, 1)` | Regalo destinatario (assente per quote libere). |
+| `valutato` | `EVENTO` `(0, 1)` | `RECENSIONE` `(1, 1)` | Recensione rilasciata dalla coppia post-evento. |
+| `galleria` | `EVENTO` `(0, N)` | `FOTO` `(1, 1)` | Raccolta fotografica ufficiale dell'evento. |
 
 ---
 
-### Gruppo 4: Logistica dell'Evento, Location e Tavoli
+## 2.5 Vincoli Non Esprimibili nello Schema Concettuale (18 Vincoli Inespressi)
 
-#### `LOCATION`
-* **Tipo:** Entità Forte.
-* **Identificatore Naturale Composito:** `{Nome, Indirizzo}`.
-* **Attributi:**
-  * `Nome`: stringa `(1,1)` — **Componente identificatore**
-  * `Indirizzo`: stringa `(1,1)` — **Componente identificatore**
-  * `CapienzaMax`: intero `(1,1)`
-  * `PrezzoAffitto`: decimale `(1,1)`
-  * `ServiziInclusi`: testo `(1,1)`
-
-#### `TAVOLO`
-* **Tipo:** Entità Debole (identificazione esterna mista).
-* **Entità Dominante:** `EVENTO`.
-* **Identificatore:** `{EVENTO, NomeNumero}` tramite associazione `DISPOSIZIONE`.
-* **Attributi:**
-  * `NomeNumero`: stringa `(1,1)` — **Componente interna identificatore**
-  * `Capienza`: intero `(1,1)`
-  * `Posizione`: stringa `(1,1)`
-
-#### `BOMBONIERA`
-* **Tipo:** Entità Forte (tipologia di dono destinata direttamente agli INVITATI).
-* **Identificatore Naturale:** `Tipologia` (testimoni, genitori, ospiti adulti, bambini).
-* **Attributi:**
-  * `Tipologia`: stringa `(1,1)` — **Identificatore**
-  * `Descrizione`: stringa `(1,1)`
-  * `Target`: stringa `(1,1)`
-
----
-
-### Gruppo 5: Regia del Giorno (TIMELINE) e Gestione Operativa (CHECKLIST)
-
-#### `TIMELINE`
-* **Tipo:** Entità Debole (identificazione esterna pura 1:1 con `EVENTO`).
-* **Entità Dominante:** `EVENTO`.
-* **Identificatore:** `{EVENTO}` tramite associazione `HA_TIMELINE`.
-* **Attributi:**
-  * `NoteRegia`: testo `(0,1)`
-  * `StatoTimeline`: stringa `(1,1)` (in bozza, approvata)
-
-#### `ATTIVITA_TIMELINE`
-* **Tipo:** Entità Debole (identificazione esterna mista).
-* **Entità Dominante:** `TIMELINE` (e quindi `EVENTO`).
-* **Identificatore:** `{TIMELINE, OrarioPrevisto}` tramite associazione `COMPOSIZIONE_TL`.
-* **Attributi:**
-  * `OrarioPrevisto`: ora `(1,1)` — **Componente interna identificatore**
-  * `Titolo`: stringa `(1,1)`
-  * `DurataMinuti`: intero `(1,1)`
-  * `Descrizione`: stringa `(1,1)`
-  * `Luogo`: stringa `(1,1)` (sala ricevimento, giardino, chiesa)
-  * `Stato`: stringa `(1,1)` (pianificato, confermato, completato)
-  * `NotaStaff`: stringa `(0,1)`
-  * `NotaCoppia`: stringa `(0,1)`
-
-#### `TEMPLATE_CHECKLIST`
-* **Tipo:** Entità Forte.
-* **Identificatore Naturale:** `NomeTemplate` (es. Cerimonia Civile Standard, Rito Religioso Classico).
-* **Attributi:**
-  * `NomeTemplate`: stringa `(1,1)` — **Identificatore**
-  * `TipoCerimonia`: stringa `(1,1)`
-  * `Descrizione`: stringa `(1,1)`
-
-#### `VOCE_TEMPLATE`
-* **Tipo:** Entità Debole (identificazione esterna mista).
-* **Entità Dominante:** `TEMPLATE_CHECKLIST`.
-* **Identificatore:** `{TEMPLATE_CHECKLIST, TitoloVoce}` tramite associazione `COMPOSIZIONE_TPL`.
-* **Attributi:**
-  * `TitoloVoce`: stringa `(1,1)` — **Componente interna identificatore**
-  * `Descrizione`: stringa `(1,1)`
-  * `Priorita`: stringa `(1,1)`
-  * `Fase`: stringa `(1,1)`
-  * `GiorniPrima`: intero `(1,1)` (giorni di anticipo rispetto all'evento per il calcolo della scadenza)
-
-#### `CHECKLIST`
-* **Tipo:** Entità Debole (identificazione esterna pura 1:1 con `EVENTO`).
-* **Entità Dominante:** `EVENTO`.
-* **Identificatore:** `{EVENTO}` tramite associazione `HA_CHECKLIST`.
-* **Attributi:**
-  * `NoteGenerali`: stringa `(0,1)`
-
-#### `ATTIVITA_CHECKLIST`
-* **Tipo:** Entità Debole (identificazione esterna mista).
-* **Entità Dominante:** `CHECKLIST` (e quindi `EVENTO`).
-* **Identificatore:** `{CHECKLIST, Titolo}` tramite associazione `COMPOSIZIONE_CK`.
-* **Attributi:**
-  * `Titolo`: stringa `(1,1)` — **Componente interna identificatore**
-  * `Descrizione`: stringa `(1,1)`
-  * `Scadenza`: data `(1,1)` — Calcolata deterministica: `EVENTO.Data - VOCE_TEMPLATE.GiorniPrima`
-  * `DataCompletamento`: data `(0,1)` — Valorizzata alla chiusura (per calcolare il ritardo effettivo)
-  * `Priorita`: stringa `(1,1)`
-  * `Fase`: stringa `(1,1)`
-  * `Stato`: stringa `(1,1)` (da iniziare, in corso, completata, annullata)
-
----
-
-### Gruppo 6: Ospiti, Partecipazioni, Lista Nozze e Quote
-
-#### `INVITATO`
-* **Tipo:** Specializzazione (IS-A) di `PERSONA`.
-* **Identificatore:** Ereditato da `PERSONA` (`CodiceFiscale`).
-* **Attributi Specifici:**
-  * `Relazione`: stringa `(1,1)` (famiglia sposo, famiglia sposa, amici comuni, colleghi)
-
-#### `PARTECIPAZIONE`
-* **Tipo:** Entità Reificata (associazione molti-a-molti tra Invitato ed Evento).
-* **Entità Dominanti:** `INVITATO` ed `EVENTO`.
-* **Identificatore:** `{INVITATO, EVENTO}` tramite associazioni `INVITO` e `INCLUSIONE`.
-* **Attributi:**
-  * `Stato`: stringa `(1,1)` (CONFERMATO, RIFIUTATO, IN_ATTESA)
-  * `Allergie`: stringa `(0,1)`
-  * `PreferenzaMenu`: stringa `(0,1)`
-  * `Trasporto`: booleano `(1,1)`
-  * `Note`: stringa `(0,1)`
-
-#### `LISTA_NOZZE`
-* **Tipo:** Entità Debole (identificazione esterna pura 1:1 con `EVENTO`).
-* **Entità Dominante:** `EVENTO`.
-* **Identificatore:** `{EVENTO}` tramite associazione `HA_LISTA`.
-* **Attributi:**
-  * `TotaleDesiderato`: decimale `(1,1)`
-  * `TotaleRaccolto`: decimale `(1,1)` (attributo derivabile/ridondante)
-  * `StatoLista`: stringa `(1,1)` (aperta, chiusa)
-
-#### `REGALO`
-* **Tipo:** Entità Debole (identificazione esterna mista).
-* **Entità Dominante:** `LISTA_NOZZE` (e quindi `EVENTO`).
-* **Identificatore:** `{LISTA_NOZZE, Descrizione}` tramite associazione `COMPOSIZIONE_LN`.
-* **Attributi:**
-  * `Descrizione`: stringa `(1,1)` — **Componente interna identificatore**
-  * `Prezzo`: decimale `(1,1)`
-  * `Link`: stringa `(0,1)`
-  * `Negozio`: stringa `(0,1)`
-  * `Stato`: stringa `(1,1)` (disponibile, parzialmente prenotato, interamente prenotato, acquistato)
-  * `Tipologia`: stringa `(1,1)` (bene materiale, quota viaggio di nozze, donazione benefica)
-  * `TipoFrazionamento`: stringa `(1,1)` (INTERO non frazionabile, QUOTE_LIBERE, QUOTE_FISSE)
-
-#### `PRENOTAZIONE`
-* **Tipo:** Entità Reificata (versamento di quota monetaria o prenotazione regalo).
-* **Entità Dominanti:** `PARTECIPAZIONE` e `REGALO`.
-* **Identificatore:** `{PARTECIPAZIONE, REGALO, DataOra}` tramite associazioni `VERSAMENTO` e `DESTINAZIONE_QUOTA`.
-* **Attributi:**
-  * `DataOra`: datetime `(1,1)` — **Componente interna identificatore**
-  * `Quota`: decimale `(1,1)`
-  * `MessaggioAuguri`: stringa `(0,1)`
-  * `MetodoPagamento`: stringa `(1,1)`
-  * `Stato`: stringa `(1,1)` (confermata, in attesa bonifico)
-
----
-
-### Gruppo 7: Comunicazioni, Appuntamenti e Portfolio
-
-#### `COMUNICAZIONE`
-* **Tipo:** Entità Debole (identificazione esterna mista).
-* **Entità Dominante:** `COPPIA`.
-* **Identificatore:** `{COPPIA, DataOra, Mittente}` tramite associazione `RICEVE_COM`.
-* **Attributi:**
-  * `DataOra`: datetime `(1,1)` — **Componente interna identificatore**
-  * `Mittente`: stringa `(1,1)` — **Componente interna identificatore**
-  * `Oggetto`: stringa `(1,1)`
-  * `Contenuto`: testo `(1,1)`
-  * `Argomento`: stringa `(1,1)`
-  * `Allegati`: stringa `(0,1)`
-
-#### `APPUNTAMENTO`
-* **Tipo:** Entità Debole (identificazione esterna mista).
-* **Entità Dominante:** `COPPIA`.
-* **Identificatore:** `{COPPIA, DataOra}` tramite associazione `PARTECIPA_APP`.
-* **Attributi:**
-  * `DataOra`: datetime `(1,1)` — **Componente interna identificatore**
-  * `LuogoModalita`: stringa `(1,1)` (in presenza, videocall)
-  * `DurataMinuti`: intero `(1,1)`
-  * `Resoconto`: testo `(0,1)`
-
-#### `RECENSIONE`
-* **Tipo:** Entità Debole (identificazione esterna pura 1:1 con evento completato).
-* **Entità Dominante:** `EVENTO`.
-* **Identificatore:** `{EVENTO}` tramite associazione `RILASCIO_REC`.
-* **Attributi:**
-  * `Data`: data `(1,1)`
-  * `Voto`: intero `(1,1)` (scala da 1 a 5)
-  * `Testo`: testo `(1,1)`
-  * `TagStile`: stringa `(1,1)` (bohémien, classico, rustico, moderno, ecc.)
-  * `Stagione`: stringa `(1,1)` (primavera, estate, autunno, inverno)
-
-#### `FOTO`
-* **Tipo:** Entità Debole (identificazione esterna mista).
-* **Entità Dominante:** `EVENTO`.
-* **Identificatore:** `{EVENTO, PercorsoFile}` tramite associazione `GALLERIA_FOTO`.
-* **Attributi:**
-  * `PercorsoFile`: stringa `(1,1)` — **Componente interna identificatore**
-  * `Didascalia`: stringa `(0,1)`
-  * `Autore`: stringa `(1,1)`
-  * `DataScatto`: data `(1,1)`
-
----
-
-## 2.4 Approfondimento Metodologico: Persona e Collegamento alla Coppia
-
-### A. La Gerarchia IS-A dei Soggetti Umani
-La modellazione canonica UniBo per le organizzazioni che gestiscono sia personale sia clienti/invitati adotta l'entità radice `PERSONA`:
-- `DIPENDENTE IS-A PERSONA`: eredita codice fiscale, nome, cognome, email personale, telefono. Aggiunge attributi di inquadramento aziendale (`EmailAziendale`, `DataAssunzione`, `Stato`).
-- `INVITATO IS-A PERSONA`: eredita l'anagrafica di base e aggiunge la `Relazione` con la coppia. Se un dipendente dell'agenzia è invitato al matrimonio di un amico, o un ex-invitato viene assunto come assistente, il soggetto possiede un'unica identità immutabile nella base di dati (`CodiceFiscale`).
-
-### B. Come `COPPIA` si collega a `PERSONA`
-La coppia non è una singola persona fisica né una specializzazione di Persona, bensì un **soggetto contrattuale composito** formato dall'unione di due persone.
-
-```
-       +---------------------------------------------+
-       |                   COPPIA                    |
-       | Username (PK), DataPrevista, BudgetIndicat. |
-       +---------------------------------------------+
-                 | (2, 2)            | (1, 1)
-                 |                   |
-                 v CONIUGI           v ORGANIZZAZIONE
-          +-------------+      +-----------+
-          |   PERSONA   |      |  EVENTO   |
-          +-------------+      +-----------+
-```
-
-1. **A Livello Concettuale:**
-   - L'associazione `CONIUGI` unisce `COPPIA` e `PERSONA`.
-   - Cardinalità per `COPPIA`: `(2, 2)` $
-ightarrow$ Ogni coppia è costituita da esattamente 2 persone fisiche.
-   - Cardinalità per `PERSONA`: `(0, 1)` $
-ightarrow$ Una persona può far parte al più di una coppia committente attiva (o `(0, N)` se si ammette la storicizzazione di unioni distinte nel tempo).
-   - L'associazione definisce il ruolo: `RuoloConiuge` ('Coniuge 1', 'Coniuge 2').
-2. **A Livello Logico Relazionale (Traduzione):**
-   - Poiché la cardinalità verso Persona è fissa a 2, la soluzione ottimale è inserire direttamente nella relazione `COPPIA` le due chiavi esterne referenzianti `PERSONA`:
-     $$\text{COPPIA}(\underline{\text{Username}}, \text{DataPrevista}, \text{BudgetIndicativo}, \text{CF\_Coniuge1}, \text{CF\_Coniuge2})$$
-   - con i vincoli referenziali e di integrità:
-     - `FOREIGN KEY (CF_Coniuge1) REFERENCES PERSONA(CodiceFiscale) NOT NULL`
-     - `FOREIGN KEY (CF_Coniuge2) REFERENCES PERSONA(CodiceFiscale) NOT NULL`
-     - `CHECK (CF_Coniuge1 <> CF_Coniuge2)` (impossibilità di auto-unione).
-
----
-
-## 2.5 Approfondimento Architetturale: Gestione Dettagliata di Lista Nozze e Timeline
-
-### A. Gestione della Lista Nozze, Regali e Quote
-La gestione della lista nozze soddisfa tre requisiti chiave: (1) legame indissolubile con l'evento, (2) supporto sia a doni indivisibili sia a quote libere, (3) risoluzione immediata della Query 8 sugli ospiti ricorrenti.
-
-```
-[ EVENTO ] --- (1, 1) --- [ LISTA_NOZZE ] --- (1, N) --- [ REGALO ]
-                                                             ^
-                                                             | (1, N)
-                                                    [ PRENOTAZIONE ]
-                                                             ^
-                                                             | (1, N)
-[ INVITATO ] --- (1, N) -----------------------------> [ PARTECIPAZIONE ]
-```
-
-1. **Struttura dei Doni (`REGALO`):**
-   - Ogni regalo appartiene alla lista nozze del singolo evento ed è caratterizzato dal `tipo_frazionamento`:
-     - `INTERO`: dono materiale a pezzo unico (es. servizio di piatti da €300). Può ricevere al più una sola prenotazione che copre l'intero prezzo.
-     - `QUOTE_LIBERE`: fondo aperto a importo libero (es. viaggio di nozze da €5.000). Gli invitati donano importi a piacere fino a coprire il prezzo.
-     - `QUOTE_FISSE`: fondo suddiviso in quote predefinite (es. 20 quote da €100).
-2. **Effettuazione del Versamento (`PRENOTAZIONE`):**
-   - L'ospite che effettua il versamento/prenotazione agisce attraverso la propria `PARTECIPAZIONE` a quell'evento.
-   - Poiché la partecipazione esiste sia per gli ospiti confermati (`CONFERMATO`) sia per coloro che hanno declinato l'invito (`RIFIUTATO`), entrambi possono donare quote e lasciare il biglietto di auguri (`messaggio_auguri`).
-   - Non è possibile versare quote per un evento a cui non si è formalmente invitati.
-3. **Tracciamento Statistico Ospiti Ricorrenti (STAT-08):**
-   - Un invitato è identificato dal `CodiceFiscale` in `PERSONA`/`INVITATO`.
-   - Se compare in più partecipazioni ad eventi distinti: $\text{COUNT}(\text{DISTINCT } \text{PARTECIPAZIONE.Evento}) > 1$.
-   - Il totale delle quote donate in tutti i matrimoni dell'agenzia è calcolato unendo le sue partecipazioni con le relative prenotazioni:
-     $$\text{TotaleQuote} = \sum \text{PRENOTAZIONE.Quota}$$
-
-### B. Gestione della Timeline di Regia della Giornata
-La timeline organizza lo svolgimento cronologico minuto per minuto della giornata del matrimonio:
-
-```
-[ EVENTO ] --- (1, 1) ---> [ TIMELINE ] --- (1, N) ---> [ ATTIVITA_TIMELINE ]
-                                                               |
-                                                 (1, 1)        | (0, 1)
-                                       [ DIPENDENTE ] <--------+--------> [ FORNITORE ]
-                                       (Coordinatore)                     (Partner on-site)
-```
-
-1. **Unicità della Regia:** Ogni evento possiede esattamente una `TIMELINE` con note di regia generali e stato di approvazione.
-2. **Momenti Orari (`ATTIVITA_TIMELINE`):**
-   - Ogni riga rappresenta una fase precisa della giornata (es. ore 10:30 "Arrivo sposo", ore 11:00 "Ingresso sposa", ore 12:30 "Aperitivo in giardino", ore 17:00 "Taglio torta", ore 18:30 "Lancio bouquet").
-   - Identificata da `{TIMELINE, OrarioPrevisto}`. Riporta la durata stimata in minuti e il luogo specifico della location.
-3. **Supervisione e Coinvolgimento:**
-   - Ciascuna attività oraria è presidiata da un membro designato dello staff (`DIPENDENTE`, ad esempio l'On-Site Coordinator o l'Assistente).
-   - Facoltativamente, l'attività può associare il `FORNITORE` operativamente ingaggiato in quel momento (es. il catering per l'aperitivo, il fotografo per il taglio torta, la band musicale per il primo ballo).
-4. **Vincoli di Non Sovrapposizione:** Non possono esistere due attività orarie simultanee che vedano assegnato il medesimo coordinatore o la medesima sala/location.
-
----
-
-## 2.6 Tabella delle Associazioni Concettuali con Cardinalità (min, max)
-
-| Associazione | Entità Partecipanti con Cardinalità (min, max) | Descrizione Semantica | Attributi Propri |
-| :--- | :--- | :--- | :--- |
-| **CONIUGI** | `COPPIA` (2, 2) — `PERSONA` (0, 1) | Ogni coppia è formata da 2 persone; una persona fa parte di al più una coppia committente. | `RuoloConiuge` |
-| **ORGANIZZAZIONE** | `COPPIA` (1, N) — `EVENTO` (1, 1) | Una coppia commissiona 1 o più eventi; ogni evento appartiene a 1 coppia. | — |
-| **ASSEGNAZIONE_RUOLO** | `DIPENDENTE` (1, N) — `RUOLO` (0, N) | Il dipendente può ricoprire più ruoli; un ruolo è ricoperto da più dipendenti (reificata in RUOLO_DIPENDENTE). | `DataAssegnazione`, `Principale` |
-| **CALENDARIO** | `DIPENDENTE` (0, N) — `DISPONIBILITA` (1, 1) | Lo staff ha uno storico presenze/assenze; ogni disponibilità fa capo a 1 dipendente. | — |
-| **GIUSTIFICATIVO** | `DISPONIBILITA` (0, 1) — `MOTIVO_ASSENZA` (0, N) | L'indisponibilità può essere motivata da una causale; una causale motiva più assenze. | — |
-| **STORICO_COPPIA** | `COPPIA` (1, N) — `ASSEGNAZIONE_DIPENDENTE` (1, 1) | La coppia ha uno storico di assegnazioni wedding planner. | — |
-| **PRESA_IN_CARICO** | `DIPENDENTE` (0, N) — `ASSEGNAZIONE_DIPENDENTE` (1, 1) | Il dipendente riceve molteplici incarichi nel tempo. | — |
-| **SEDE_SVOLGIMENTO** | `EVENTO` (1, N) — `LOCATION` (0, N) | L'evento utilizza 1 o più location con fasce orarie dedicate. | `OrarioInizio`, `OrarioFine` |
-| **CATEGORIZZAZIONE** | `FORNITORE` (1, 1) — `CATEGORIA_FORNITORE` (1, N) | Ogni fornitore opera in un settore; un settore raggruppa più fornitori. | — |
-| **STORICO_FORNITORE** | `FORNITORE` (0, N) — `COLLABORAZIONE` (1, 1) | Il fornitore vanta periodi convenzionati storici con l'agenzia. | — |
-| **EMISSIONE_PREV** | `FORNITORE` (0, N) — `PREVENTIVO` (1, 1) | Il fornitore emette preventivi; un preventivo proviene da un fornitore. | — |
-| **RICHIESTA_PREV** | `EVENTO` (0, N) — `PREVENTIVO` (1, 1) | Per un evento sono richiesti vari preventivi; ogni preventivo fa capo a 1 evento (1:N). | — |
-| **CURA_PREV** | `DIPENDENTE` (0, N) — `PREVENTIVO` (1, 1) | Il wedding planner supervisiona la trattativa economica del preventivo. | — |
-| **STIPULA_CONTRATTO**| `PREVENTIVO` (0, 1) — `CONTRATTO` (1, 1) | L'accettazione del preventivo genera 1:1 il contratto vincolante. | — |
-| **INVITO** | `INVITATO` (0, N) — `PARTECIPAZIONE` (1, 1) | L'ospite anagrafico riceve inviti a vari eventi; la partecipazione è di 1 invitato. | — |
-| **INCLUSIONE** | `EVENTO` (1, N) — `PARTECIPAZIONE` (1, 1) | L'evento registra le partecipazioni degli ospiti. | — |
-| **DISPOSIZIONE** | `EVENTO` (0, N) — `TAVOLO` (1, 1) | L'evento allestisce i tavoli della sala. | — |
-| **SEDUTA** | `PARTECIPAZIONE` (0, 1) — `TAVOLO` (0, N) | L'ospite confermato siede a 1 tavolo; al tavolo siedono più ospiti. | — |
-| **OMAGGIO** | `PARTECIPAZIONE` (0, 1) — `BOMBONIERA` (0, N) | All'ospite è destinata 1 tipologia di bomboniera. | — |
-| **HA_TIMELINE** | `EVENTO` (1, 1) — `TIMELINE` (1, 1) | L'evento possiede esattamente 1 timeline oraria. | — |
-| **COMPOSIZIONE_TL** | `TIMELINE` (1, N) — `ATTIVITA_TIMELINE` (1, 1) | La timeline raggruppa le tappe orarie della giornata. | — |
-| **RESPONSABILE_TL** | `DIPENDENTE` (0, N) — `ATTIVITA_TIMELINE` (1, 1) | Il coordinatore responsabile del rispetto della scaletta oraria. | — |
-| **FORNITORE_TL** | `FORNITORE` (0, N) — `ATTIVITA_TIMELINE` (0, 1) | Il fornitore ingaggiato nel singolo momento orario (opzionale). | — |
-| **COMPOSIZIONE_TPL**| `TEMPLATE_CHECKLIST` (1, N) — `VOCE_TEMPLATE` (1, 1) | Il template raccoglie i compiti tipo con giorni_prima. | — |
-| **HA_CHECKLIST** | `EVENTO` (1, 1) — `CHECKLIST` (1, 1) | L'evento possiede esattamente 1 checklist operativa. | — |
-| **DERIVAZIONE_CK** | `TEMPLATE_CHECKLIST` (0, N) — `CHECKLIST` (1, 1) | La checklist operativa deriva dal template predefinito per il rito. | — |
-| **COMPOSIZIONE_CK** | `CHECKLIST` (1, N) — `ATTIVITA_CHECKLIST` (1, 1) | La checklist raggruppa i compiti operativi concreti. | — |
-| **ORIGINE_VOCE** | `VOCE_TEMPLATE` (0, N) — `ATTIVITA_CHECKLIST` (0, 1) | L'attività può derivare da una specifica voce del template (tracciabilità). | — |
-| **SUPERVISIONE_CK** | `DIPENDENTE` (0, N) — `ATTIVITA_CHECKLIST` (0, 1) | Un dipendente può essere assegnato alla supervisione del compito. | — |
-| **HA_LISTA** | `EVENTO` (1, 1) — `LISTA_NOZZE` (1, 1) | L'evento possiede esattamente 1 lista nozze integrata. | — |
-| **COMPOSIZIONE_LN** | `LISTA_NOZZE` (0, N) — `REGALO` (1, 1) | La lista nozze raggruppa i regali desiderati. | — |
-| **VERSAMENTO** | `PARTECIPAZIONE` (0, N) — `PRENOTAZIONE` (1, 1) | L'invitato registrato dona quote monetarie o prenota regali. | — |
-| **DESTINAZIONE_QUOTA**| `REGALO` (0, N) — `PRENOTAZIONE` (1, 1) | Il regalo riceve donazioni e quote. | — |
-| **RICEVE_COM** | `COPPIA` (0, N) — `COMUNICAZIONE` (1, 1) | La coppia riceve comunicazioni formali. | — |
-| **INVIA_COM** | `DIPENDENTE` (0, N) — `COMUNICAZIONE` (1, 1) | Il dipendente redige comunicazioni per la coppia. | — |
-| **PARTECIPA_APP** | `COPPIA` (0, N) — `APPUNTAMENTO` (1, 1) | La coppia partecipa ad appuntamenti di consulenza. | — |
-| **CONDUCE_APP** | `DIPENDENTE` (0, N) — `APPUNTAMENTO` (1, 1) | Il wedding planner conduce l'incontro. | — |
-| **RILASCIO_REC** | `EVENTO` (0, 1) — `RECENSIONE` (1, 1) | L'evento completato riceve al più una valutazione della coppia. | — |
-| **GALLERIA_FOTO** | `EVENTO` (0, N) — `FOTO` (1, 1) | L'evento è documentato da fotografie nel portfolio aziendale. | — |
-
----
-
-## 2.7 Regole Aziendali e Vincoli di Integrità non esprimibili nel Diagramma E/R
-
-### 1. Vincoli sui Soggetti e sulle Assegnazioni
-1. **Integrità dei Componenti della Coppia:** In ogni coppia, i due coniugi devono essere persone distinte:
-   $$\text{coniuge\_1.CF} < \text{coniuge\_2.CF}$$
-2. **Coerenza Assunzioni:** Per ciascun `DIPENDENTE`, se `DataFineRapporto` è presente:
-   $$\text{DataAssunzione} \le \text{DataFineRapporto}$$
-3. **Disgiunzione Intervalli Calendario:** Per ciascun `DIPENDENTE`, non possono esistere due tuple in `ASSENZA` con periodi temporali $[\text{DataInizio}, \text{DataFine}]$ sovrapposti ($\text{DataInizio} \le \text{DataFine}$).
-4. **Unicità Assegnazione Attiva:** Per ogni `(EVENTO, RUOLO)`, in ogni istante $t$, può esistere **al più una** tupla in `ASSEGNAZIONE` con `DataFine IS NULL`.
-5. **Capacità Lavorativa e Abilitazione per Ruolo:** Un dipendente può essere assegnato in un ruolo solo se abilitato (`ricopre`), non assente alla data dell'evento, e senza superare la soglia di carico:
-   $$\text{COUNT}(\text{EVENTO attivi assegnati a } d \text{ nel ruolo } r) \le r.\text{MaxEventiContemporanei}$$
-6. **Coerenza Temporale dell'Evento:** L'evento celebrato in data $D$ deve cadere nel periodo di assegnazione attiva del wedding planner incaricato:
-   $$\text{DataInizio}_{\text{assegnazione}} \le \text{EVENTO.Data} \le \text{DataFine}_{\text{assegnazione}} \quad (\text{se presente})$$
-
-### 2. Vincoli Contrattuali e Finanziari
-1. **Validità Partner Fornitore:** Un preventivo può essere emesso e un contratto può essere stipulato solo con fornitori aventi almeno una `COLLABORAZIONE` in stato `'attiva'` alla data di firma.
-2. **Cronologia Contrattuale:** Per ciascun fornitore coinvolto in un evento:
-   $$\text{PREVENTIVO.DataEmissione} \le \text{CONTRATTO.DataFirma} \le \text{EVENTO.Data}$$
-3. **Plafond di Budget:** La somma dei contratti confermati non deve eccedere il budget approvato oltre la soglia di tolleranza concordata:
-   $$\sum \text{CONTRATTO.ImportoDefinitivo} \le \text{EVENTO.BudgetApprovato} \times 1.05$$
-4. **Quadratura Contratto e Pagamenti Incarico:** $\text{CONTRATTO.Acconto} + \text{CONTRATTO.Saldo} = \text{CONTRATTO.ImportoDefinitivo}$, e per ogni `INCARICO` la somma dei `PAGAMENTO.Importo` non può superare `INCARICO.CompensoPattuito` ($\text{INCARICO.DataFirma} \le \text{EVENTO.Data}$).
-
-### 3. Vincoli su Checklist, Timeline e Logistica
-1. **Scadenza Checklist:** $\text{ATTIVITA\_CHECKLIST.Scadenza} = \text{EVENTO.Data} - \text{VOCE\_CHECKLIST.GiorniPrima} \le \text{EVENTO.Data}$.
-2. **Ritardo Effettivo Checklist:** Se un'attività ha `DataCompletamento` valorizzata e $\text{DataCompletamento} > \text{Scadenza}$, l'attività è formalmente in ritardo.
-3. **Esclusività Responsabile Timeline (`exact-1`) e Sequenzialità:** Ogni `ATTIVITA_TIMELINE` è gestita esattamente da un `DIPENDENTE` (`gestita_da`) oppure svolta da un `FORNITORE` (`svolta_da`), mai da entrambi né da nessuno, senza sovrapposizioni incongruenti.
-4. **Capienza Location e Non Sovrapposizione (`si_svolge`):** $\text{EVENTO.NInvitatiConfermati} \le \min_{l \in \text{Location}} (l.\text{CapienzaMax})$, con fasce orarie `[ora_inizio, ora_fine]` non sovrapposte sulla stessa location nella stessa data.
-5. **Capienza Tavoli:** $\text{COUNT}(\text{Partecipazioni seated at } t) \le t.\text{Capienza}$.
-6. **Seduta Riservata ai Confermati:** Solo le partecipazioni con `Stato = 'CONFERMATO'` possono essere assegnate a un tavolo (`siede`).
-
-### 4. Vincoli sulla Lista Nozze e Portfolio
-1. **Plafond Regali:** $\sum \text{QUOTA\_REGALO.Quota} \le \text{REGALO.Prezzo}$.
-2. **Regalo Intero Non Frazionabile:** Se $\text{REGALO.Tipologia} = \text{'INTERO'}$, può esistere al massimo 1 quota con $\text{Quota} = \text{REGALO.Prezzo}$.
-3. **Congruenza Partecipazione - Quota Libera/Regalo:** Ogni `QUOTA_REGALO` è legata a una `PARTECIPAZIONE` dell'evento (anche se `RIFIUTATO`/`IN_ATTESA`), con `destinata_a` (`REGALO`) facoltativa per consentire quote libere.
-4. **Tempistica Recensione:** La recensione ($1 \le \text{Voto} \le 5$) può essere redatta solo dopo l'evento ($\text{EVENTO.Stato} = \text{'completato'}$) con $\text{RECENSIONE.Data} \ge \text{EVENTO.Data}$.
+1. **[V-01] Distinzione dei Coniugi:** `coniuge_1.CF < coniuge_2.CF` (ordinamento canonico per evitare duplicati simmetrici).
+2. **[V-02] Eleggibilità del Donatore:** Ogni `QUOTA_REGALO` è legata a una `PARTECIPAZIONE` dell'evento (ammessa anche per invitati assenti o quote libere senza `REGALO`).
+3. **[V-03] Capienza Economica Regalo:** La somma delle `QUOTA_REGALO` confermate su un `REGALO` non può superare `REGALO.prezzo` (e per `INTERO` è ammessa al più una quota pari al prezzo).
+4. **[V-04] Non Sovrapposizione delle Assenze:** Per uno stesso dipendente, non possono esistere due `ASSENZA` con intervalli `[data_inizio, data_fine]` sovrapposti (`data_inizio <= data_fine`).
+5. **[V-05] Abilitazione e Disponibilità Staff:** Un dipendente può essere assegnato (`ASSEGNAZIONE`) solo a un ruolo che `ricopre` e non deve essere in `ASSENZA` nella data dell'evento.
+6. **[V-06] Limite Carico Contemporaneo per Ruolo:** Il numero di assegnazioni attive su eventi aperti (`in_pianificazione`, `confermato`) per `(dipendente, ruolo)` non può superare `RUOLO.max_eventi_contemporanei`.
+7. **[V-07] Unicità Assegnazione Attiva per Evento e Ruolo:** Per uno stesso `(EVENTO, RUOLO)` può esistere al più un'assegnazione attiva (`data_fine IS NULL`).
+8. **[V-08] Coerenza Temporale Utilizzo Location:** `ora_inizio < ora_fine` su `si_svolge` e nessuna sovrapposizione oraria sulla stessa `LOCATION` nella medesima data.
+9. **[V-09] Capienza Complessiva Location vs Invitati:** `EVENTO.n_invitati_confermati <= LOCATION.capienza_max` (lasciato a valutazione applicativa/operativa per ammettere riti civili in sale più piccole).
+10. **[V-10] Assegnazione Tavolo Vincolata a RSVP Confermato:** Un partecipante può avere `siede` valorizzato solo se `stato = 'CONFERMATO'`.
+11. **[V-11] Capienza Massima del Tavolo:** Il numero di partecipanti seduti al tavolo `t` non può superare `t.capienza`.
+12. **[V-12] Validità Collaborazione Fornitore:** Un `CONTRATTO` può essere stipulato solo con un `FORNITORE` avente una `COLLABORAZIONE` in stato `'attiva'`.
+13. **[V-13] Coerenza Economica e Temporale del Contratto:** Il `PREVENTIVO` deve essere `'accettato'`, `CONTRATTO.data_firma <= EVENTO.data` e `acconto + saldo = importo_definitivo`.
+14. **[V-14] Coerenza Pagamenti dell'Incarico:** `INCARICO.data_firma <= EVENTO.data` e la somma dei `PAGAMENTO.importo` non può superare `INCARICO.compenso_pattuito`.
+15. **[V-15] Scadenza Attività Checklist:** `scadenza = EVENTO.data - VOCE_CHECKLIST.giorni_prima <= EVENTO.data`.
+16. **[V-16] Esclusività Responsabile Timeline (`exact-1`):** Ogni `ATTIVITA_TIMELINE` ha esattamente un responsabile tra `DIPENDENTE` (`gestita_da`) e `FORNITORE` (`svolta_da`).
+17. **[V-17] Recensione Post-Evento:** Una `RECENSIONE` (`1 <= voto <= 5`) può essere registrata solo per eventi con `stato = 'completato'` e `RECENSIONE.data >= EVENTO.data`.
+18. **[V-18] Chiusura Evento:** Il passaggio di `EVENTO.stato` a `'completato'` richiede che non vi siano pendenze operative/contabili (lasciato a valutazione dell'agenzia).
