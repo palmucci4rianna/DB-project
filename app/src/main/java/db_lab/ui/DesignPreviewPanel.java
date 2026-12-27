@@ -64,8 +64,8 @@ public final class DesignPreviewPanel extends JPanel {
         JTabbedPane subTabs = new JTabbedPane();
         subTabs.setFont(new Font("SansSerif", Font.BOLD, 12));
 
-        subTabs.addTab("🗺️ Schema E/R (Anteprima DB-MAIN)", createErViewerTab());
-        subTabs.addTab("🛡️ Vincoli (V-01..18)", createMarkdownTableTab(
+        subTabs.addTab("📐 Schema E/R (Anteprima DB-MAIN)", createErViewerTab());
+        subTabs.addTab("🔒 Vincoli (V-01..18)", createMarkdownTableTab(
             "vincoli-progettazione.md", "## 3. Matrice Sinottica di Mappatura dei Vincoli",
             "Dove è controllato ciascuno dei 18 vincoli (numerazione del capitolo 2 della relazione)."
         ));
@@ -77,7 +77,7 @@ public final class DesignPreviewPanel extends JPanel {
             "progettazione-logica.md", "# 3. Tabella delle Operazioni e Stima delle Frequenze",
             "Operazioni interattive (OP-01..13) e batch/direzionali (STAT-01..08) con frequenze stimate."
         ));
-        subTabs.addTab("⚖️ Ridondanze & Costi", createRedundanciesTab());
+        subTabs.addTab("📈 Ridondanze & Costi", createRedundanciesTab());
 
         add(subTabs, BorderLayout.CENTER);
     }
