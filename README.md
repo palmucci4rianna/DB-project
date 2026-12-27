@@ -26,12 +26,12 @@ mysql -u root -p wedding_planner < sql/dml.sql
 `ddl.sql` cancella e ricrea il database `wedding_planner`, quindi va rilanciato anche quando lo schema cambia.
 In alternativa si possono aprire ed eseguire i due file, nello stesso ordine, da MySQL Workbench.
 
-**Con Docker (Linux e macOS):** `./avvia.sh` fa tutto da solo, cioè crea il database, lo popola e avvia l'app. `./avvia.sh --reset` ricarica schema e dati da zero.
+**Con Docker (Linux e macOS):** `./scripts/avvia.sh` fa tutto da solo, cioè crea il database, lo popola e avvia l'app. `./scripts/avvia.sh --reset` ricarica schema e dati da zero.
 
 ### 2. Avviare l'applicazione
 
-- **macOS:** [Scarica / Apri `Avvia-WeddingPlanner.command`](Avvia-WeddingPlanner.command) *(oppure `./gradlew run`)*
-- **Windows:** [Scarica / Apri `Avvia-WeddingPlanner.bat`](Avvia-WeddingPlanner.bat) *(oppure `gradlew.bat run`)*
+- **macOS:** [Scarica / Apri `scripts/Avvia-WeddingPlanner.command`](scripts/Avvia-WeddingPlanner.command) *(oppure `./gradlew run`)*
+- **Windows:** [Scarica / Apri `scripts/Avvia-WeddingPlanner.bat`](scripts/Avvia-WeddingPlanner.bat) *(oppure `gradlew.bat run`)*
 
 L'app si collega con l'utente `root`, senza password o con password `root`. Se il proprio MySQL usa altre credenziali, impostarle prima dell'avvio:
 

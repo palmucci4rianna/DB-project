@@ -1,6 +1,6 @@
 #!/bin/bash
 # Avvio rapido con doppio click su macOS - Wedding Planner Studio
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/.." || exit 1
 
 echo "=========================================="
 echo "  Wedding Planner Studio - Avvio App..."

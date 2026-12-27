@@ -1,6 +1,6 @@
 @echo off
 REM Avvio rapido con doppio click su Windows - Wedding Planner Studio
-cd /d "%~dp0"
+cd /d "%~dp0\.."
 
 echo ==========================================
 echo   Wedding Planner Studio - Avvio App...

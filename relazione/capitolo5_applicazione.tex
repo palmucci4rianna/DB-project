@@ -128,13 +128,13 @@ Prima di avviare l'applicazione è necessario assicurarsi che l'istanza locale d
 mysql -u root -p < sql/ddl.sql
 mysql -u root -p wedding_planner < sql/dml.sql
 \end{lstlisting}
-In alternativa, su Linux e macOS lo script \texttt{./avvia.sh} crea e popola il database in un container Docker e poi avvia l'applicazione. L'avvio può avvenire in due modalità:
+In alternativa, su Linux e macOS lo script \texttt{./scripts/avvia.sh} crea e popola il database in un container Docker e poi avvia l'applicazione. L'avvio può avvenire in due modalità:
 
 \begin{itemize}[leftmargin=*,noitemsep]
-    \item \textbf{Avvio rapido con doppio click:} nella cartella radice del progetto sono presenti due launcher dedicati:
+    \item \textbf{Avvio rapido con doppio click:} nella cartella \texttt{scripts/} del progetto sono presenti due launcher dedicati:
     \begin{itemize}[noitemsep]
-        \item \textbf{macOS:} doppio click su \texttt{Avvia-WeddingPlanner.command}
-        \item \textbf{Windows:} doppio click su \texttt{Avvia-WeddingPlanner.bat}
+        \item \textbf{macOS:} doppio click su \texttt{scripts/Avvia-WeddingPlanner.command}
+        \item \textbf{Windows:} doppio click su \texttt{scripts/Avvia-WeddingPlanner.bat}
     \end{itemize}
     \item \textbf{Avvio da terminale:} dalla cartella principale del repository eseguire:
     \begin{lstlisting}[language=bash]

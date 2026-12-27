@@ -11,7 +11,7 @@
 # (corrispondono a una delle coppie provate in DAOUtils.getWeddingPlannerConnection).
 
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 CONTAINER=wedding-mysql
 IMAGE=mysql:8
