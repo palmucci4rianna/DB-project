@@ -264,7 +264,7 @@ public final class DesignPreviewPanel extends JPanel {
         styleDesignTable(table);
         panel.add(new JScrollPane(table), BorderLayout.CENTER);
 
-        JLabel footer = new JLabel("Fonte: md/" + mdFileName + " • Totale righe: " + model.getRowCount());
+        JLabel footer = new JLabel("Fonte: docs/md/" + mdFileName + " • Totale righe: " + model.getRowCount());
         footer.setFont(new Font("SansSerif", Font.ITALIC, 11));
         panel.add(footer, BorderLayout.SOUTH);
         return panel;
@@ -274,7 +274,7 @@ public final class DesignPreviewPanel extends JPanel {
         JPanel panel = new JPanel(new BorderLayout(6, 6));
         panel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
-        JLabel info = new JLabel("Analisi comparativa dei costi (accessi/anno) e decisioni progettuali sulle ridondanze (md/progettazione-logica.md).");
+        JLabel info = new JLabel("Analisi comparativa dei costi (accessi/anno) e decisioni progettuali sulle ridondanze (docs/md/progettazione-logica.md).");
         info.setFont(new Font("SansSerif", Font.PLAIN, 12));
         panel.add(info, BorderLayout.NORTH);
 
@@ -318,9 +318,9 @@ public final class DesignPreviewPanel extends JPanel {
 
     private DefaultTableModel parseMarkdownTable(String mdFileName, String headingMarker) {
         DefaultTableModel empty = new DefaultTableModel(new String[]{"Info"}, 0);
-        Path mdPath = resolveRepoFile(Path.of("md", mdFileName));
+        Path mdPath = resolveRepoFile(Path.of("docs", "md", mdFileName));
         if (mdPath == null || !Files.exists(mdPath)) {
-            empty.addRow(new Object[]{"File non trovato: md/" + mdFileName});
+            empty.addRow(new Object[]{"File non trovato: docs/md/" + mdFileName});
             return empty;
         }
         try {
