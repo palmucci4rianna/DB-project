@@ -41,4 +41,5 @@ relazione/.texbuild/
 
 # --- Local app snapshots & ER backups ---
 sql/custom-data.sql
+sql/custom-queries.properties
 er/*OLD*.lun
